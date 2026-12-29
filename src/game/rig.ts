@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { V3 } from '../world/geo';
 import { arrowGeo, bindOf, buildBeast, buildHuman, buildWisp, faceFrame, faceOf, humanBuild, weaponGeo, type Build } from './body';
+import { sewColours } from './body';
+import { sewn } from './cloth';
 import { LINE, toonMat } from './toon';
 import { clamp, damp, lerp, hashStr } from '../core/util';
 
@@ -9,7 +11,7 @@ export interface Look {
   kind?: 'human' | 'beast' | 'wisp' | 'drake';
   skin?: number; hair?: number; hairStyle?: string; cloth?: number; cloth2?: number; metal?: number; armor?: number; helm?: string;
   cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; scale?: number; bulk?: number; fem?: boolean;
-  fur?: number; fur2?: number; tusk?: boolean; spikes?: number; wings?: number; mane?: number; beard?: boolean; crown?: number; eye?: number; scar?: boolean;
+  fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; beard?: boolean; crown?: number; eye?: number; scar?: boolean;
 }
 export type BoneDef = [string, number, V3];
 const HUM: BoneDef[] = [
@@ -76,6 +78,8 @@ export const CLIPS: Record<string, Clip> = {
   drink: [[0.3, { aL: [-1.7, -0.3, 0], fL: [-2, 0, 0], n: [-0.35, 0, 0], c: [-0.1, 0, 0] }], [0.75, { aL: [-1.8, -0.3, 0], fL: [-2.1, 0, 0], n: [-0.45, 0, 0], c: [-0.15, 0, 0] }]],
   gather: [[0.25, { c: [0.7, 0, 0], s: [0.3, 0, 0], hp: [0, -0.42, 0], tL: [-1.4, 0, 0], kL: [1.6, 0, 0], tR: [0, 0, 0], kR: [1.5, 0, 0], aR: [-1.1, 0.2, 0], fR: [-0.3, 0, 0] }], [0.85, { c: [0.75, 0.1, 0], s: [0.3, 0, 0], hp: [0, -0.42, 0], tL: [-1.4, 0, 0], kL: [1.6, 0, 0], kR: [1.5, 0, 0], aR: [-1.2, -0.1, 0], fR: [-0.4, 0, 0] }]],
 };
+/** Weapons that are carried over the shoulder between fights. */
+const HEAVY = new Set<string>(['greatsword', 'hammer', 'scythe']);
 export const HOLD: Record<string, Pose> = {
   block: { h: [0, -0.35, 0], c: [0.12, 0, 0], hp: [0, -0.1, 0], aR: [-1.25, 0.75, 0], fR: [-1.45, 0, 0], wR: [0.3, 0, 1.1], aL: [-1.35, -0.45, 0], fL: [-1.35, 0, 0], tL: [-0.55, 0, 0.1], kL: [0.65, 0, 0], tR: [0.25, 0, -0.1], kR: [0.45, 0, 0] },
   down: { c: [0.6, 0, 0], n: [0.6, 0, 0], hp: [0, -0.46, 0], aR: [-0.4, 0, -0.2], fR: [-0.4, 0, 0], aL: [-1, -0.4, 0], fL: [-1.3, 0, 0], tL: [-1.35, 0, 0.1], kL: [1.5, 0, 0], tR: [0.05, 0, 0], kR: [1.6, 0, 0] },
@@ -114,22 +118,22 @@ const spring = (s: Spring, want: number, k: number, c: number, dt: number) => { 
 
 export class Rig {
   /** Camera position, so far-off figures can drop their ink lines. */
-  static eye = new THREE.Vector3(0, 1e6, 0); static ink = 36; static detail = 1; /** Beyond this many metres a figure wears a lighter body and casts no shadow. */ static near = 16;
+  static eye = new THREE.Vector3(0, 1e6, 0); static ink = 36; static detail = 1; /** Size of the tailoring sheets. */ static sew = 1024; private leg: [number, number] = [0.43, 0.42]; /** What the free hand is up to while nothing is happening. */ private ges = ''; private gesT = 3 + Math.random() * 6; private hip = 0; private squash: Spring = { a: 0, v: 0 }; private air = false; private struck = false; /** Beyond this many metres a figure wears a lighter body and casts no shadow. */ static near = 16; /** Within this many metres, and always for the hero, a figure wears its finest body. */ static close = 5; hero = false; private lod = 2;
   group = new THREE.Group(); mesh: THREE.SkinnedMesh; bones: THREE.Bone[] = []; mat: THREE.ShaderMaterial; u: any; private line: THREE.SkinnedMesh; private inks: THREE.Object3D[] = []; private face?: THREE.Mesh; private fr = new THREE.Vector4();
   I: Record<string, number>; private cur: Float32Array; private tgt: Float32Array; private rest: V3[]; human: boolean;
-  weapon?: THREE.Mesh; off?: THREE.Mesh; wt: WeaponType | 'none' = 'none'; scale: number; height: number;
-  phase = Math.random() * 6; clip = ''; ct = 0; hold = ''; /** 0 to 1 through a wind-up; the held pose keeps coiling until the blow. */ wind = 0; private pitch = new THREE.Group(); private S: Record<string, Spring> = {}; seed = Math.random() * 10; private blinkT = 1 + Math.random() * 3; private yaw = 0; private turn = 0; private psp = 0; private acc = 0; private ik = 0; private draw = 0; private body: (far: boolean) => void; private low = true; private string?: THREE.Line; private nock?: THREE.Mesh; private pl = 0; private rate = 12; private blinkSeed = Math.random() * 6;
+  private unit = 1; weapon?: THREE.Mesh; off?: THREE.Mesh; wt: WeaponType | 'none' = 'none'; scale: number; height: number;
+  phase = Math.random() * 6; clip = ''; ct = 0; hold = ''; /** 0 to 1 through a wind-up; the held pose keeps coiling until the blow. */ wind = 0; private pitch = new THREE.Group(); private S: Record<string, Spring> = {}; seed = Math.random() * 10; private blinkT = 1 + Math.random() * 3; private yaw = 0; private turn = 0; private psp = 0; private acc = 0; private ik = 0; private draw = 0; private body: (level: number) => void; private string?: THREE.Line; private nock?: THREE.Mesh; private pl = 0; private rate = 12; private blinkSeed = Math.random() * 6;
   constructor(public look: Look) {
     const k = look.kind ?? 'human', B: Build | null = k === 'human' ? humanBuild(look, HUM) : null, defs = B ? B.defs : k === 'wisp' ? WISP : BEAST; this.I = k === 'human' ? HI : k === 'wisp' ? WI : BI; this.human = k === 'human';
-    const make = (d: number) => { const key = JSON.stringify(look) + d; let geo = GC.get(key)!; if (!geo) { geo = B ? buildHuman(look, B, d) : k === 'wisp' ? buildWisp(look, WB) : buildBeast(look, BI, BB, d); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), k === 'human' ? 2.3 : 2.9); GC.set(key, geo); } return geo; }, geo = make(0.4); this.body = far => { const g = make(far ? 0.4 : Rig.detail); this.mesh.geometry = this.line.geometry = g; }; const bind = B ? B.W : k === 'wisp' ? WB : BB;
-    this.mat = toonMat(); this.u = this.mat.userData.u; this.mesh = new THREE.SkinnedMesh(geo, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = false;
+    const make = (d: number) => { const key = JSON.stringify(look) + d; let geo = GC.get(key)!; if (!geo) { geo = B ? buildHuman(look, B, d) : k === 'wisp' ? buildWisp(look, WB) : buildBeast(look, BI, BB, d); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), k === 'human' ? 2.3 : 2.9); GC.set(key, geo); } return geo; }, geo = make(0.4); this.body = l => { const g = make(l === 2 ? 0.4 : l === 1 ? Math.min(0.7, Rig.detail) : Rig.detail); this.mesh.geometry = this.line.geometry = g; }; const bind = B ? B.W : k === 'wisp' ? WB : BB;
+    if (B) this.leg = B.leg; this.mat = toonMat(undefined, B && look.rock === undefined ? { map: sewn(look, Rig.sew), ...sewColours(look) } : undefined); this.u = this.mat.userData.u; this.mesh = new THREE.SkinnedMesh(geo, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = false;
     defs.forEach(([n, p, o]) => { const b = new THREE.Bone(); b.name = n; b.position.set(...o); b.rotation.order = 'YXZ'; if (p >= 0) this.bones[p].add(b); this.bones.push(b); });
     this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); const sk = new THREE.Skeleton(this.bones, bind.map(w => new THREE.Matrix4().makeTranslation(-w[0], -w[1], -w[2]))); this.mesh.bind(sk);
     this.line = new THREE.SkinnedMesh(geo, LINE); this.line.bind(sk, this.mesh.bindMatrix); this.mesh.add(this.line); this.inks.push(this.line); for (const m of [this.mesh, this.line]) m.boundingSphere = geo.boundingSphere!.clone();
     const F = faceOf(look); if (F && B) { this.face = new THREE.Mesh(F.geo, toonMat({ map: F.map, fr: this.fr, u: this.u })); this.face.scale.setScalar(B.hs); this.bones[this.I.n].add(this.face); faceFrame(this.fr, 0); }
     this.rest = defs.map(d => d[2]); this.cur = new Float32Array(defs.length * 3 + 5); this.tgt = new Float32Array(defs.length * 3 + 5);
     this.scale = look.scale ?? 1; this.height = (k === 'human' ? 1.85 : k === 'wisp' ? 1.7 : 1.35) * this.scale;
-    this.pitch.add(this.mesh); this.pitch.scale.setScalar(this.scale); this.group.add(this.pitch);
+    this.pitch.add(this.mesh); this.unit = this.scale * (B && B.leg[0] > 0.43 ? 0.972 : 1); this.pitch.scale.setScalar(this.unit); this.group.add(this.pitch);
   }
   setWeapon(w: WeaponLook | null) {
     for (const m of [this.weapon, this.off]) if (m) { m.removeFromParent(); this.inks = this.inks.filter(q => q.parent !== m); } this.weapon = this.off = undefined; this.string = this.nock = undefined; this.wt = w?.type ?? 'none'; if (!w || !this.human) return;
@@ -158,7 +162,7 @@ export class Rig {
   /** Advance animation. `sp` planar speed, `ground` false while airborne, `combat` picks guard stance, `ct` normalised clip time. */
   update(dt: number, o: { sp: number; ground: boolean; combat: boolean; vy: number; strafe?: number; back?: boolean }) {
     const T = this.tgt, n = this.bones.length * 3, t = (this.seed += dt), I = this.I, gp = this.group.position; T.fill(0);
-    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; for (const l of this.inks) l.visible = ink && gone <= 0; const lw = far > (Rig.near * (this.low ? 1 : 1.15)) ** 2 * Math.max(1, this.scale * this.scale); if (lw !== this.low) { this.low = lw; this.body(lw); } this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); if (this.weapon) this.weapon.visible = gone < 0.5; if (this.off) this.off.visible = gone < 0.5;
+    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; for (const l of this.inks) l.visible = ink && gone <= 0; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { this.lod = lw; this.body(lw); } this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); if (this.weapon) this.weapon.visible = gone < 0.5; if (this.off) this.off.visible = gone < 0.5;
     let dy = this.group.rotation.y - this.yaw; this.yaw += dy; dy -= Math.round(dy / 6.2832) * 6.2832; this.turn += (clamp(dy / Math.max(dt, 0.001), -7, 7) - this.turn) * damp(9, dt); this.acc += (clamp((o.sp - this.psp) / Math.max(dt, 0.001), -22, 22) - this.acc) * damp(9, dt); this.psp = o.sp;
     let rate = o.sp > 0.25 ? 24 : 11;
     if (this.human) this.humanBase(o, t, dt); else if (this.look.kind === 'wisp') { T[n + 1] = Math.sin(t * 2) * 0.12; T[I.r1 * 3 + 1] = t * 1.8; T[I.r2 * 3] = t * 2.3; } else this.beastBase(o, t, dt);
@@ -174,14 +178,16 @@ export class Rig {
     const b0 = this.bones[0], r = this.rest[0]; b0.position.set(r[0] + C[n], r[1] + C[n + 1], r[2] + C[n + 2]);
     this.mesh.rotation.y = C[n + 3]; const fl = C[n + 4]; this.mesh.rotation.x = fl; const hy = 0.62, tk = clamp(-C[n + 1] / 0.4), hz = 0.2 * tk, cf = Math.cos(fl), sf = Math.sin(fl); this.mesh.position.set(0, hy - hy * cf + hz * sf - 0.1 * tk, hz - hy * sf - hz * cf); if (!fl) this.mesh.position.set(0, 0, 0);
     if (this.look.float) this.mesh.position.y += 0.25 + Math.sin(t * 1.8) * 0.08;
-    const g2 = GRIP2[this.wt as WeaponType]; if (g2 !== undefined && this.weapon) { const want = act ? !LETGO.has(this.clip) : this.hold === 'block' || (!this.hold && o.combat && o.ground); this.ik += ((want ? 1 : 0) - this.ik) * damp(16, dt); if (this.ik > 0.02) this.secondHand(g2); } if (this.string) this.drawBow();
+    const g2 = GRIP2[this.wt as WeaponType]; if (g2 !== undefined && this.weapon) { const want = act ? !LETGO.has(this.clip) : this.hold === 'block' || (!this.hold && o.combat && o.ground); this.ik += ((want ? 1 : 0) - this.ik) * damp(16, dt); if (this.ik > 0.02) this.secondHand(g2); } if (this.string) this.drawBow(); if (this.human) this.idleHand(o, act, dt);
+    // A little give in the body: it sinks on landing and stretches into a blow
+    const hot = act && !HURT.has(this.clip) && !CALM.has(this.clip) && this.ct > (cl[0][0] || 0) && this.ct < (cl[1]?.[0] ?? 1); if (o.ground && this.air) this.squash.v -= 1.5; if (hot && !this.struck) this.squash.v += 1.0; this.air = !o.ground; this.struck = hot; const sq = spring(this.squash, 0, 420, 22, dt) + 1; this.pitch.scale.set(this.unit * (2 - sq), this.unit * sq, this.unit * (2 - sq));
     if (this.face) { this.blinkT -= dt; if (this.blinkT < -0.11) this.blinkT = 1.6 + Math.random() * 3.6; const hurt = act && HURT.has(this.clip) || this.hold === 'down'; faceFrame(this.fr, hurt ? 3 : (act && !CALM.has(this.clip)) || this.hold === 'block' ? 2 : this.blinkT < 0 ? 1 : 0); this.face.visible = far < 60 * 60; }
   }
   /** Settle the hips so that both feet stand on the ground, whatever the legs are doing. */
   private plant(n: number, strong: boolean) {
-    const C = this.cur, I = this.I, w = this.pl, A = 0.43, B = 0.42, z = (q: number) => Math.cos(C[q + 2] + C[2]), H = C[0], len = (t: number, k: number) => { const a = H + C[t] + C[k]; return Math.max((A * Math.cos(H + C[t]) + B * Math.cos(a)) * z(t) + 0.14 * Math.sin(Math.max(0, a - 0.5)), A * Math.cos(H + C[t]) * z(t) - 0.01); }, tl = I.tL * 3, kl = I.kL * 3, tr = I.tR * 3, kr = I.kR * 3, a = len(tl, kl), b = len(tr, kr), lo = Math.min(a, b), hi = Math.max(a, b), use = hi - lo < 0.2 ? lo : hi;
+    const C = this.cur, I = this.I, w = this.pl, [A, B] = this.leg, z = (q: number) => Math.cos(C[q + 2] + C[2]), H = C[0], len = (t: number, k: number) => { const a = H + C[t] + C[k]; return Math.max((A * Math.cos(H + C[t]) + B * Math.cos(a)) * z(t) + 0.14 * Math.sin(Math.max(0, a - 0.5)), A * Math.cos(H + C[t]) * z(t) - 0.01); }, tl = I.tL * 3, kl = I.kL * 3, tr = I.tR * 3, kr = I.kR * 3, a = len(tl, kl), b = len(tr, kr), lo = Math.min(a, b), hi = Math.max(a, b), use = hi - lo < 0.2 ? lo : hi;
     for (const [t, k, o, l] of [[tl, kl, I.oL * 3, a], [tr, kr, I.oR * 3, b]]) { if (l > use + 0.004) { const c = (use / Math.max(0.5, z(t)) - A * Math.cos(H + C[t])) / B; if (c < 1 && c > -0.2) C[k] = lerp(C[k], Math.max(0, Math.acos(c) - H - C[t]), w); } if (l > use - 0.2) C[o] = lerp(C[o], clamp(-(H + C[t] + C[k]), -0.5, 0.8), w); }
-    const up = strong ? Math.max(0, C[n + 1]) : 0; C[n + 1] = lerp(C[n + 1], use - 0.85 + up, w);
+    const up = strong ? Math.max(0, C[n + 1]) : 0; C[n + 1] = lerp(C[n + 1], use - A - B + up, w);
   }
   /** Cape, hair and coat trail behind the motion of the body. */
   private loose(o: any, t: number, dt: number) {
@@ -208,13 +214,17 @@ export class Rig {
     const s = this.string; if (!s) return; const on = this.clip === 'shoot' && this.ct < 0.5, B = this.bones, I = this.I, pull = on ? clamp(this.ct / 0.3) * (1 + 0.06 * this.wind) * 0.34 : 0, p = s.geometry.attributes.position as THREE.BufferAttribute; this.nock!.visible = on; if (p.getZ(1) !== -0.2 - pull) { p.setXYZ(1, 0, 0, -0.2 - pull); p.needsUpdate = true; } this.nock!.position.z = -0.2 - pull; this.draw += ((on ? 1 : 0) - this.draw) * (on ? 0.4 : 1); if (this.draw < 0.02) return;
     q1.copy(B[I.aL].quaternion); v1.copy(B[I.fL].position).applyQuaternion(q1).add(B[I.aL].position); q1.multiply(B[I.fL].quaternion); v1.add(v2.copy(B[I.wL].position).applyQuaternion(q1)); q1.multiply(B[I.wL].quaternion); v1.add(v2.set(0, 0, -0.17 - pull).applyQuaternion(q1)); v4.set(-0.6, 0.25, -0.75); this.reach('R', v1, v3.set(0, 1, 0).applyQuaternion(q1), v4, this.draw);
   }
+  /** A hand set on the hip, or rubbing the back of a neck, whichever way the body is leaning. */
+  private idleHand(o: any, act: boolean, dt: number) { const on = !act && !this.hold && !o.combat && o.ground && o.sp < 0.4 && (this.ges === 'hip' || this.ges === 'nape') && !this.look.robe; this.hip += ((on ? 1 : 0) - this.hip) * damp(6, dt); if (this.hip < 0.02) return; const nape = this.ges === 'nape'; if (nape) { v1.set(0.045, 0.27, -0.11); v4.set(0.9, 0.35, -0.1); v3.set(-1, 0, 0); } else { v1.set(this.look.fem ? 0.155 : 0.16, -0.215, 0.0); v4.set(0.9, 0.05, -0.55); v3.set(0, -0.4, 1); } this.reach('L', v1, v3, v4, this.hip); }
   private humanBase(o: any, t: number, dt: number) {
     const G = o.combat ? GUARD[this.wt] ?? GUARD.none : GUARD.none, br = Math.sin(t * 1.9), sp = o.sp, T = this.tgt, I = this.I, n = this.bones.length * 3, wt = this.wt, armed = wt !== 'none' && wt !== 'gauntlets', add = (b: string, x: number, y = 0, z = 0) => { const q = I[b] * 3; T[q] += x; T[q + 1] += y; T[q + 2] += z; };
-    this.set(G); if (!o.combat && armed) { T[I.aR * 3] = -0.1; T[I.fR * 3] = -0.45; T[I.wR * 3] = wt === 'staff' || wt === 'spear' ? -0.75 : 1.0; if (wt === 'bow') { T[I.fL * 3] = -0.4; T[I.wL * 3] = 0.2; } }
+    this.set(G); if (!o.combat && armed) { T[I.aR * 3] = -0.1; T[I.fR * 3] = -0.45; T[I.wR * 3] = wt === 'staff' || wt === 'spear' ? -0.75 : 1.0; if (HEAVY.has(wt) && sp < 4.6 && !this.hold) { const q = I.aR * 3; T[q] = -0.5; T[q + 1] = -0.12; T[q + 2] = -0.34; T[I.fR * 3] = -2.3; T[I.wR * 3] = wt === 'scythe' ? -0.12 : 0.02; } if (wt === 'bow') { T[I.fL * 3] = -0.4; T[I.wL * 3] = 0.2; } }
     // Breathing, and weight moving from foot to foot
-    const still = 1 - clamp(sp / 0.8); add('c', br * 0.022); add('aR', 0, 0, -br * 0.018 - 0.03); add('aL', 0, 0, br * 0.018 + 0.03);
-    if (o.combat) { const b = Math.sin(t * 3.1) * still; T[n + 1] += -0.03 * still + b * 0.012; add('tL', -0.04 * still - b * 0.02); add('tR', -0.04 * still - b * 0.02); add('kL', 0.08 * still + b * 0.035); add('kR', 0.08 * still + b * 0.035); }
-    else if (!this.hold) { const s = Math.sin(t * 0.45 + this.blinkSeed), w = Math.sign(s) * Math.min(1, Math.abs(s) * 2.2) * still; T[n] += w * 0.028; add('h', 0, 0, w * 0.045); add('s', 0, 0, -w * 0.05); add('c', 0, w * 0.05, -w * 0.015); add('tL', 0, 0, -w * 0.045 + 0.03); add('tR', 0, 0, -w * 0.045 - 0.03); if (w > 0) { add('tR', -0.12 * w); add('kR', 0.24 * w); } else { add('tL', 0.12 * w); add('kL', -0.24 * w); } add('n', Math.sin(t * 0.31) * 0.05 * still, Math.sin(t * 0.37 + this.blinkSeed) * 0.22 * still); }
+    const still = 1 - clamp(sp / 0.8); add('c', br * 0.022); add('aR', 0, 0, -br * 0.018 - 0.03); add('aL', 0, 0, br * 0.018 + 0.03); if (!this.hold) { add('oL', 0, 0.2 * still); add('oR', 0, -0.2 * still); }
+    if (o.combat) { const fists = wt === 'gauntlets', b = Math.sin(t * (fists ? 6.4 : 3.1)) * still * (fists ? 1.9 : 1); if (fists) { add('aL', b * 0.05, 0, 0); add('aR', -b * 0.05, 0, 0); add('c', 0, Math.sin(t * 3.2) * 0.07 * still); } T[n + 1] += -0.03 * still + b * 0.012; add('tL', -0.04 * still - b * 0.02); add('tR', -0.04 * still - b * 0.02); add('kL', 0.08 * still + b * 0.035); add('kR', 0.08 * still + b * 0.035); }
+    else if (!this.hold) { const s = Math.sin(t * 0.45 + this.blinkSeed), w = Math.sign(s) * Math.min(1, Math.abs(s) * 2.2) * still; T[n] += w * 0.028; add('h', 0, 0, w * 0.045); add('s', 0, 0, -w * 0.05); add('c', 0, w * 0.05, -w * 0.015); add('tL', 0, 0, -w * 0.045 + 0.03); add('tR', 0, 0, -w * 0.045 - 0.03); if (w > 0) { add('tR', -0.12 * w); add('kR', 0.24 * w); } else { add('tL', 0.12 * w); add('kL', -0.24 * w); } add('n', Math.sin(t * 0.31) * 0.05 * still + 0.05, Math.sin(t * 0.37 + this.blinkSeed) * 0.22 * still); /* chest up, shoulders back, feet apart */ add('c', -0.085, 0, 0); add('s', 0.02); add('aL', 0.1 * still, 0, 0.05); if (!HEAVY.has(wt)) add('aR', 0.08 * still, 0, -0.05); if (!this.look.fem) { add('tL', 0, 0, 0.035 * still); add('tR', 0, 0, -0.035 * still); }
+      this.gesT -= dt; if (this.gesT < 0) { const free = !this.off || wt === 'daggers'; this.ges = this.ges ? '' : ['hip', 'roll', 'look', 'hip', 'nape'][Math.floor(Math.random() * 5)]; if (!free && (this.ges === 'hip' || this.ges === 'nape')) this.ges = 'look'; this.gesT = this.ges === 'hip' ? 6 + Math.random() * 7 : this.ges ? 2.2 : 3 + Math.random() * 8; }
+      if (still > 0.5) { if (this.ges === 'roll') { const x = Math.sin(clamp((2.2 - this.gesT) / 2.2) * Math.PI); add('n', x * 0.12, 0, Math.sin((2.2 - this.gesT) * 2.9) * 0.3 * x); add('aL', 0.2 * x, 0, 0.12 * x); add('aR', 0.2 * x, 0, -0.12 * x); add('c', -0.08 * x); } else if (this.ges === 'look') { const x = Math.sin((2.2 - this.gesT) * 2.86); add('n', -0.05, x * 0.6); add('c', 0, x * 0.14); } } }
     if (!o.ground) { const up = o.vy > 0, a = clamp(Math.abs(o.vy) / 8); this.set(up ? { tL: [-1.35, 0, 0.05], kL: [1.75, 0, 0], tR: [0.35, 0, -0.05], kR: [0.75, 0, 0], oR: [0.6, 0, 0], oL: [0.4, 0, 0], aL: [-0.9, 0, 0.8], fL: [-0.7, 0, 0], aR: [0.5, 0, -0.6], c: [0.12, 0.15, 0], n: [-0.2, 0, 0] } : { tL: [-0.75, 0, 0.1], kL: [0.95, 0, 0], tR: [-0.15, 0, -0.1], kR: [0.6, 0, 0], oL: [0.35, 0, 0], oR: [0.45, 0, 0], aL: [-0.35, 0, 0.75 + a * 0.5], fL: [-0.5, 0, 0], aR: [-0.2, 0, -0.75 - a * 0.4], c: [0.22, 0, 0], n: [0.1, 0, 0] }); return; }
     if (sp > 0.25 && !this.look.float) {
       const run = clamp((sp - 2.2) / 3), spr = clamp((sp - 7.4) / 2), w = clamp(sp / 1.2), dir = o.back ? -1 : 1, st = o.strafe ?? 0, fw = 1 - Math.abs(st) * 0.6; this.phase += dir * dt * sp * lerp(3.4, lerp(2.0, 1.72, spr), run) / this.scale; const p = this.phase / 6.2832, S = Math.sin(this.phase), amp = lerp(1, 1.12, spr) * (this.look.rock !== undefined ? 0.7 : 1), J = [0, 0, 0];

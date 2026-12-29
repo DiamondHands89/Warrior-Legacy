@@ -40,12 +40,13 @@ export function enemyThink(g: Game, f: Fighter, dt: number) {
   else if (!f.boss || A.cd > 0.5) { const a = Math.atan2(f.pos.x - t.pos.x, f.pos.z - t.pos.z) + A.side * 0.5, r = Math.max(want, D); go(f, t.pos.x + Math.sin(a) * r, t.pos.z + Math.cos(a) * r, d.spd * 0.32); f.strafe = A.side; } else halt(f);
 }
 
-/** Where each of up to six stands: a loose half-circle when you stop, pairs in step behind you when you move, closer together under a roof. */
+/** Where each of up to six stands: out to either side of you when you stop, so that nobody blocks the view, pairs in step behind you when you move, closer together under a roof. */
 const spot = (i: number, n: number, moving: boolean, roof: boolean): [number, number, number] => {
-  const side = i % 2 ? 1 : -1, row = i >> 1; if (moving) return [side, (roof ? 1 : 1.7) + (row % 2) * (roof ? 0.3 : 0.9), 1.9 + row * 1.9]; if (n <= 2) return [side, 2.7, 0.2];
-  const a = 0.5 + row * 0.62; return [side, Math.cos(a) * 3.1 + 0.4, -0.7 + Math.sin(a) * 3.3];
+  const side = i % 2 ? 1 : -1, row = i >> 1; if (moving) return [side, (roof ? 1.05 : 2) + (row % 2) * (roof ? 0.3 : 0.9), 1.5 + row * 1.7]; if (n <= 2) return [side, 2.7, 0.2];
+  return [side, (roof ? 1.7 : 2.7) + (row % 2) * (roof ? 0.7 : 1.5), [-0.5, 0.35, -2.7][row]];
 };
 export function compThink(g: Game, f: Fighter, dt: number) {
+  if (g.talking === f) { halt(f); turn(f, g.player.pos.x, g.player.pos.z, dt, 8); return; }
   const c = f.comp!, p = g.player, A = f.ai; f.strafe = 0; f.back = false; if (f.downT > 0) { halt(f); if (!g.inCombat && (A.up = (A.up ?? 0) + dt) > 3) { A.up = 0; f.downT = 0; f.hp = f.maxHp * 0.5; } return; }
   if (f.busy || f.stunned) return; const i = g.comps.indexOf(f), gap = f.distP(p.pos.x, p.pos.z); if (gap > 48 && !g.mode.startsWith('d')) { g.vfx.el('radiant', f.pos.x, f.pos.y + 1, f.pos.z, 10); f.pos.set(p.pos.x - Math.sin(p.yaw) * 3, p.pos.y + 1, p.pos.z - Math.cos(p.yaw) * 3); f.target = null; }
   A.think = (A.think ?? 0) - dt; if (A.think <= 0) { A.think = 0.3; const lk = g.lock; let b: Fighter | null = null, bd = 17; for (const e of g.combat.foes(f)) { if (!e.target && !(lk === e && p.combatT > 0)) continue; let d = e.distP(p.pos.x, p.pos.z) + (e === lk ? -7 : 0) + (e.target === f ? -4 : 0) + f.dist(e) * 0.3; for (const o of g.comps) if (o !== f && o.target === e && e !== lk && !e.boss) d += 3; if (d < bd) { bd = d; b = e; } } f.target = gap > 26 ? null : b; }

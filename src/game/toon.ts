@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { V3 } from '../world/geo';
+import { BLANK } from './cloth';
 
 /* ---------- Colour helpers ---------- */
 const _c = new THREE.Color(), _d = new THREE.Color(), _h = { h: 0, s: 0, l: 0 };
@@ -11,23 +12,23 @@ export const vivid = (c: number, s = 1.3, l = 0.1) => { _c.set(c).getHSL(_h, THR
 /** What a surface is made of. It decides how the two-tone light falls on it. */
 export const MT = { cloth: 0, skin: 1, metal: 2, hair: 3 } as const;
 export type Wt = [number, number][];
-export interface Pt { p: V3; c: number; w?: Wt; g?: number; n?: V3 }
+export interface Pt { p: V3; c: number; w?: Wt; g?: number; n?: V3; /** Place on the tailoring sheet. */ t?: [number, number] }
 export interface GOpt { mt?: number; ow?: number; wrapU?: boolean; wrapV?: boolean; hard?: boolean; ref?: (u: number, v: number) => V3; nfn?: (p: V3, n: THREE.Vector3) => void; flip?: boolean; /** Let colours run into each other instead of meeting at a crisp edge. */ blend?: boolean }
 export interface Ring { p: V3; a: number; b: number; b2?: number; c?: number; w?: Wt; q?: number; f?: (ang: number) => number; cf?: (ang: number) => number; g?: number }
-export interface TOpt { mt?: number; ow?: number; seg?: number; front?: V3; hard?: boolean; cap?: boolean; c?: number; w?: Wt; g?: number; nfn?: GOpt['nfn']; blend?: boolean }
+export interface TOpt { mt?: number; ow?: number; seg?: number; front?: V3; hard?: boolean; cap?: boolean; c?: number; w?: Wt; g?: number; nfn?: GOpt['nfn']; blend?: boolean; /** Place on the tailoring sheet, by angle from the front and by ring. */ uv?: (an: number, r: Ring) => [number, number] }
 
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _r = new THREE.Vector3(), _n = new THREE.Vector3(), T = new THREE.Vector3(), F = new THREE.Vector3(), S = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), _u = new THREE.Quaternion();
 const spow = (x: number, e: number) => Math.sign(x) * Math.pow(Math.abs(x), e);
 
 /** Builds smooth, weighted, outlined meshes out of tubes, sheets and locks. Everything ends up in one draw call. */
 export class Skin {
-  pos: number[] = []; nor: number[] = []; out: number[] = []; col: number[] = []; mat: number[] = []; bi: number[] = []; bw: number[] = []; idx: number[] = [];
+  pos: number[] = []; nor: number[] = []; out: number[] = []; col: number[] = []; mat: number[] = []; uv: number[] = []; bi: number[] = []; bw: number[] = []; idx: number[] = [];
   /** Default bone for parts that do not name one. */
   w0: Wt = [[0, 1]];
   constructor(public detail = 1) {}
 
   private emit(P: Pt[], tri: number[], N: THREE.Vector3[], o: GOpt) {
-    const mt = o.mt ?? 0, ow = o.ow ?? 1, put = (i: number, n: THREE.Vector3, l: THREE.Vector3) => { const v = P[i]; this.pos.push(...v.p); this.nor.push(n.x, n.y, n.z); this.out.push(l.x, l.y, l.z, ow); _c.set(v.c); this.col.push(_c.r, _c.g, _c.b); this.mat.push(mt, v.g ?? 0); const w = v.w ?? this.w0; for (let k = 0; k < 4; k++) { this.bi.push(w[k]?.[0] ?? 0); this.bw.push(w[k]?.[1] ?? 0); } };
+    const mt = o.mt ?? 0, ow = o.ow ?? 1, put = (i: number, n: THREE.Vector3, l: THREE.Vector3) => { const v = P[i]; this.pos.push(...v.p); this.nor.push(n.x, n.y, n.z); this.out.push(l.x, l.y, l.z, ow); _c.set(v.c); this.col.push(_c.r, _c.g, _c.b); this.mat.push(mt, v.g ?? 0); const t = v.t ?? BLANK; this.uv.push(t[0], t[1]); const w = v.w ?? this.w0; for (let k = 0; k < 4; k++) { this.bi.push(w[k]?.[0] ?? 0); this.bw.push(w[k]?.[1] ?? 0); } };
     const base = this.pos.length / 3;
     if (!o.hard) { for (let i = 0; i < P.length; i++) { let n = N[i]; if (o.nfn) { n = N[i].clone(); o.nfn(P[i].p, n); n.normalize(); } put(i, n, N[i]); } for (const t of tri) this.idx.push(base + t); return; }
     for (let t = 0; t < tri.length; t += 3) { const [a, b, c] = [tri[t], tri[t + 1], tri[t + 2]]; _p.set(...P[a].p); _q.set(...P[b].p).sub(_p); _r.set(...P[c].p).sub(_p); const n = new THREE.Vector3().crossVectors(_q, _r); if (n.lengthSq() < 1e-14) continue; n.normalize(); const k = this.pos.length / 3; put(a, n, N[a]); put(b, n, N[b]); put(c, n, N[c]); this.idx.push(k, k + 1, k + 2); }
@@ -52,14 +53,15 @@ export class Skin {
   tube(R: Ring[], o: TOpt = {}) {
     const seg = Math.max(o.hard ? 3 : this.detail < 0.6 ? 4 : 5, Math.round((o.seg ?? 10) * (o.hard ? 1 : this.detail))), fr = o.front ?? [0, 0, 1]; let rs = R; if (o.cap !== false) { const e = R[R.length - 1]; rs = [...(R[0].a > 1e-4 ? [{ ...R[0], a: 0, b: 0, b2: 0 }] : []), ...R, ...(e.a > 1e-4 ? [{ ...e, a: 0, b: 0, b2: 0 }] : [])]; }
     const fs = rs.map((r, i) => { let j = i, k = i; do j--; while (j >= 0 && dist(rs[j].p, r.p) < 1e-5); do k++; while (k < rs.length && dist(rs[k].p, r.p) < 1e-5); T.set(...(rs[k] ?? r).p).sub(_p.set(...(rs[j] ?? r).p)); if (T.lengthSq() < 1e-12) T.set(0, 1, 0); T.normalize(); F.set(...fr); F.addScaledVector(T, -F.dot(T)); if (F.lengthSq() < 1e-6) { F.set(0, 1, 0.01); F.addScaledVector(T, -F.dot(T)); } F.normalize(); S.crossVectors(T, F); if (S.x < -1e-4) S.negate(); return [S.clone(), F.clone()]; });
-    return this.grid(seg, rs.length, (u, v) => { const r = rs[v], [s, f] = fs[v], an = ((u + (o.hard ? 0 : 0)) / seg) * Math.PI * 2, e = 2 / (r.q ?? 2), m = r.f ? r.f(an > Math.PI ? an - 2 * Math.PI : an) : 1, x = spow(Math.sin(an), e) * r.a * m, cs = spow(Math.cos(an), e), y = cs * (cs < 0 ? r.b2 ?? r.b : r.b) * m; return { p: [r.p[0] + s.x * x + f.x * y, r.p[1] + s.y * x + f.y * y, r.p[2] + s.z * x + f.z * y], c: r.cf ? r.cf(an > Math.PI ? an - 2 * Math.PI : an) : r.c ?? o.c ?? 0xffffff, w: r.w ?? o.w, g: r.g ?? o.g }; }, { mt: o.mt, ow: o.ow, hard: o.hard, wrapU: true, blend: o.blend, nfn: o.nfn, ref: (_u2, v) => rs[v].p });
+    const sew = o.uv; return this.grid(sew ? seg + 1 : seg, rs.length, (u, v) => { const r = rs[v], [s, f] = fs[v], an = (u / seg) * Math.PI * 2 - (sew ? Math.PI : 0), e = 2 / (r.q ?? 2), m = r.f ? r.f(an > Math.PI ? an - 2 * Math.PI : an) : 1, x = spow(Math.sin(an), e) * r.a * m, cs = spow(Math.cos(an), e), y = cs * (cs < 0 ? r.b2 ?? r.b : r.b) * m; return { p: [r.p[0] + s.x * x + f.x * y, r.p[1] + s.y * x + f.y * y, r.p[2] + s.z * x + f.z * y], c: r.cf ? r.cf(an > Math.PI ? an - 2 * Math.PI : an) : r.c ?? o.c ?? 0xffffff, w: r.w ?? o.w, g: r.g ?? o.g, t: sew?.(an, r) }; }, { mt: o.mt, ow: o.ow, hard: o.hard, wrapU: !sew, blend: o.blend, nfn: o.nfn, ref: (_u2, v) => rs[v].p });
   }
   /** Cloth: a surface with a little thickness, so its edge catches an outline. */
-  sheet(nu: number, nv: number, fn: (u: number, v: number) => Pt, o: GOpt & { th?: number } = {}) {
+  sheet(nu: number, nv: number, fn: (u: number, v: number) => Pt, o: GOpt & { th?: number; /** Lining colour. */ back?: number } = {}) {
+    if (this.detail < 0.6) { nu = Math.max(3, Math.round(nu * 0.55)); nv = Math.max(2, Math.round(nv * 0.6)); } else if (this.detail < 0.9 && nu > 8) { nu = Math.round(nu * 0.8); nv = Math.max(2, Math.round(nv * 0.8)); }
     const th = o.th ?? 0.006, G: Pt[][] = []; for (let v = 0; v < nv; v++) { G.push([]); for (let u = 0; u < nu; u++) G[v].push(fn(u / (nu - 1), v / (nv - 1))); }
     const nr = (u: number, v: number) => { const a = G[v][Math.max(0, u - 1)].p, b = G[v][Math.min(nu - 1, u + 1)].p, c = G[Math.max(0, v - 1)][u].p, d = G[Math.min(nv - 1, v + 1)][u].p; return new THREE.Vector3().crossVectors(_q.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), _r.set(d[0] - c[0], d[1] - c[1], d[2] - c[2])).normalize(); };
     // Walk out along the front and back along the reverse, closing the loop at both edges.
-    const L = nu * 2; return this.grid(L, nv, (u, v) => { const bk = u >= nu, i = bk ? L - 1 - u : u, q = G[v][i], n = nr(i, v), k = bk ? -th : th; return { ...q, p: [q.p[0] + n.x * k, q.p[1] + n.y * k, q.p[2] + n.z * k] }; }, { ...o, wrapU: true, ref: (u, v) => G[v][u >= nu ? L - 1 - u : u].p });
+    const L = nu * 2; return this.grid(L, nv, (u, v) => { const bk = u >= nu, i = bk ? L - 1 - u : u, q = G[v][i], n = nr(i, v), k = bk ? -th : th; return { ...q, ...(bk && o.back !== undefined ? { c: o.back, t: undefined } : {}), p: [q.p[0] + n.x * k, q.p[1] + n.y * k, q.p[2] + n.z * k] }; }, { ...o, wrapU: true, ref: (u, v) => G[v][u >= nu ? L - 1 - u : u].p });
   }
   /** A lock of hair, a horn or a scrap of cloth: a tapered strand through a few points. */
   lock(pts: V3[], w: number, o: { c: number; tip?: number; flat?: number; out?: V3; w?: Wt | ((t: number) => Wt); n?: number; mt?: number; seg?: number; root?: number; ow?: number; g?: number; fat?: number }) {
@@ -73,8 +75,10 @@ export class Skin {
     for (let i = 0; i < a.count; i++) { _r.fromBufferAttribute(a, i); const ly = _r.y; _r.applyMatrix4(_m); if (o.jit) { const k = (x: number, y: number, z: number) => Math.sin(x * 12.9 + y * 7.3 + z * 9.1) * o.jit!; const { x, y, z } = _r; _r.x += k(x, y, z); _r.y += k(y, z, x); _r.z += k(z, x, y); } P.push({ p: [_r.x, _r.y, _r.z], c: o.top !== undefined ? mixc(c, o.top, Math.min(1, Math.max(0, ly + 0.5))) : c, w, g: o.glow }); tri.push(i); }
     this.emit(P, tri, this.smooth(P, tri), { mt: o.mt, ow: o.ow, hard: !o.smooth }); return this;
   }
+  /** Moves everything built so far up or down. */
+  lift(f: (y: number) => number) { for (let i = 1; i < this.pos.length; i += 3) this.pos[i] = f(this.pos[i]); return this; }
   build(skinned: boolean) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(this.out, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.mat, 2));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(this.out, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.mat, 2)); g.setAttribute('aU', new THREE.Float32BufferAttribute(this.uv, 2));
     if (skinned) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.bi, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.bw, 4)); } g.setIndex(this.idx); g.computeBoundingSphere(); return g;
   }
 }
@@ -82,11 +86,11 @@ const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /* ---------- Materials ---------- */
 const VS = (line: boolean) => `
-attribute vec3 aC;attribute vec2 aM;attribute vec4 aO;varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
+attribute vec3 aC;attribute vec2 aM;attribute vec4 aO;attribute vec2 aU;varying vec2 vU;varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
 #include <common>
 #include <skinning_pars_vertex>
 #include <fog_pars_vertex>
-void main(){vC=aC;vM=aM;vOp=position;
+void main(){vC=aC;vM=aM;vU=aU;vOp=position;
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
@@ -107,7 +111,7 @@ a+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.75);
 s=directionalLights[0].color;
 #endif
 return pow(max((a+s)/4.2,vec3(0.)),vec3(.58));}`;
-const HEAD = `varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
+const HEAD = `varying vec2 vU;varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
 #include <common>
 #include <lights_pars_begin>
 #include <fog_pars_fragment>
@@ -115,6 +119,9 @@ ${LIT}`;
 const FS = `uniform vec3 uFlash,uRim;uniform float uDis;${HEAD}
 #ifdef FACE
 uniform sampler2D uMap;uniform vec4 uFr;
+#endif
+#ifdef SEWN
+uniform sampler2D uSew;uniform vec3 uC2,uTr;
 #endif
 void main(){
 if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis)discard;}
@@ -126,14 +133,22 @@ float mt=vM.x,nl=dot(N,L),nv=max(dot(N,V),0.);vec3 base=vC,col;float al=1.;
 #ifdef FACE
 vec4 tx=texture2D(uMap,vOp.xy*uFr.zw+uFr.xy);if(tx.a<.02)discard;base=tx.rgb;al=tx.a;nl=max(nl,.3);
 #endif
+float ink=0.,gilt=0.;
+#ifdef SEWN
+vec3 sw=texture2D(uSew,vU).rgb;base=mix(base,uC2,sw.b);gilt=smoothstep(.3,.7,sw.g);base=mix(base,uTr,gilt);ink=sw.r*(1.-gilt*.6);
+#endif
 bool skin=mt>.5&&mt<1.5,metal=mt>1.5&&mt<2.5,hair=mt>2.5;
 float b=smoothstep(.0,.045,nl-(hair?.16:.06));
-vec3 sh=skin?vec3(.90,.66,.63):hair?vec3(.62,.58,.78):vec3(.64,.60,.80);
+vec3 sh=skin?vec3(.86,.61,.60):hair?vec3(.60,.55,.76):vec3(.62,.58,.79);
+if(skin)sh=mix(sh,vec3(1.,.74,.66),smoothstep(-.22,.05,nl)*(1.-b));
 col=base*mix(sh,vec3(1.),b);
 if(metal){float hz=N.y*.5+.5;float k=smoothstep(.40,.44,hz)*(1.-smoothstep(.54,.58,hz));col*=1.-.26*k;col+=smoothstep(.86,.89,dot(N,normalize(L+V)))*.5*b;col+=smoothstep(.78,.82,hz)*.12;}
-if(hair){vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float h=dot(N,up)+.035*sin(vOp.x*95.)*1.+.03*sin(vOp.z*80.);float ring=smoothstep(.40,.43,h)*(1.-smoothstep(.56,.60,h));col+=ring*(base*.55+.06)*(.35+.65*b);}
+if(hair){vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float a=atan(vOp.x,vOp.z+.02)*7.;float h=dot(N,up)+.085*(abs(fract(a)-.5)*2.-.5)+.03*sin(a*9.);float ring=smoothstep(.47,.50,h)*(1.-smoothstep(.60,.64,h));col+=ring*(base*.42+.05)*(.3+.7*b);col*=mix(.80,1.,smoothstep(-.75,.35,dot(N,up)));}
 #ifndef FACE
 float r=1.-nv,rim=smoothstep(.66,.72,r)*smoothstep(-.35,.25,nl+N.y*.4);col+=rim*(base*.34+.03)+rim*uRim*.75;
+#endif
+#ifdef SEWN
+col*=mix(vec3(1.),skin?vec3(.74,.46,.42):metal?vec3(.50,.50,.62):vec3(.46,.40,.56),min(ink,1.)*.85);col+=gilt*uTr*.35*smoothstep(.55,.8,dot(N,normalize(L+V)))*b;col*=mix(.80,1.,smoothstep(.0,1.25,vOp.y));
 #endif
 col*=tot;
 #if NUM_POINT_LIGHTS>0
@@ -155,9 +170,9 @@ void main(){vec3 c=vC*vC*.22+vec3(.018,.008,.014);c=mix(c*lvl(),vC*.75,min(vM.y,
 }`;
 const uni = (x: any = {}) => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...x });
 /** Two-tone character material. Per-character uniforms live in `userData.u`. */
-export function toonMat(face?: { map: THREE.Texture; fr: THREE.Vector4; u: any }) {
+export function toonMat(face?: { map: THREE.Texture; fr: THREE.Vector4; u: any }, sew?: { map: THREE.Texture; c2: number; trim: number }) {
   const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 } };
-  const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); m.userData.u = u; return m;
+  const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}), ...(sew ? { uSew: { value: sew.map }, uC2: { value: new THREE.Color(sew.c2) }, uTr: { value: new THREE.Color(sew.trim) } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(sew ? { defines: { SEWN: '' } } : {}), ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); if (sew) m.uniforms.uSew = { value: sew.map }; m.userData.u = u; return m;
 }
 /** One shared ink line for everyone: the mesh again, inside out and slightly swollen. */
 export const LINE = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: VS(true), fragmentShader: FL, lights: true, fog: true, side: THREE.BackSide });

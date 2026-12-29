@@ -1,6 +1,6 @@
 # Warrior Legacy
 
-An open-world action RPG that runs in a browser on phones and PCs. Real-time blocking, parrying and evading, lock-on with target switching, six classes, 72 skills, and a story built on moral choices that are not a good/evil slider.
+An open-world action RPG that runs in a browser on phones and PCs. Real-time blocking, parrying and evading, lock-on with target switching, six classes, 72 skills, a party of up to six companions who grow, leave or turn on you, and a story built on moral choices that are not a good/evil slider.
 
 **Status:** the engine, all seven regions, 13 side quests and the story's Prologue and Act One are playable. Acts Two to Five and the endings are not written yet.
 
@@ -39,5 +39,6 @@ Gamepads work too.
 - `src/data/`: classes, skills, items, enemies, the world map
 - `src/game/`: combat, AI, player, characters, effects, saves
 - `src/world/`: terrain, buildings, weather, dungeons
+- `src/core/`: sound (all generated in code), input
 - `src/ui/`: HUD, menus, icons
 - [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned

@@ -66,6 +66,8 @@ export class Story {
   private flagsChanged() { this.syncNpc(); }
 
   /* ---------- Companions who have had enough ---------- */
+  /** A companion with something to say comes round in front of you to say it. */
+  private stepUp(f: Fighter, d: number) { const p = this.g.player, a = p.yaw, x = p.pos.x + Math.sin(a) * d, z = p.pos.z + Math.cos(a) * d, y = this.g.groundAt(x, z); if (Math.abs(y - this.g.groundAt(p.pos.x, p.pos.z)) < 0.8) f.pos.set(x, y, z); f.vel.set(0, 0, 0); f.yaw = f.rig.group.rotation.y = Math.atan2(p.pos.x - f.pos.x, p.pos.z - f.pos.z); f.rig.group.position.copy(f.pos); }
   /** Takes someone out of your company without a word. */
   private depart(id: string) { const s = this.s; s.roster = s.roster.filter(q => q !== id); s.party = s.party.filter(q => q !== id); this.g.dropComp(id); if (s.romance === id) s.romance = ''; }
   /** They come at you with everything they learned at your side, and anyone else who doubts you goes with them. */
@@ -98,7 +100,7 @@ export class Story {
   /* ---------- Scenes ---------- */
   play(id: string, npc: Fighter | null = null) { if (this.busy) { this.queue.push(id); return; } const n = this.scenes[id]; if (!n) { console.warn('no scene', id); return; } this.busy = true; void this.go(id, npc); }
   private async go(id: string, npc: Fighter | null) {
-    const g = this.g, prev = g.mode; g.mode = 'dialog'; g.talking = npc; g.input.unlock(); g.input.enabled = false; g.hud.dialog(true); g.timeScale = 1; if (npc) { g.player.face(npc.pos.x, npc.pos.z); if (npc.npc) npc.npc.hold0 = npc.npc.hold; } void prev; let i = 0, cur = this.scenes[id], guard = 0;
+    const g = this.g, prev = g.mode; g.mode = 'dialog'; g.talking = npc; g.input.unlock(); g.input.enabled = false; g.hud.dialog(true); g.timeScale = 1; if (npc) { if (npc.kind === 'comp') this.stepUp(npc, id.startsWith('break_') ? 3.4 : 2.2); g.player.face(npc.pos.x, npc.pos.z); if (npc.npc) npc.npc.hold0 = npc.npc.hold; } void prev; let i = 0, cur = this.scenes[id], guard = 0;
     const jump = (to: string) => { if (to === 'end' || !this.scenes[to]) { if (to !== 'end') console.warn('bad jump', to); cur = []; i = 0; } else { cur = this.scenes[to]; i = 0; } };
     while (i < cur.length && guard++ < 600) { const n = cur[i]; if (n.k === 'say') { i++; if ((n.q && !this.test(n.q)) || (VOICE[n.who] && !this.s.flags.mantle)) continue; const sp = this.speaker(n.who, npc); if (sp.f && sp.f !== g.player) g.talking = sp.f; await g.ui.say(sp.name, this.fill(n.t), sp.color, sp.kind, this.pitch(n.who, sp)); } else if (n.k === 'cmd') { i++; if (!n.q || this.test(n.q)) this.run(n.c); } else if (n.k === 'if') { if (this.test(n.q)) jump(n.to); else i++; } else if (n.k === 'go') jump(n.to); else { const opts: Extract<Node, { k: 'opt' }>[] = []; while (i < cur.length && cur[i].k === 'opt') opts.push(cur[i++] as any); const ok = opts.filter(o => this.test(o.q)); if (!ok.length) continue; const c = ok[await g.ui.choose(ok.map(o => this.fill(o.t)))]; const p0 = this.s.party.slice(); c.fx.forEach(f => this.run(f)); void p0; jump(c.to); } }
     g.ui.endTalk(); g.hud.dialog(false); g.talking = null; g.mode = 'play'; g.input.enabled = true; this.busy = false; this.syncNpc(); if (id.startsWith('beaten_')) this.settle(true); for (const f of g.fighters.slice()) if (f.ai.yield && !f.alive) g.remove(f); g.growth(); g.save(); const q = this.queue.shift(); if (q) this.next(q);
