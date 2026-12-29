@@ -20,7 +20,7 @@ export function newState(hero: Hero, slot: number, diff: number): GameState {
   return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
     equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
     axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', found: [], opened: [], kills: {}, slain: 0, deaths: 0,
-    x: 14, z: 716, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {} };
+    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {} };
 }
 
 /* ---------- Progression ---------- */
@@ -43,7 +43,7 @@ export function derive(s: GameState): Derived {
   const wt = s.equip.weapon?.wt ?? 'none', prof = c.prof.includes(wt as any) ? 1.12 : 1;
   const hp = Math.round((130 + stat.vig * 11 + s.lv * 3) * (1 + mod('hp'))), atk = watk * prof;
   return { stat, hp, ki: Math.round((70 + Math.sqrt(stat.spi) * 9) * (1 + mod('ki'))), stam: Math.round((90 + Math.sqrt(stat.vig) * 5) * (1 + mod('stam'))), atk, def: (armor + stat.res * 2.2) * (1 + mod('def')), crit: clamp(0.05 + Math.sqrt(stat.fin) * 0.006 + mod('crit'), 0, 0.75), critd: 1.6 + mod('critd'), mod, wType: wt,
-    mult: (type, el) => { const main = el !== 'physical' ? (type === 'melee' ? Math.max(stat.arc, stat.mig * 0.55 + stat.arc * 0.55) : stat.arc) : type === 'melee' ? stat.mig : Math.max(stat.fin, stat.mig * 0.6); return (atk + main * 1.7) * (1 + mod('dmg')) * (1 + mod(type)) * (1 + mod(el as ModKey)); } };
+    mult: (type, el) => { const main = el !== 'physical' ? (type === 'melee' ? Math.max(stat.arc, stat.mig * 0.55 + stat.arc * 0.55) : stat.arc) : type === 'melee' ? Math.max(stat.mig, stat.fin * 0.95) : Math.max(stat.fin, stat.mig * 0.6); return (atk + main * 1.7) * (1 + mod('dmg')) * (1 + mod(type)) * (1 + mod(el as ModKey)); } };
 }
 export const gearAtk = (g: Gear) => Math.round((10 + g.ilv * 2.7) * RARITY[g.rar].m * (1 + g.up * 0.06));
 export const gearDef = (g: Gear) => Math.round((2 + g.ilv * 0.62) * RARITY[g.rar].m * (1 + g.up * 0.06) * ({ head: 0.8, chest: 1.5, hands: 0.7, legs: 0.9, charm: 0.4, weapon: 0 } as Record<Slot, number>)[g.slot]);

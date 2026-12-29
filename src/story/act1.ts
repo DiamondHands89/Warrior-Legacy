@@ -12,7 +12,7 @@ You were found as a baby in a field of broken shields, in a helmet. That is the 
 == maeve_start
 maeve: There you are, {name}. The reeve’s been round. Levy’s forty-one crowns short and the Concord collects today.
 maeve: Coin, or five pairs of hands. They took the Aldous boys last spring. We had one letter.
-* I’ll find the forty-one crowns. :: mercy 3 ; bond maeve 2 -> maeve_plan
+* I’ll find the forty-one crowns. :: mercy 3 -> maeve_plan
 * Then let them come. We could refuse. :: order -3 ; ambition 2 -> maeve_refuse
 * That’s the reeve’s problem, isn’t it? :: order -2 ; mercy -2 -> maeve_problem
 * What happens to the hands they take? :: truth 3 -> maeve_ask
@@ -228,7 +228,7 @@ oressa: Five. It was five.
 [if flag.levy=walked] maeve: They took Pell and the Hask girls and old Tam’s two. You were eating.
 maeve: Now. That thing on your back. My mother told me about one like it.
 maeve: She said: the man who wore it could hear what everyone wanted. She said it like it was the saddest thing in the world.
-* Tell her about the voices. :: truth 5 ; bond maeve 4 -> maeve_n1
+* Tell her about the voices. :: truth 5 -> maeve_n1
 * “It’s just a cloak, Maeve.” :: truth -4 -> maeve_n2
 * “Where did you find me? Really?” :: truth 3 ; voice ithe 3 -> maeve_n3
 == maeve_n1

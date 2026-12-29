@@ -5,7 +5,12 @@ import { SKILL } from '../data/skills';
 import { angDiff, clamp, damp, pick, rand } from '../core/util';
 
 const turn = (f: Fighter, x: number, z: number, dt: number, k = 8) => f.face(x, z, damp(k, dt));
-const go = (f: Fighter, x: number, z: number, sp: number) => { const dx = x - f.pos.x, dz = z - f.pos.z, d = Math.hypot(dx, dz) || 1; f.moveDir.set(dx / d, 0, dz / d); f.speed = sp; };
+/** Walk toward a point. When something solid holds the walker in place, slide around it for a while, trying the other way if that fails too. */
+const go = (f: Fighter, x: number, z: number, sp: number) => {
+  const dx = x - f.pos.x, dz = z - f.pos.z, d = Math.hypot(dx, dz) || 1, A = f.ai, t = f.g.time; let ux = dx / d, uz = dz / d;
+  if (A.gt === undefined || t - A.gt > 0.9) { A.gt = t; A.gx = f.pos.x; A.gz = f.pos.z; } else if (t - A.gt > 0.4) { if (d > 1.5 && Math.hypot(f.pos.x - A.gx, f.pos.z - A.gz) < sp * (t - A.gt) * 0.35) { if ((A.slideT ?? 0) > t) A.slide = -A.slide; else A.slide ??= Math.random() < 0.5 ? 1 : -1; A.slideT = t + rand(0.9, 1.8); } A.gt = t; A.gx = f.pos.x; A.gz = f.pos.z; }
+  if ((A.slideT ?? 0) > t) [ux, uz] = [ux * 0.25 + uz * A.slide, uz * 0.25 - ux * A.slide]; f.moveDir.set(ux, 0, uz).normalize(); f.speed = sp;
+};
 const halt = (f: Fighter) => { f.speed = 0; };
 
 export function enemyThink(g: Game, f: Fighter, dt: number) {

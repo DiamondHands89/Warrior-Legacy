@@ -1,0 +1,23 @@
+// Runs inside the page. A plain player with ordinary reflexes: walks to goals, fights, answers dialogue.
+window.makeBot = (g, o = {}) => {
+  const skill = o.skill ?? 0.6, log = [], st = { t: 0, deaths: 0, fights: 0, parries: 0, choices: [], scenes: [], fightT: 0, foes: {}, err: [] }; const real = g.renderer.render.bind(g.renderer);
+  g.renderer.render = () => {}; const I = g.input, poll = I.poll.bind(I); I.poll = () => {}; g.ui.quick = true; const fade = g.ui.fade; g.ui.fade = f => f(); const D = 1 / 30, hud = g.hud.draw.bind(g.hud); g.hud.draw = () => {}; const frame = g.frame.bind(g); g.frame = () => {}; // the page loop stands still while the bot drives
+  const play = g.story.play.bind(g.story); g.story.play = (id, n) => { st.scenes.push(id); play(id, n); };
+  const world = (dx, dz, run) => { const d = Math.hypot(dx, dz) || 1, y = g.ctl.yaw, s = Math.sin(y), c = Math.cos(y); dx /= d; dz /= d; I.mx = -(dx * c - dz * s); I.my = -(dx * s + dz * c); I.sprint = !!run; };
+  const stop = () => { I.mx = I.my = 0; I.sprint = false; }, press = a => { I.press(a); if (a !== 'block') I.release(a); }; let noticed = null, react = 0;
+  const near = () => { const p = g.player; let b = null, bd = 34; for (const f of g.fighters) if (f.team === 1 && f.alive && (f.target || f.ai.aggro)) { const d = f.dist(p); if (d < bd) { bd = d; b = f; } } return b; };
+  const fight = f => {
+    const p = g.player, d = f.dist(p), r = p.rig.wt === 'bow' || p.rig.wt === 'staff' ? 9 : 2.3, dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z; if (g.lock !== f && (!g.lock || !g.lock.alive)) g.lock = f; g.ctl.yaw = Math.atan2(dx, dz); st.fightT += D; I.release('block');
+    if (p.hp < p.maxHp * 0.4 && (g.s.items.draught ?? 0) > 0 && !p.busy && d > 3) { g.useItem('draught'); return; }
+    let threat = null; for (const e of g.fighters) if (e.team === 1 && e.act && e.act.ev.length && e.dist(p) < 9) { const t = e.act.ev[0].t - e.act.t; if (t < 0.3 && t > 0 && (!threat || t < threat.t)) threat = { e, t, a: e.act }; }
+    if (threat && threat.a !== noticed) { noticed = threat.a; react = Math.random() < skill ? 1 : 0; if (react) { if (Math.random() < 0.65) { world(Math.cos(g.ctl.yaw), -Math.sin(g.ctl.yaw)); press('dodge'); return; } } } if (threat && react) { I.down.add('block'); stop(); return; }
+    if (d > r + f.r) { world(dx, dz, d > 9); } else stop(); if (d < r + f.r + 0.6 && !p.busy) { const k = g.s.load.slice(0, 4).findIndex((id, i) => id && !(g.cd?.[id] > 0)); if (k >= 0 && Math.random() < 0.08) press('s' + k); else press(Math.random() < 0.12 ? 'heavy' : 'attack'); } if (g.surgeG >= 100) press('surge');
+  };
+  let stuck = 0, lx = 0, lz = 0, side = 1;
+  const walk = (x, z, stopAt = 1.5, run = true) => { const p = g.player.pos; let dx = x - p.x, dz = z - p.z; const d = Math.hypot(dx, dz); if (d < stopAt) { stop(); return true; } if (Math.hypot(p.x - lx, p.z - lz) < 0.05) stuck++; else stuck = Math.max(0, stuck - 0.4); lx = p.x; lz = p.z; if (stuck > 12) { [dx, dz] = [dx * 0.3 + dz * side, dz * 0.3 - dx * side]; if (stuck > 45) { stuck = 0; side = -side; } } world(dx, dz, run); g.ctl.yaw = Math.atan2(x - p.x, z - p.z); return false; };
+  const tick = () => { st.t += D; try { frame(D); } catch (e) { st.err.push(String(e.stack).slice(0, 400)); } };
+  const sleep = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  const talk = async choose => { let n = 0; while (g.mode === 'dialog' && n++ < 4000) { const u = g.ui; if (u.pickF) { const op = [...document.querySelectorAll('.opts button span')].map(e => e.textContent); let k = choose ? choose(op) : -1; if (k < 0 || k == null) k = Math.floor(Math.random() * op.length); st.choices.push(op[k]); u.pickF(k); } else if (u.adv) { u.adv(); u.adv?.(); } await sleep(); } if (n >= 4000) st.err.push('dialogue stuck'); };
+  const run = async (step, max, choose) => { const t0 = st.t; let n = 0; while (st.t - t0 < max) { if (g.mode === 'dialog') await talk(choose); if (document.querySelector('.panel.over')) { st.deaths++; document.querySelector('.panel.over button').click(); await new Promise(r => setTimeout(r, 620)); g.hud.dialog(false); continue; } if (g.mode === 'menu') { g.ui.closeF?.(); await sleep(); } const f = g.player.alive && near(); if (f && !(step.ignore)) fight(f); else { I.release('block'); if (step() === true) { stop(); return true; } } tick(); if (++n % 40 === 0) await sleep(); } stop(); return false; };
+  return { st, log, run, walk, tick, talk, stop, press, near, free: () => { g.renderer.render = real; g.hud.draw = hud; g.frame = frame; I.poll = poll; g.ui.quick = false; g.ui.fade = fade; }, wait: (s, c) => { const e = st.t + s; return run(() => st.t >= e, s + 60, c); } };
+};

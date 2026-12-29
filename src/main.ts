@@ -2,6 +2,9 @@ import './ui/style.css';
 import { Game } from './game/game';
 import { audio } from './core/audio';
 import { settings } from './game/state';
+import { POI } from './data/world';
+import { makeGear } from './data/items';
+import { CLASS } from './data/classes';
 
 const bar = document.querySelector('#boot i') as HTMLElement, msg = document.querySelector('#boot p') as HTMLElement, boot = document.getElementById('boot')!;
 const wait = () => new Promise<void>(r => setTimeout(r, 0));
@@ -9,7 +12,7 @@ const wait = () => new Promise<void>(r => setTimeout(r, 0));
 async function main() {
   audio.vol.sfx = settings.sfx; audio.vol.music = settings.music;
   let g: Game; try { g = new Game(document.getElementById('gl') as HTMLCanvasElement); } catch (e) { console.error(e); msg.textContent = 'This game needs WebGL 2, and this browser will not start it. Try a recent Chrome, Safari, Firefox or Edge.'; return; }
-  (window as any).__game = g; g.shakeOn = settings.shake;
+  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS }); g.shakeOn = settings.shake;
   await g.load(async (f, t) => { bar.style.transform = `scaleX(${f})`; msg.textContent = t; await wait(); }); g.ui.title();
   let last = performance.now(); const loop = (t: number) => { requestAnimationFrame(loop); const dt = (t - last) / 1000; last = t; if (dt > 0) g.frame(dt); }; requestAnimationFrame(loop);
   for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => audio.init(), { passive: true });

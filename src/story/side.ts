@@ -67,7 +67,7 @@ hob: There she is! There’s my horrible girl! Did you have an adventure? Did yo
 == cough_start
 maeve: It’s only a cough.
 She coughs for some time.
-* “What helps?” :: mercy 3 ; bond maeve 3 -> cough_help
+* “What helps?” :: mercy 3 -> cough_help
 * “Then it can wait.” -> end
 == cough_help
 maeve: Redthread herb, in tea. Tastes like a churchyard. It grows where people were buried in a hurry, so we’re spoiled for it round here.
@@ -75,7 +75,7 @@ maeve: Redthread herb, in tea. Tastes like a churchyard. It grows where people w
 -> end
 == cough_end
 maeve: Five sprigs. You went and… sit down, you’re dripping on the mat.
-* Hand them over, and make the tea yourself. :: mercy 4 ; take herb 5 ; bond maeve 5 -> cough_done
+* Hand them over, and make the tea yourself. :: mercy 4 ; take herb 5 -> cough_done
 * “Tell me about the bearer your mother knew.” :: truth 4 ; take herb 5 -> cough_story
 == cough_story
 maeve: He drank his tea with his gloves on. He said if he took them off, he’d want things. Mother thought it was a joke. She was still thinking about it when she died.
@@ -305,10 +305,6 @@ teague: He’s been wanting to be a baker for *years*. He was too polite to say.
 == bounty
 clerk: Bounties. Paid by the head, though please don’t bring me the heads.
 @bounty
--> end
-
-== _rumour
-npc: You hear things. Mostly I hear prices.
 -> end
 
 == hag_start

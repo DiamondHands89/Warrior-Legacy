@@ -34,7 +34,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'duelist', name: 'Duelist', tag: 'Twin blades, one opening', color: 0x3f7c8a, el: 'wind', weapon: 'daggers', prof: ['daggers', 'sword', 'spear'], skills: ['lunge', 'galestep', 'spit'], form: 'Zephyr',
     desc: 'Speed, critical strikes and the longest evade window. You win by not being where the axe lands.',
-    base: { mig: 13, vig: 10, fin: 18, arc: 8, spi: 10, res: 8 }, grow: { mig: 1.5, vig: 1.1, fin: 2.2, arc: 0.9, spi: 1.1, res: 0.9 },
+    base: { mig: 13, vig: 12, fin: 18, arc: 8, spi: 10, res: 8 }, grow: { mig: 1.5, vig: 1.4, fin: 2.2, arc: 0.9, spi: 1.1, res: 0.9 },
     tree: [
       [A('d1a', 'Swallow', 'You learn to turn in the air.', { spd: 0.08, dodge: 0.3, wind: 0.12, fin: 0.1 }, 'wind'), A('d1b', 'Adder', 'You learn where the soft places are.', { venom: 0.18, crit: 0.06, melee: 0.1 }, 'venom')],
       [A('d2a', 'Gale Dancer', 'Your steps leave cuts behind.', { wind: 0.28, aspd: 0.12, sregen: 0.3, fin: 0.12 }, 'wind'), A('d2b', 'Nightglass', 'Critical hits land deeper and quieter.', { shadow: 0.22, critd: 0.4, crit: 0.05 }, 'shadow')],
@@ -44,7 +44,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'fist', name: 'Ki Fist', tag: 'Bare hands, bright spirit', color: 0xc9822f, el: 'storm', weapon: 'gauntlets', prof: ['gauntlets', 'hammer', 'staff'], skills: ['stormfist', 'gust', 'flamewave'], form: 'Ascendant',
     desc: 'Rushing combos that mix fists with raw elemental ki. Builds Surge fastest, and transforms most often.',
-    base: { mig: 15, vig: 12, fin: 11, arc: 13, spi: 13, res: 9 }, grow: { mig: 1.8, vig: 1.3, fin: 1, arc: 1.5, spi: 1.5, res: 1 },
+    base: { mig: 15, vig: 14, fin: 11, arc: 12, spi: 12, res: 9 }, grow: { mig: 1.8, vig: 1.7, fin: 1, arc: 1.5, spi: 1.5, res: 1 },
     tree: [
       [A('f1a', 'Ember Fist', 'Anger, warmed to a working temperature.', { fire: 0.18, mig: 0.1, aspd: 0.06 }, 'fire'), A('f1b', 'Thunder Palm', 'Stillness, and then not.', { storm: 0.18, arc: 0.1, surge: 0.2 }, 'storm')],
       [A('f2a', 'Kiln Heart', 'Your blood runs like poured metal.', { fire: 0.3, hp: 0.12, melee: 0.15 }, 'fire'), A('f2b', 'Bellringer', 'Every blow rings on after it lands.', { storm: 0.3, cdr: 0.1, kregen: 0.3 }, 'storm')],
