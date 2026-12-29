@@ -1,0 +1,90 @@
+import { AWAKE_LV, CLASS, STATS, awakeCost, type Awaken, type ModKey, type Mods, type Stat } from '../data/classes';
+import { RARITY, gearTier, makeGear, uniqueGear, type Gear, type Slot } from '../data/items';
+import { MAX_RANK, SKILL } from '../data/skills';
+import { TITLES, VOICES, VOICE } from '../data/people';
+import { clamp } from '../core/util';
+
+export const MAX_LV = 999;
+export const SAVE_V = 1;
+export interface Hero { name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; build: number }
+export interface QuestSt { s: number; n: number; done?: boolean }
+export interface GameState {
+  v: number; slot: number; hero: Hero; diff: number; lv: number; xp: number; sp: number; kp: number; alloc: Record<Stat, number>; awake: string[];
+  skills: Record<string, number>; load: (string | null)[]; page: number; equip: Partial<Record<Slot, Gear>>; bag: Gear[]; items: Record<string, number>; quick: string; gold: number; gilt: number;
+  axes: [number, number, number, number]; voices: Record<string, number>; flags: Record<string, any>; quests: Record<string, QuestSt>; track: string;
+  party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
+  x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
+}
+export function newState(hero: Hero, slot: number, diff: number): GameState {
+  const c = CLASS[hero.cls], skills: Record<string, number> = {}; c.skills.forEach(s => (skills[s] = 1));
+  return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
+    equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
+    axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', found: [], opened: [], kills: {}, slain: 0, deaths: 0,
+    x: 14, z: 716, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {} };
+}
+
+/* ---------- Progression ---------- */
+export const xpNeed = (lv: number) => Math.round(38 * Math.pow(lv, 1.55) + 40);
+/** Experience from one foe, tuned so an even fight is worth a bit under half a level. */
+export const foeXp = (lv: number, mul: number) => Math.round(xpNeed(lv) * 0.36 * mul);
+export const foeGold = (lv: number, mul: number) => Math.round((5 + lv * 1.15) * mul);
+
+export interface Derived { stat: Record<Stat, number>; hp: number; ki: number; stam: number; atk: number; def: number; crit: number; critd: number; mod: (k: ModKey) => number; wType: string; mult: (type: 'melee' | 'ranged' | 'support', el: string) => number }
+export let extraMods: () => Mods[] = () => [];
+export const setExtraMods = (f: () => Mods[]) => { extraMods = f; };
+export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls].tree; return s.awake.map((id, i) => t[i].find(a => a.id === id)!).filter(Boolean); }
+export const resonance = (s: GameState) => { if (!s.flags.mantle) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
+export function derive(s: GameState): Derived {
+  const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
+  for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); let armor = 0, watk = 10;
+  for (const k in s.equip) { const g = s.equip[k as Slot]; if (!g) continue; add(g.mods); if (g.slot === 'weapon') watk = gearAtk(g); else armor += gearDef(g); }
+  for (const m of extraMods()) add(m);
+  const mod = (k: ModKey) => acc[k] ?? 0, stat = {} as Record<Stat, number>; for (const { id } of STATS) stat[id] = (c.base[id] + c.grow[id] * (s.lv - 1) + s.alloc[id]) * (1 + mod(id));
+  const wt = s.equip.weapon?.wt ?? 'none', prof = c.prof.includes(wt as any) ? 1.12 : 1;
+  const hp = Math.round((130 + stat.vig * 11 + s.lv * 3) * (1 + mod('hp'))), atk = watk * prof;
+  return { stat, hp, ki: Math.round((70 + Math.sqrt(stat.spi) * 9) * (1 + mod('ki'))), stam: Math.round((90 + Math.sqrt(stat.vig) * 5) * (1 + mod('stam'))), atk, def: (armor + stat.res * 2.2) * (1 + mod('def')), crit: clamp(0.05 + Math.sqrt(stat.fin) * 0.006 + mod('crit'), 0, 0.75), critd: 1.6 + mod('critd'), mod, wType: wt,
+    mult: (type, el) => { const main = el !== 'physical' ? (type === 'melee' ? Math.max(stat.arc, stat.mig * 0.55 + stat.arc * 0.55) : stat.arc) : type === 'melee' ? stat.mig : Math.max(stat.fin, stat.mig * 0.6); return (atk + main * 1.7) * (1 + mod('dmg')) * (1 + mod(type)) * (1 + mod(el as ModKey)); } };
+}
+export const gearAtk = (g: Gear) => Math.round((10 + g.ilv * 2.7) * RARITY[g.rar].m * (1 + g.up * 0.06));
+export const gearDef = (g: Gear) => Math.round((2 + g.ilv * 0.62) * RARITY[g.rar].m * (1 + g.up * 0.06) * ({ head: 0.8, chest: 1.5, hands: 0.7, legs: 0.9, charm: 0.4, weapon: 0 } as Record<Slot, number>)[g.slot]);
+export const mitigate = (raw: number, def: number, atkLv: number) => raw * (1 - Math.min(0.78, def / (def + 60 + atkLv * 9)));
+
+/** Enemy stats at a level; bosses and elites multiply through their definition. */
+export const foeHp = (lv: number, m: number, diff: number) => Math.round((95 + lv * 41) * m * [0.75, 1, 1.35][diff]);
+export const foeAtk = (lv: number, m: number, diff: number) => (27 + lv * 5) * m * [0.65, 1, 1.4][diff];
+
+export function gainXp(s: GameState, n: number) {
+  if (s.lv >= MAX_LV) return 0; n *= 1 + (s.boost > 0 ? s.boostMul : 0); s.xp += Math.round(n); let up = 0;
+  while (s.lv < MAX_LV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 3; s.kp++; up++; } if (s.lv >= MAX_LV) s.xp = 0; return up;
+}
+export const canAwaken = (s: GameState) => { const t = s.awake.length; return t < 5 && s.lv >= AWAKE_LV[t]; };
+export function awaken(s: GameState, id: string) { const t = s.awake.length; if (!canAwaken(s) || s.gold < awakeCost(t) || !CLASS[s.hero.cls].tree[t].some(a => a.id === id)) return false; s.gold -= awakeCost(t); s.awake.push(id); return true; }
+
+export const learnCost = (id: string) => { const l = SKILL[id].lv; return l < 20 ? 1 : l < 80 ? 2 : l < 200 ? 4 : l < 400 ? 7 : 12; };
+export function canLearn(s: GameState, id: string) { const k = SKILL[id]; return !s.skills[id] && k.src === 'path' && s.lv >= k.lv && s.kp >= learnCost(id); }
+export function learn(s: GameState, id: string, free = false) { if (s.skills[id]) return false; if (!free) { if (!canLearn(s, id)) return false; s.kp -= learnCost(id); } s.skills[id] = 1; const e = s.load.indexOf(null); if (e >= 0) s.load[e] = id; return true; }
+export const rankCost = (r: number) => Math.ceil(r * 0.8); export const rankLv = (r: number) => r * r * 2;
+export function rankUp(s: GameState, id: string) { const r = s.skills[id]; if (!r || r >= MAX_RANK || s.kp < rankCost(r) || s.lv < rankLv(r)) return false; s.kp -= rankCost(r); s.skills[id]++; return true; }
+
+/* ---------- Who you are becoming ---------- */
+export function titleOf(s: GameState) {
+  const a = s.axes, len = Math.hypot(...a); if (!s.flags.mantle) return { n: 'Nobody', d: 'So far.' }; if (len < 9) return { n: 'Unwritten', d: 'The Choir is still making up its mind about you.' };
+  let best = TITLES[0], bs = -9; for (const t of TITLES) { const l = Math.hypot(...t.v); const d = (a[0] * t.v[0] + a[1] * t.v[1] + a[2] * t.v[2] + a[3] * t.v[3]) / (l * len); if (d > bs) { bs = d; best = t; } } return best;
+}
+export function shift(s: GameState, ax: number, n: number) { s.axes[ax] = clamp(s.axes[ax] + n, -100, 100); const v: [number, number, number, number] = [0, 0, 0, 0]; v[ax] = n; if (s.flags.mantle) for (const q of VOICES) { const d = q.v[ax] * n; if (d > 0) s.voices[q.id] = clamp(s.voices[q.id] + d * 0.35, 0, 100); } }
+export { VOICE };
+
+/* ---------- Saves ---------- */
+const KEY = 'warrior-legacy-save-'; const mem: Record<string, string> = {};
+const get = (k: string) => { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } };
+const put = (k: string, v: string) => { mem[k] = v; try { localStorage.setItem(k, v); return true; } catch { return false; } };
+export const saveGame = (s: GameState) => put(KEY + s.slot, JSON.stringify(s));
+function migrate(s: any): GameState | null { if (!s || !s.hero || !CLASS[s.hero.cls]) return null; const d = newState(s.hero, s.slot ?? 0, s.diff ?? 1); for (const k in d) if (s[k] === undefined) s[k] = (d as any)[k]; for (const v of VOICES) s.voices[v.id] ??= 0; for (const id in s.skills) if (!SKILL[id]) delete s.skills[id]; s.load = s.load.map((i: string) => (i && SKILL[i] ? i : null)); s.v = SAVE_V; return s; }
+export const loadGame = (slot: number) => { try { return migrate(JSON.parse(get(KEY + slot) ?? 'null')); } catch { return null; } };
+export const wipeGame = (slot: number) => { delete mem[KEY + slot]; try { localStorage.removeItem(KEY + slot); } catch { /* storage unavailable */ } };
+export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; saveGame(s); return s; } catch { return null; } }
+export interface Settings { quality: number; sfx: number; music: number; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number }
+export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1 }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
+export const saveSettings = () => put('warrior-legacy-settings', JSON.stringify(settings));
+export { gearTier, uniqueGear };
