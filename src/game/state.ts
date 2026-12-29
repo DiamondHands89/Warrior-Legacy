@@ -2,6 +2,7 @@ import { AWAKE_LV, CLASS, STATS, awakeCost, type Awaken, type ModKey, type Mods,
 import { RARITY, gearTier, makeGear, uniqueGear, type Gear, type Slot } from '../data/items';
 import { MAX_RANK, SKILL } from '../data/skills';
 import { TITLES, VOICES, VOICE } from '../data/people';
+import { mateMods, type Mate } from './company';
 import { clamp } from '../core/util';
 
 export const MAX_LV = 999;
@@ -12,14 +13,14 @@ export interface GameState {
   v: number; slot: number; hero: Hero; diff: number; lv: number; xp: number; sp: number; kp: number; alloc: Record<Stat, number>; awake: string[];
   skills: Record<string, number>; load: (string | null)[]; page: number; equip: Partial<Record<Slot, Gear>>; bag: Gear[]; items: Record<string, number>; quick: string; gold: number; gilt: number;
   axes: [number, number, number, number]; voices: Record<string, number>; flags: Record<string, any>; quests: Record<string, QuestSt>; track: string;
-  party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
+  party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; mates: Record<string, Mate>; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
   x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
 }
 export function newState(hero: Hero, slot: number, diff: number): GameState {
   const c = CLASS[hero.cls], skills: Record<string, number> = {}; c.skills.forEach(s => (skills[s] = 1));
   return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
     equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
-    axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', found: [], opened: [], kills: {}, slain: 0, deaths: 0,
+    axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', mates: {}, found: [], opened: [], kills: {}, slain: 0, deaths: 0,
     x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {} };
 }
 
@@ -36,7 +37,7 @@ export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls]
 export const resonance = (s: GameState) => { if (!s.flags.mantle) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
 export function derive(s: GameState): Derived {
   const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
-  for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); let armor = 0, watk = 10;
+  for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); for (const m of mateMods(s)) add(m); let armor = 0, watk = 10;
   for (const k in s.equip) { const g = s.equip[k as Slot]; if (!g) continue; add(g.mods); if (g.slot === 'weapon') watk = gearAtk(g); else armor += gearDef(g); }
   for (const m of extraMods()) add(m);
   const mod = (k: ModKey) => acc[k] ?? 0, stat = {} as Record<Stat, number>; for (const { id } of STATS) stat[id] = (c.base[id] + c.grow[id] * (s.lv - 1) + s.alloc[id]) * (1 + mod(id));
@@ -84,7 +85,7 @@ export const loadGame = (slot: number) => { try { return migrate(JSON.parse(get(
 export const wipeGame = (slot: number) => { delete mem[KEY + slot]; try { localStorage.removeItem(KEY + slot); } catch { /* storage unavailable */ } };
 export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; saveGame(s); return s; } catch { return null; } }
-export interface Settings { quality: number; sfx: number; music: number; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number }
-export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1 }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
+export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number }
+export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1 }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
 export const saveSettings = () => put('warrior-legacy-settings', JSON.stringify(settings));
 export { gearTier, uniqueGear };

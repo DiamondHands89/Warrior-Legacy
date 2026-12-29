@@ -15,13 +15,13 @@ const bar = document.querySelector('#boot i') as HTMLElement, msg = document.que
 const wait = () => new Promise<void>(r => setTimeout(r, 0));
 
 async function main() {
-  audio.vol.sfx = settings.sfx; audio.vol.music = settings.music;
+  audio.vol.sfx = settings.sfx; audio.vol.music = settings.music; audio.vol.talk = settings.talk; audio.loud = settings.loud;
   let g: Game; try { g = new Game(document.getElementById('gl') as HTMLCanvasElement); } catch (e) { console.error(e); msg.textContent = 'This game needs WebGL 2, and this browser will not start it. Try a recent Chrome, Safari, Firefox or Edge.'; return; }
-  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp }); g.shakeOn = settings.shake;
+  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp, __audio: audio }); g.shakeOn = settings.shake;
   await g.load(async (f, t) => { bar.style.transform = `scaleX(${f})`; msg.textContent = t; await wait(); }); g.ui.title();
   let last = performance.now(); const loop = (t: number) => { requestAnimationFrame(loop); const dt = (t - last) / 1000; last = t; if (dt > 0) g.frame(dt); }; requestAnimationFrame(loop);
-  for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => audio.init(), { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && g.mode === 'play') g.save(); }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!audio.ready) audio.init(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { audio.hush(document.hidden); if (document.hidden && g.mode === 'play') g.save(); }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
   setTimeout(() => boot.classList.add('gone'), 200); setTimeout(() => boot.remove(), 1200);
 }
 void main();

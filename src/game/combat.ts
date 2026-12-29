@@ -48,7 +48,7 @@ export class Combat {
     if (df?.weak?.includes(h.el)) { raw *= 1.45; word = 'weak'; } if (df?.res?.includes(h.el)) { raw *= 0.6; word = 'resist'; }
     if (t.st.shock) raw *= 1.15; if (t.st.freeze) { raw *= h.heavy ? 1.7 : 1.35; delete t.st.freeze; g.vfx.el('frost', t.pos.x, t.pos.y + 1, t.pos.z, 24, { sp: 8 }); g.sfx('frost', t.pos); } if (t.act?.tag === 'stagger') raw *= 1.4;
     let cr = h.crit ?? 0; if (a.kind === 'player') { cr += g.d.crit; if (g.riposte > 0) { raw *= 1.6; cr += 0.5; g.riposte = 0; } } else cr += 0.06; const crit = Math.random() < cr; if (crit) raw *= a.kind === 'player' ? g.d.critd : 1.5;
-    let n = t.kind === 'player' ? mitigate(raw, g.d.def * (1 + t.mod('def')), a.lv) : t.kind === 'comp' ? mitigate(raw, t.lv * (t.comp!.role === 'tank' ? 8 : 4.4) * (1 + t.mod('def')), a.lv) : raw * (1 - Math.min(0.5, t.mod('def'))); n = Math.max(1, Math.round(n));
+    let n = t.kind === 'player' ? mitigate(raw, g.d.def * (1 + t.mod('def')), a.lv) : t.kind === 'comp' ? mitigate(raw, t.lv * (t.comp!.role === 'tank' ? 8 : 4.4) * (1 + t.mod('def')), a.lv) * (1 - (t.ai.hard ?? 0)) : raw * (1 - Math.min(0.5, t.mod('def'))); n = Math.max(1, Math.round(n));
     if (t.shield > 0) { const s = Math.min(t.shield, n); t.shield -= s; n -= s; g.hud.num(t, fmt(s), 'shield', 0x8fd0ff); if (t.shield <= 0) g.vfx.el('frost', t.pos.x, t.pos.y + 1, t.pos.z, 16); }
     if (t.kind === 'player') { if (g.god) n = 0; else if (g.time - (t.ai.hitT ?? -9) < 0.28) n = Math.round(n * 0.35); else t.ai.hitT = g.time; /* a volley or a crowd cannot land at full weight all at once */ } t.hp -= n; t.hurtShow = 4; t.combatT = 6; a.combatT = 6;
     // Feedback
