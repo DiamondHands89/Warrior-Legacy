@@ -12,7 +12,8 @@ import { BREAK, DOUBT, PARTY_MAX, WHY, mate, mateLook, trust, trustOf } from './
 import { clamp, dist2 } from '../core/util';
 import type { Room } from '../world/dungeon';
 
-type Node = { k: 'say'; who: string; t: string; q?: string } | { k: 'cmd'; c: string; q?: string } | { k: 'if'; q: string; to: string } | { k: 'go'; to: string } | { k: 'opt'; t: string; q: string; fx: string[]; to: string };
+export type Opt = { k: 'opt'; t: string; q: string; fx: string[]; to: string };
+export type Node = { k: 'say'; who: string; t: string; q?: string } | { k: 'cmd'; c: string; q?: string } | { k: 'if'; q: string; to: string } | { k: 'go'; to: string } | Opt;
 const AX: Record<string, number> = { mercy: 0, order: 1, ambition: 2, truth: 3 };
 
 /** Parses the plain-text scene format documented in docs/STORY_FORMAT.md. */
@@ -27,6 +28,8 @@ export function parse(src: string) {
 
 export class Story {
   scenes = parse(SCENES); private busy = false; private queue: string[] = []; private digs: Inter[] = []; private flagCache = '';
+  /** For the story map: told which scene has begun, and what is on offer at a choice, locked options included. */
+  watch: ((scene: string) => void) | null = null; offer: Opt[] = [];
   constructor(private g: Game) {}
   get s() { return this.g.s; }
 
@@ -101,8 +104,8 @@ export class Story {
   play(id: string, npc: Fighter | null = null) { if (this.busy) { this.queue.push(id); return; } const n = this.scenes[id]; if (!n) { console.warn('no scene', id); return; } this.busy = true; void this.go(id, npc); }
   private async go(id: string, npc: Fighter | null) {
     const g = this.g, prev = g.mode; g.mode = 'dialog'; g.talking = npc; g.input.unlock(); g.input.enabled = false; g.hud.dialog(true); g.timeScale = 1; if (npc) { if (npc.kind === 'comp') this.stepUp(npc, id.startsWith('break_') ? 3.4 : 2.2); g.player.face(npc.pos.x, npc.pos.z); if (npc.npc) npc.npc.hold0 = npc.npc.hold; } void prev; let i = 0, cur = this.scenes[id], guard = 0;
-    const jump = (to: string) => { if (to === 'end' || !this.scenes[to]) { if (to !== 'end') console.warn('bad jump', to); cur = []; i = 0; } else { cur = this.scenes[to]; i = 0; } };
-    while (i < cur.length && guard++ < 600) { const n = cur[i]; if (n.k === 'say') { i++; if ((n.q && !this.test(n.q)) || (VOICE[n.who] && !this.s.flags.mantle)) continue; const sp = this.speaker(n.who, npc); if (sp.f && sp.f !== g.player) g.talking = sp.f; await g.ui.say(sp.name, this.fill(n.t), sp.color, sp.kind, this.pitch(n.who, sp)); } else if (n.k === 'cmd') { i++; if (!n.q || this.test(n.q)) this.run(n.c); } else if (n.k === 'if') { if (this.test(n.q)) jump(n.to); else i++; } else if (n.k === 'go') jump(n.to); else { const opts: Extract<Node, { k: 'opt' }>[] = []; while (i < cur.length && cur[i].k === 'opt') opts.push(cur[i++] as any); const ok = opts.filter(o => this.test(o.q)); if (!ok.length) continue; const c = ok[await g.ui.choose(ok.map(o => this.fill(o.t)))]; const p0 = this.s.party.slice(); c.fx.forEach(f => this.run(f)); void p0; jump(c.to); } }
+    const jump = (to: string) => { if (to === 'end' || !this.scenes[to]) { if (to !== 'end') console.warn('bad jump', to); cur = []; i = 0; } else { cur = this.scenes[to]; i = 0; this.watch?.(to); } }; this.watch?.(id);
+    while (i < cur.length && guard++ < 600) { const n = cur[i]; if (n.k === 'say') { i++; if ((n.q && !this.test(n.q)) || (VOICE[n.who] && !this.s.flags.mantle)) continue; const sp = this.speaker(n.who, npc); if (sp.f && sp.f !== g.player) g.talking = sp.f; await g.ui.say(sp.name, this.fill(n.t), sp.color, sp.kind, this.pitch(n.who, sp)); } else if (n.k === 'cmd') { i++; if (!n.q || this.test(n.q)) this.run(n.c); } else if (n.k === 'if') { if (this.test(n.q)) jump(n.to); else i++; } else if (n.k === 'go') jump(n.to); else { const opts: Opt[] = []; while (i < cur.length && cur[i].k === 'opt') opts.push(cur[i++] as Opt); const ok = opts.filter(o => this.test(o.q)); if (!ok.length) continue; this.offer = opts; const c = ok[await g.ui.choose(ok.map(o => this.fill(o.t)))]; const p0 = this.s.party.slice(); c.fx.forEach(f => this.run(f)); void p0; jump(c.to); } }
     g.ui.endTalk(); g.hud.dialog(false); g.talking = null; g.mode = 'play'; g.input.enabled = true; this.busy = false; this.syncNpc(); if (id.startsWith('beaten_')) this.settle(true); for (const f of g.fighters.slice()) if (f.ai.yield && !f.alive) g.remove(f); g.growth(); g.save(); const q = this.queue.shift(); if (q) this.next(q);
   }
   private next(q: string) { const g = this.g; if (q[0] === '!') { const [c, a] = q.slice(1).split(' '); if (c === 'shop') g.ui.shop(a); else if (c === 'menu') g.ui.openMenu(a as any); else if (c === 'bounty') g.ui.bounty(); else if (c === 'unguest') { if (!this.s.party.includes(a)) g.dropComp(a); } else if (c === 'enter') g.enterDungeon(POI[a]); if (this.queue.length && c === 'enter') { const r = this.queue.shift()!; g.later(1.2, () => this.next(r)); } } else this.play(q); }

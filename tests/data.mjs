@@ -1,7 +1,7 @@
 // Checks the story, quest and game data without a browser: every link, id and condition must resolve.
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
-const v = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' }), L = p => v.ssrLoadModule(p), bad = [], warn = [];
+const v = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' }), L = p => v.ssrLoadModule(p), bad = [], warn = [];
 const { parse } = await L('/src/game/story.ts'), { SCENES } = await L('/src/story/scenes.ts'), { QUESTS, QUEST } = await L('/src/story/quests.ts'), { NPCS } = await L('/src/story/npcs.ts'), { COMP, VOICE } = await L('/src/data/people.ts'), { POI, POIS } = await L('/src/data/world.ts'), { ITEM, uniqueGear, makeGear, STORE } = await L('/src/data/items.ts'), { SKILL, SKILLS } = await L('/src/data/skills.ts'), { ENEMY, ENEMIES } = await L('/src/data/enemies.ts'), { CLASSES, CLASS, STATS } = await L('/src/data/classes.ts'), S = await L('/src/game/state.ts');
 const src = readFileSync('src/game/story.ts', 'utf8'), known = new Set([...src.matchAll(/case '(\w+)'/g)].map(m => m[1])), sc = parse(SCENES), ids = new Set(Object.keys(sc)), used = new Set(['intro', 'dig_two', 'collapse', 'tip_awaken', 'corvane_beaten', 'corvane_gate', 'morrow_dead', 'mantle_find', 'sera_caught', 'ward_window', 'goat_found', 'ghost', 'ghost_day', 'hag_altar']);
 const npc = new Set(NPCS.map(n => n.id)), need = (ok, m) => { if (!ok) bad.push(m); }, to = (t, w) => { if (t !== 'end') { used.add(t); need(ids.has(t), `${w}: missing scene ${t}`); } };

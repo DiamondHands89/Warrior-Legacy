@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "dev:map": "vite --host --config vite.map.config.ts --open /map.html",
+    "build:map": "tsc --noEmit && vite build --config vite.map.config.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host",
     "test": "node tests/run.mjs"
@@ -14,6 +16,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@dagrejs/dagre": "^3.1.5",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

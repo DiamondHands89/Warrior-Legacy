@@ -1,0 +1,23 @@
+// The story map plays the story without the 3D world. These checks make sure that it tells the truth.
+import { createServer } from 'vite';
+import { mapData } from '../tools/map-data.mjs';
+let v, Run; const load = async () => { v ??= await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, logLevel: 'error', server: { middlewareMode: true, ws: false }, appType: 'custom' }); return p => v.ssrLoadModule(p); };
+export const close = () => v?.close();
+/** Every scene is on the chart, every scene and choice can be played, and nothing goes wrong on the way. */
+export async function whole() {
+  const L = await load(), { C, A, data } = await mapData(L), bad = [...A.faults.slice(0, 5)], ids = new Set(C.nodes.map(n => n.id)), { TITLES, SHARED } = await L('/src/map/spine.ts'), { ASK } = await L('/src/map/plan.ts'), { flagText, quietFlag } = await L('/src/map/words.ts');
+  for (const id in C.S) { if (!(id in A.routes)) bad.push('never reached: ' + id); if (!C.at[id] && !SHARED.includes(id)) bad.push('not on the chart: ' + id); C.S[id].forEach((l, i) => { if (l.k === 'opt' && !(`${id}#${i}` in A.routes)) bad.push(`never offered: ${id}#${i}`); }); }
+  for (const n of C.nodes) { if ((n.k === 'scene' || n.k === 'check') && !TITLES[n.id]) bad.push('no title: ' + n.id); if (n.k === 'ask' && !ASK[n.ref]) bad.push('no question: ' + n.id); if (n.t.length > 150) bad.push('long title: ' + n.id); } for (const e of C.edges) if (!ids.has(e.a) || !ids.has(e.b)) bad.push(`broken link ${e.a} > ${e.b}`); for (const id in TITLES) if (!ids.has(id)) bad.push('title for a missing box: ' + id);
+  for (const id in C.S) for (const l of C.S[id]) for (const c of l.k === 'cmd' ? [l.c] : l.k === 'opt' ? l.fx : []) { const [w, k, ...v] = c.split(/\s+/); if (w === 'flag' && !quietFlag(k) && !flagText(k, v.length ? v.join(' ') : true)) bad.push(`no plain words for flag ${k} ${v.join(' ')}`); }
+  if (bad.length) throw Error(bad.slice(0, 12).join('; ')); return `${data.nodes.length} boxes, ${data.edges.length} links, ${A.runs} runs`;
+}
+/** Put into the game's page before Act One is played there: writes down every choice and every fight that was lost. */
+export const record = () => { const g = __game, u = g.ui, S = g.story, R = (window.__rec = []); let cur = ''; S.watch = id => { cur = id; R.push({ scene: id }); }; const ch = u.choose.bind(u); u.choose = async list => { const at = cur, ok = S.offer.filter(o => S.test(o.q)), i = await ch(list); R.push({ at, i: S.scenes[at].indexOf(ok[i]) }); return i; }; };
+/** Plays the same choices on the map and compares what the two of them remember at the end. */
+export async function compare(rec, end) {
+  const L = await load(); ({ Run } = await L('/src/map/sim.ts')); const r = await Run.open(), picks = rec.filter(e => e.at), scenes = new Set(rec.filter(e => e.scene).map(e => e.scene)); let k = 0;
+  for (let n = 0; n < 200 && !(r.s.quests.roads && r.need.k === 'world'); n++) { const q = r.need; if (q.k === 'choose') { const e = picks[k++]; if (!e || e.at !== q.scene) throw Error(`the map asks at ${q.scene}, the game asked at ${e?.at}`); const o = q.opts.find(o => o.at === e.i); if (!o?.ok) throw Error(`${q.scene}#${e.i} is locked on the map: ${o?.why}`); await r.do({ k: 'opt', i: o.i }); } else if (q.k === 'fight') { const lost = q.tag === 'levy' && scenes.has('levy_lost'); await r.do({ k: 'end', how: lost ? 'lose' : 'win' }); } else { const next = picks[k], a = (next?.at === 'pell_start' || next?.at === 'ward_window') && q.more.find(a => a.scene === next.at) || q.go; if (!a) throw Error('nothing to do on the map'); await r.do({ k: 'act', id: a.id }); } }
+  const s = r.s, bad = [], quiet = /^(tip|tut|seen|act|doubt|standby|ghost|hint)/i, F = o => Object.fromEntries(Object.entries(o).filter(([k]) => !quiet.test(k)).sort()); const a = F(s.flags), b = F(end.flags); for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[f] !== b[f]) bad.push(`${f}: map ${a[f]}, game ${b[f]}`);
+  s.axes.forEach((x, i) => { if (Math.abs(x - end.axes[i]) > 0.01) bad.push(`axis ${i}: map ${x}, game ${end.axes[i]}`); }); for (const v in s.voices) if (Math.abs(s.voices[v] - end.voices[v]) > 0.01) bad.push(`voice ${v}: map ${s.voices[v]}, game ${end.voices[v]}`); for (const [q, x] of Object.entries(end.quests)) if (!s.quests[q] || !!s.quests[q].done !== !!x.done) bad.push(`quest ${q}`); if (String([...s.roster].sort()) !== String([...end.roster].sort())) bad.push(`roster: map ${s.roster}, game ${end.roster}`);
+  if (bad.length) throw Error('the map and the game disagree. ' + bad.slice(0, 8).join('; ')); return `map agrees after ${k} choices`;
+}

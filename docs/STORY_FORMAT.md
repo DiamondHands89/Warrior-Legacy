@@ -44,3 +44,5 @@ A companion can leave or turn on the player only if these scenes exist. The game
 | `lost_<id>` | You ran from that fight, or were beaten |
 
 New commands go in `Story.run` in `src/game/story.ts`.
+
+After adding scenes, bring the story map up to date: [STORY_MAP.md](STORY_MAP.md).

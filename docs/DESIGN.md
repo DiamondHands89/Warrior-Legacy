@@ -47,6 +47,8 @@ Everything is generated in code; there are no model or animation files.
 
 ## Story plan (not written, open to change)
 
+The open questions, with options, are in `src/map/plan.ts` and can be answered on the story map. Answers and notes are kept with the published map (collections `answers` and `notes`). Read them before writing the next part.
+
 - **Act Two:** Cinder, Frost and Storm in any order. Each clan wants the Mantle for a different reason.
 - **Act Three:** the Weeping Fen, and what the last bearer carried out in his helmet.
 - **Act Four:** Ironhold and High Marshal Cassivar Thorne.

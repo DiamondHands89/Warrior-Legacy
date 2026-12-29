@@ -11,7 +11,9 @@ npm install
 npm run dev      # play while editing; --host lets a phone on the same network join
 npm run build    # one self-contained file: dist/index.html
 npm run preview  # play the build
-npm test         # after a build: data checks, then automated playthroughs (needs Playwright)
+npm run build:map  # the story map, one self-contained file: dist-map/index.html
+npm run dev:map  # the story map while editing
+npm test         # after both builds: data checks, then automated playthroughs (needs Playwright)
 ```
 
 Serve the build rather than opening the file straight from disk: Chrome can drop recent browser saves for `file://` pages when they reload.
@@ -41,4 +43,5 @@ Gamepads work too.
 - `src/world/`: terrain, buildings, weather, dungeons
 - `src/core/`: sound (all generated in code), input
 - `src/ui/`: HUD, menus, icons
+- `src/map/`: the story map, a flow chart of every scene and choice that can be played without the combat. See [docs/STORY_MAP.md](docs/STORY_MAP.md)
 - [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned
