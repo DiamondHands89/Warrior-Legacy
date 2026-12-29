@@ -8,15 +8,24 @@ import type { Attack } from '../data/enemies';
 import type { Game } from './game';
 
 export interface Hit { m: number; el: Element; type: 'melee' | 'ranged' | 'support'; poise?: number; kb?: number; lift?: number; k?: 'par' | 'red' | 'skill'; crit?: number; heavy?: boolean; from?: THREE.Vector3; quiet?: boolean; stun?: number }
-interface Shot { m: THREE.Mesh; v: THREE.Vector3; o: Fighter; h: Hit; life: number; r: number; pierce: boolean; hit: Set<Fighter>; home: number; tgt: Fighter | null; ex: number; grav: number; el: Element; size: number; boom: number; age: number; zap: number; hold: number; spin: boolean }
+interface Shot { m: THREE.Mesh; v: THREE.Vector3; o: Fighter; h: Hit; life: number; r: number; pierce: boolean; hit: Set<Fighter>; home: number; tgt: Fighter | null; ex: number; grav: number; el: Element; size: number; boom: number; age: number; zap: number; hold: number; spin: boolean; late: number; cued: boolean; tti: number }
+/** Seconds before impact that a tap of guard will turn a shot, by difficulty. */
+const DEFLECT = [0.42, 0.36, 0.3];
+/** Least time between two separate shots reaching the player, by difficulty. */
+const SPACING = [1, 0.75, 0.55];
+export const CUE = 0.9;
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 const STAT: Partial<Record<Element, (t: Fighter, d: number, s: Fighter) => void>> = {
   fire: (t, d, s) => t.addStatus('burn', 4, d * 0.09, s), venom: (t, d, s) => t.addStatus('poison', 7, d * 0.08, s), storm: t => t.addStatus('shock', 5), shadow: t => t.addStatus('weak', 4), stone: t => t.addStatus('slow', 1.2),
   frost: t => { t.addStatus('chill', 4); if (++t.chillN >= (t.boss ? 9 : 4)) { t.chillN = 0; t.addStatus('freeze', 2.2); t.g.vfx.spikes('frost', t.pos.x, t.pos.z, t.r + 0.5, 6, 1.4, 2); t.g.sfx('frost', t.pos); } },
 };
 
+/** A bright tail so that an incoming shot can be seen from the moment it leaves the bow. */
+const SG = new THREE.ConeGeometry(0.09, 2.6, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5), SM = new Map<Element, THREE.MeshBasicMaterial>();
+const streak = (el: Element, size: number) => { let m = SM.get(el); if (!m) { m = new THREE.MeshBasicMaterial({ color: el === 'physical' ? 0xff9a5a : EL[el].c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); SM.set(el, m); } const q = new THREE.Mesh(SG, m); q.scale.set(1 / size, 1 / size, 1 / size); return q; };
+
 export class Combat {
-  shots: Shot[] = [];
+  shots: Shot[] = []; /** When the last shot already committed will reach the player. */ lastArrive = 0;
   constructor(private g: Game) {}
   power(f: Fighter, type: Hit['type'], el: Element) { const b = 1 + f.mod('dmg') + f.mod(type) + f.mod(el); if (f.kind === 'player') return this.g.d.mult(type, el) * (this.g.surging ? 1.35 + this.g.s.awake.length * 0.06 : 1); return f.atk * b * (f.st.weak ? 0.8 : 1); }
 
@@ -64,26 +73,34 @@ export class Combat {
 
   shoot(o: Fighter, from: THREE.Vector3, yaw: number, pitch: number, el: Element, shape: string, sp: number, h: Hit, x: any = {}) {
     const m = shotMesh(shape, el), size = x.size ?? 1; m.scale.setScalar(size); m.position.copy(from); const v = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(sp); this.g.scene.add(m);
-    const s: Shot = { m, v, o, h, life: x.life ?? 2.6, r: 0.35 * size, pierce: !!x.pierce, hit: new Set(), home: x.home ?? 0, tgt: x.tgt ?? null, ex: x.r ?? 0, grav: x.grav ?? 0, el, size, boom: x.boom ? 0.6 : 0, age: 0, zap: x.zap ? 0.3 : 0, hold: x.hold ?? 0, spin: ['disc', 'rock', 'orb'].includes(shape) }; if (s.hold) m.visible = false; this.shots.push(s); return s;
+    const s: Shot = { m, v, o, h, life: x.life ?? 2.6, r: 0.35 * size, pierce: !!x.pierce, hit: new Set(), home: x.home ?? 0, tgt: x.tgt ?? null, ex: x.r ?? 0, grav: x.grav ?? 0, el, size, boom: x.boom ? 0.6 : 0, age: 0, zap: x.zap ? 0.3 : 0, hold: x.hold ?? 0, spin: ['disc', 'rock', 'orb'].includes(shape), late: 0, cued: false, tti: 9 }; if (o.team === 1) m.add(streak(el, size)); if (s.hold) m.visible = false; this.shots.push(s); return s;
   }
   /** Aim angles from a point to a target, or along the caster's facing. */
   aim(f: Fighter, from: THREE.Vector3, t: Fighter | null) { if (!t) return { yaw: f.yaw, pitch: f.kind === 'player' ? this.g.aimPitch() : 0 }; const c = t.chest, d = Math.hypot(c.x - from.x, c.z - from.z); return { yaw: Math.atan2(c.x - from.x, c.z - from.z), pitch: Math.atan2(c.y - from.y, d) }; }
 
+  /** Ranged foes take turns, so separate shots never land on top of each other. */
+  mayShoot(f: Fighter, A: Attack, t: Fighter) { if (!A.shot || t.kind !== 'player') return true; const at = this.g.time + A.w + f.dist(t) / A.shot.sp, gap = SPACING[this.g.s.diff]; if (at < this.lastArrive + gap && this.lastArrive - at < 3) return false; this.lastArrive = Math.max(at, this.lastArrive); return true; }
+  /** True while a tap of guard would turn a shot arriving now, from any side. */
+  deflecting(t: Fighter) { if (t.kind !== 'player' || t.st.freeze || t.st.stun || !t.alive) return false; const a = t.act; if (a && a.tag !== 'light' && a.clip !== 'parry' && a.clip !== 'hit') return false; return t.flowT > 0 || t.tapT < DEFLECT[this.g.s.diff] * (1 + this.g.d.mod('parry')) * t.tapW; }
+  /** Send a shot back where it came from. */
+  private deflect(t: Fighter, s: Shot) { const o = s.o, first = t.flowT <= 0; t.tapGood = true; if (first) t.flowT = 0.22; t.face(s.m.position.x, s.m.position.z); this.g.deflect(t, first); s.o = t; s.late = 0; s.hit.clear(); s.life = 2.4; s.age = 1; s.grav = 0; s.pierce = false; s.tgt = o.alive ? o : null; s.home = 14; const sp = Math.max(26, s.v.length() * 1.5); v1.copy(o.chest).sub(s.m.position); if (!o.alive) v1.copy(s.v).negate(); s.v.copy(v1.setLength(sp)); s.h = { ...s.h, m: s.h.m * (first ? 2.4 : 1.2), k: 'skill', heavy: first, poise: o.boss ? 24 : 60, kb: 5 }; s.m.clear(); }
   update(dt: number) {
-    const g = this.g; for (let i = this.shots.length - 1; i >= 0; i--) {
+    const g = this.g, P = g.player; for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i]; if (s.hold > 0) { s.hold -= dt; if (s.hold > 0) continue; s.m.visible = true; g.sfx(s.el === 'physical' ? 'swing' : s.el, s.m.position, 0.5); }
+      if (s.late > 0) { s.late -= dt; if (this.deflecting(P)) { this.deflect(P, s); continue; } if (s.late > 0) continue; this.hit(s.o, P, { ...s.h, from: v2.copy(s.m.position).addScaledVector(s.v, -0.05).clone() }); g.vfx.el(s.el, s.m.position.x, s.m.position.y, s.m.position.z, 5, { sp: 3, size: 0.16 }); s.m.removeFromParent(); this.shots.splice(i, 1); continue; }
       s.age += dt; s.life -= dt; const p = s.m.position; if (s.home && s.age > 0.12) { if (!s.tgt?.alive) s.tgt = this.nearest(s.o, p, 16, s.hit); if (s.tgt) { const c = s.tgt.chest, sp = s.v.length(); v1.subVectors(c, p).normalize().multiplyScalar(sp); s.v.lerp(v1, clamp(s.home * dt)).setLength(sp); } }
       if (s.boom) { if (s.age > s.boom) { v1.copy(s.o.chest).sub(p); if (v1.length() < 1) s.life = 0; s.v.lerp(v1.setLength(26), clamp(dt * 6)); if (s.age - dt <= s.boom) s.hit.clear(); } }
       s.v.y -= s.grav * dt; p.addScaledVector(s.v, dt); s.m.lookAt(v1.copy(p).add(s.v)); if (s.spin) s.m.rotateY(s.age * 14);
       const E = EL[s.el]; if (Math.random() < dt * 60) g.vfx.p(p.x, p.y, p.z, { c: E.c, c2: E.hot, shape: s.el === 'physical' ? 0 : E.shape, size: (s.el === 'physical' ? 0.1 : 0.3) * s.size, life: 0.35, sp: 0.6, add: s.el !== 'stone', alpha: 0.8 });
       if (s.zap && (s.zap -= dt) <= 0) { s.zap = 0.42; for (const t of this.foes(s.o)) if (t.chest.distanceTo(p) < 5.5) { g.vfx.bolt(s.el, p.clone(), t.chest.clone(), 0.08); this.hit(s.o, t, { ...s.h, quiet: true }); } }
+      s.tti = 9; if (s.o.team === 1 && P?.alive && s.h.k !== 'red') { v1.copy(P.chest).sub(p); const sp = s.v.length(), al = v1.dot(s.v) / sp, side = Math.sqrt(Math.max(0, v1.lengthSq() - al * al)); if (al > 0 && side < (s.home && s.tgt === P ? 5 : 1.5)) { s.tti = Math.max(0, al - 0.85) / sp; if (!s.cued && s.tti < 0.3) { s.cued = true; g.sfx2('glint'); g.vfx.p(p.x, p.y, p.z, { c: 0xfff2c0, shape: 5, size: 2.2, end: 0.3, life: 0.26, sp: 0 }); g.tut('shot'); } } }
       let dead = s.life <= 0; const gy = g.groundAt(p.x, p.z); if (p.y < gy + 0.05 && !s.zap) { dead = true; p.y = gy + 0.1; } if (g.dungeon && !g.dungeon.clear(p.x - s.v.x * 0.01, p.z - s.v.z * 0.01, p.x, p.z)) dead = true; if (s.zap) p.y = Math.max(p.y, gy + 1.3);
-      if (!s.zap) for (const t of this.foes(s.o)) { if (s.hit.has(t)) continue; const c = t.chest; if (Math.hypot(c.x - p.x, c.z - p.z) < t.r + s.r + 0.12 && Math.abs(p.y - c.y) < t.rig.height * 0.62 + s.r) { s.hit.add(t); if (t.iframe > 0) { this.hit(s.o, t, s.h); continue; } const parried = t.blocking && t.blockT < 0.24; if (!s.ex) this.hit(s.o, t, { ...s.h, from: v2.copy(p).addScaledVector(s.v, -0.05).clone() }); if (parried && t.kind === 'player') { s.o = t; s.v.multiplyScalar(-1.5); s.hit.clear(); s.life = 2; s.h = { ...s.h, m: s.h.m * 2.4 }; s.tgt = null; dead = false; break; } if (!s.pierce && !s.boom) { dead = true; break; } } }
+      if (!s.zap) for (const t of this.foes(s.o)) { if (s.hit.has(t)) continue; const c = t.chest; if (Math.hypot(c.x - p.x, c.z - p.z) < t.r + s.r + 0.12 && Math.abs(p.y - c.y) < t.rig.height * 0.62 + s.r) { s.hit.add(t); if (t.iframe > 0) { this.hit(s.o, t, s.h); continue; } if (t === P && s.o.team === 1 && s.h.k !== 'red' && !s.ex) { if (this.deflecting(t)) { this.deflect(t, s); dead = false; break; } if (!t.blocking) { s.late = 0.07; dead = false; break; } } if (!s.ex) this.hit(s.o, t, { ...s.h, from: v2.copy(p).addScaledVector(s.v, -0.05).clone() }); if (!s.pierce && !s.boom) { dead = true; break; } } }
       if (dead) { if (s.ex) { this.area(s.o, p.x, p.z, s.ex, s.h); g.vfx.boom(s.el, p.x, Math.max(gy, p.y - 1), p.z, s.ex); g.sfx(s.ex > 2 ? 'boom' : s.el, p); } else g.vfx.el(s.el, p.x, p.y, p.z, 5, { sp: 3, size: 0.16 }); s.m.removeFromParent(); this.shots.splice(i, 1); }
     }
   }
   nearest(f: Fighter, p: THREE.Vector3, r: number, skip?: Set<Fighter>) { let b: Fighter | null = null, bd = r; for (const t of this.foes(f)) { if (skip?.has(t)) continue; const d = Math.hypot(t.pos.x - p.x, t.pos.z - p.z); if (d < bd) { bd = d; b = t; } } return b; }
-  clear() { for (const s of this.shots) s.m.removeFromParent(); this.shots = []; }
+  clear() { for (const s of this.shots) s.m.removeFromParent(); this.shots = []; this.lastArrive = 0; }
 
   /* ---------- Skills ---------- */
   cast(f: Fighter, id: string, rank = 1, tgt: Fighter | null = null, mul = 1) {

@@ -6,7 +6,7 @@ import { clamp } from '../core/util';
 
 export const MAX_LV = 999;
 export const SAVE_V = 1;
-export interface Hero { name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; build: number }
+export interface Hero { name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; build: number; eye?: number }
 export interface QuestSt { s: number; n: number; done?: boolean }
 export interface GameState {
   v: number; slot: number; hero: Hero; diff: number; lv: number; xp: number; sp: number; kp: number; alloc: Record<Stat, number>; awake: string[];

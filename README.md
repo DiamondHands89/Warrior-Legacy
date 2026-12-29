@@ -24,6 +24,7 @@ Serve the build rather than opening the file straight from disk: Chrome can drop
 | Look | Mouse | Drag the right side |
 | Attack, heavy | Left click, C | Sword, hammer |
 | Block, parry | Hold right click or F; tap just before a hit | Shield |
+| Deflect a shot | Tap block as the arc around you closes and turns white | Tap shield |
 | Evade | Tap Shift | Runner |
 | Lock on, switch | Tab; wheel, Z/X or a sideways flick | Eye; flick the right side |
 | Skills, swap page | 1 to 4, Q | Round buttons, arrows |

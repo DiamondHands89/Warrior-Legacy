@@ -47,10 +47,12 @@ export class PlayerCtl {
   }
   private onPress(a: Act) {
     const g = this.g; switch (a) {
-      case 'menu': g.ui.openMenu(); return; case 'map': g.ui.openMenu('map'); return; case 'interact': g.interact(); return; case 'page': g.s.page ^= 1; g.sfx2('ui'); g.hud.slots(); return; case 'cycle': g.cycleItem(); return; case 'item': g.useItem(g.s.quick); return; case 'surge': g.startSurge(); return; case 'lock': this.toggleLock(); return; case 'next': case 'prev': if (g.lock) this.switchLock(a === 'next' ? 1 : -1); return; case 'party': g.s.flags.standby = !g.s.flags.standby; g.hud.toast(g.s.flags.standby ? 'Companions will hold back' : 'Companions will fight'); return; case 'block': return;
+      case 'menu': g.ui.openMenu(); return; case 'map': g.ui.openMenu('map'); return; case 'interact': g.interact(); return; case 'page': g.s.page ^= 1; g.sfx2('ui'); g.hud.slots(); return; case 'cycle': g.cycleItem(); return; case 'item': g.useItem(g.s.quick); return; case 'surge': g.startSurge(); return; case 'lock': this.toggleLock(); return; case 'next': case 'prev': if (g.lock) this.switchLock(a === 'next' ? 1 : -1); return; case 'party': g.s.flags.standby = !g.s.flags.standby; g.hud.toast(g.s.flags.standby ? 'Companions will hold back' : 'Companions will fight'); return; case 'block': this.tapGuard(); return;
     } if (this.can(a)) this.exec(a); else this.buf = { a, t: a === 'dodge' ? 0.3 : 0.38 };
   }
   private can(a: Act) { const f = this.g.player; if (f.stunned) return false; const act = f.act; if (!act) return true; if (a === 'dodge') return act.tag !== 'dodge' ? act.t > act.w * 0.4 || act.t < 0.12 : act.t > act.dur * 0.75; if (act.tag === 'light' && (a === 'attack' || a === 'heavy' || a[0] === 's')) return act.t > act.w + (act.dur - act.w) * 0.42; if (act.tag === 'dodge' && a === 'attack') return act.t > act.dur * 0.55; return false; }
+  /** A tap of guard opens a deflect window that outlives the button press. Mashing narrows it; a good deflect resets it. It also cuts short the tail of a light attack. */
+  private tapGuard() { const f = this.g.player, a = f.act; f.tapW = f.tapT < 0.38 && !f.tapGood ? 0.45 : 1; f.tapT = 0; f.tapGood = false; if (a?.tag === 'light' && (a.t > a.w + 0.04 || a.t < a.w * 0.4)) f.stop(); }
   private stam(n: number) { const f = this.g.player; if (f.stam < 4) { this.g.hud.lowStam(); return false; } f.stam = Math.max(0, f.stam - n); f.ai.stamT = 0.55; return true; }
 
   private exec(a: Act) {

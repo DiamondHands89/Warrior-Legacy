@@ -1,0 +1,163 @@
+import * as THREE from 'three';
+import type { V3 } from '../world/geo';
+
+/* ---------- Colour helpers ---------- */
+const _c = new THREE.Color(), _d = new THREE.Color(), _h = { h: 0, s: 0, l: 0 };
+export const shade = (c: number, k: number) => _c.set(c).multiplyScalar(k).getHex();
+export const mixc = (a: number, b: number, t: number) => _c.set(a).lerp(_d.set(b), t).getHex();
+/** Lift muddy cloth tones into clean, saturated animation colours. */
+export const vivid = (c: number, s = 1.3, l = 0.1) => { _c.set(c).getHSL(_h, THREE.SRGBColorSpace); return _c.setHSL(_h.h, Math.min(0.85, _h.s * s), Math.min(0.94, _h.l * (1 - l) + l * 1.25), THREE.SRGBColorSpace).getHex(); };
+
+/** What a surface is made of. It decides how the two-tone light falls on it. */
+export const MT = { cloth: 0, skin: 1, metal: 2, hair: 3 } as const;
+export type Wt = [number, number][];
+export interface Pt { p: V3; c: number; w?: Wt; g?: number; n?: V3 }
+export interface GOpt { mt?: number; ow?: number; wrapU?: boolean; wrapV?: boolean; hard?: boolean; ref?: (u: number, v: number) => V3; nfn?: (p: V3, n: THREE.Vector3) => void; flip?: boolean; /** Let colours run into each other instead of meeting at a crisp edge. */ blend?: boolean }
+export interface Ring { p: V3; a: number; b: number; b2?: number; c?: number; w?: Wt; q?: number; f?: (ang: number) => number; cf?: (ang: number) => number; g?: number }
+export interface TOpt { mt?: number; ow?: number; seg?: number; front?: V3; hard?: boolean; cap?: boolean; c?: number; w?: Wt; g?: number; nfn?: GOpt['nfn']; blend?: boolean }
+
+const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _r = new THREE.Vector3(), _n = new THREE.Vector3(), T = new THREE.Vector3(), F = new THREE.Vector3(), S = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), _u = new THREE.Quaternion();
+const spow = (x: number, e: number) => Math.sign(x) * Math.pow(Math.abs(x), e);
+
+/** Builds smooth, weighted, outlined meshes out of tubes, sheets and locks. Everything ends up in one draw call. */
+export class Skin {
+  pos: number[] = []; nor: number[] = []; out: number[] = []; col: number[] = []; mat: number[] = []; bi: number[] = []; bw: number[] = []; idx: number[] = [];
+  /** Default bone for parts that do not name one. */
+  w0: Wt = [[0, 1]];
+  constructor(public detail = 1) {}
+
+  private emit(P: Pt[], tri: number[], N: THREE.Vector3[], o: GOpt) {
+    const mt = o.mt ?? 0, ow = o.ow ?? 1, put = (i: number, n: THREE.Vector3, l: THREE.Vector3) => { const v = P[i]; this.pos.push(...v.p); this.nor.push(n.x, n.y, n.z); this.out.push(l.x, l.y, l.z, ow); _c.set(v.c); this.col.push(_c.r, _c.g, _c.b); this.mat.push(mt, v.g ?? 0); const w = v.w ?? this.w0; for (let k = 0; k < 4; k++) { this.bi.push(w[k]?.[0] ?? 0); this.bw.push(w[k]?.[1] ?? 0); } };
+    const base = this.pos.length / 3;
+    if (!o.hard) { for (let i = 0; i < P.length; i++) { let n = N[i]; if (o.nfn) { n = N[i].clone(); o.nfn(P[i].p, n); n.normalize(); } put(i, n, N[i]); } for (const t of tri) this.idx.push(base + t); return; }
+    for (let t = 0; t < tri.length; t += 3) { const [a, b, c] = [tri[t], tri[t + 1], tri[t + 2]]; _p.set(...P[a].p); _q.set(...P[b].p).sub(_p); _r.set(...P[c].p).sub(_p); const n = new THREE.Vector3().crossVectors(_q, _r); if (n.lengthSq() < 1e-14) continue; n.normalize(); const k = this.pos.length / 3; put(a, n, N[a]); put(b, n, N[b]); put(c, n, N[c]); this.idx.push(k, k + 1, k + 2); }
+  }
+  /** Smooth normals, shared between vertices that sit in the same place. */
+  private smooth(P: Pt[], tri: number[]) {
+    const key = new Map<string, number>(), id: number[] = [], A: THREE.Vector3[] = []; for (const v of P) { const k = `${Math.round(v.p[0] * 5e3)},${Math.round(v.p[1] * 5e3)},${Math.round(v.p[2] * 5e3)}`; let i = key.get(k); if (i === undefined) { i = A.length; key.set(k, i); A.push(new THREE.Vector3()); } id.push(i); }
+    for (let t = 0; t < tri.length; t += 3) { _p.set(...P[tri[t]].p); _q.set(...P[tri[t + 1]].p).sub(_p); _r.set(...P[tri[t + 2]].p).sub(_p); _n.crossVectors(_q, _r); const L = _n.length(); if (L < 1e-12) continue; _n.multiplyScalar(1 / Math.sqrt(L)); for (let k = 0; k < 3; k++) A[id[tri[t + k]]].add(_n); }
+    for (const n of A) if (n.lengthSq() < 1e-14) n.set(0, 1, 0); else n.normalize(); return id.map(i => A[i]);
+  }
+  /** Any surface described by a grid of points. `ref` gives a point inside it, so faces know which way is out. */
+  grid(nu: number, nv: number, fn: (u: number, v: number) => Pt, o: GOpt = {}) {
+    const P: Pt[] = [], tri: number[] = []; for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) P.push(fn(u, v)); const at = (u: number, v: number) => (v % nv) * nu + (u % nu);
+    for (let v = 0; v < (o.wrapV ? nv : nv - 1); v++) for (let u = 0; u < (o.wrapU ? nu : nu - 1); u++) { const a = at(u, v), b = at(u + 1, v), c = at(u + 1, v + 1), d = at(u, v + 1); tri.push(a, b, c, a, c, d); }
+    let f = !!o.flip; if (o.ref) { let s = 0; for (let t = 0; t < tri.length; t += 3) { const i = tri[t]; _p.set(...P[i].p); _q.set(...P[tri[t + 1]].p).sub(_p); _r.set(...P[tri[t + 2]].p).sub(_p); _n.crossVectors(_q, _r); const c = o.ref(i % nu, Math.floor(i / nu)); s += _n.dot(_p.sub(_q.set(...c))); } f = s < 0; }
+    if (f) for (let t = 0; t < tri.length; t += 3) { const k = tri[t + 1]; tri[t + 1] = tri[t + 2]; tri[t + 2] = k; }
+    const N = this.smooth(P, tri); if (!o.blend && !o.hard && P.some(q => q.c !== P[0].c)) { // crisp colour borders: the rarer colour claims the whole cell
+      const cnt = new Map<number, number>(); for (const q of P) cnt.set(q.c, (cnt.get(q.c) ?? 0) + 1); const dup = new Map<string, number>(); for (let t = 0; t < tri.length; t += 6) { let c = P[tri[t]].c, g = P[tri[t]].g; for (let k = 1; k < 6; k++) { const q = P[tri[t + k]]; if (cnt.get(q.c)! < cnt.get(c)!) { c = q.c; g = q.g; } } for (let k = 0; k < 6; k++) { const i = tri[t + k]; if (P[i].c === c) continue; const id = `${i},${c}`; let d = dup.get(id); if (d === undefined) { d = P.length; dup.set(id, d); P.push({ ...P[i], c, g }); N.push(N[i]); } tri[t + k] = d; } } }
+    this.emit(P, tri, N, o); return this;
+  }
+  /** A body part swept along a path. `a` is the half-width, `b` the half-depth toward `front`, `b2` away from it. */
+  tube(R: Ring[], o: TOpt = {}) {
+    const seg = Math.max(o.hard ? 3 : this.detail < 0.6 ? 4 : 5, Math.round((o.seg ?? 10) * (o.hard ? 1 : this.detail))), fr = o.front ?? [0, 0, 1]; let rs = R; if (o.cap !== false) { const e = R[R.length - 1]; rs = [...(R[0].a > 1e-4 ? [{ ...R[0], a: 0, b: 0, b2: 0 }] : []), ...R, ...(e.a > 1e-4 ? [{ ...e, a: 0, b: 0, b2: 0 }] : [])]; }
+    const fs = rs.map((r, i) => { let j = i, k = i; do j--; while (j >= 0 && dist(rs[j].p, r.p) < 1e-5); do k++; while (k < rs.length && dist(rs[k].p, r.p) < 1e-5); T.set(...(rs[k] ?? r).p).sub(_p.set(...(rs[j] ?? r).p)); if (T.lengthSq() < 1e-12) T.set(0, 1, 0); T.normalize(); F.set(...fr); F.addScaledVector(T, -F.dot(T)); if (F.lengthSq() < 1e-6) { F.set(0, 1, 0.01); F.addScaledVector(T, -F.dot(T)); } F.normalize(); S.crossVectors(T, F); if (S.x < -1e-4) S.negate(); return [S.clone(), F.clone()]; });
+    return this.grid(seg, rs.length, (u, v) => { const r = rs[v], [s, f] = fs[v], an = ((u + (o.hard ? 0 : 0)) / seg) * Math.PI * 2, e = 2 / (r.q ?? 2), m = r.f ? r.f(an > Math.PI ? an - 2 * Math.PI : an) : 1, x = spow(Math.sin(an), e) * r.a * m, cs = spow(Math.cos(an), e), y = cs * (cs < 0 ? r.b2 ?? r.b : r.b) * m; return { p: [r.p[0] + s.x * x + f.x * y, r.p[1] + s.y * x + f.y * y, r.p[2] + s.z * x + f.z * y], c: r.cf ? r.cf(an > Math.PI ? an - 2 * Math.PI : an) : r.c ?? o.c ?? 0xffffff, w: r.w ?? o.w, g: r.g ?? o.g }; }, { mt: o.mt, ow: o.ow, hard: o.hard, wrapU: true, blend: o.blend, nfn: o.nfn, ref: (_u2, v) => rs[v].p });
+  }
+  /** Cloth: a surface with a little thickness, so its edge catches an outline. */
+  sheet(nu: number, nv: number, fn: (u: number, v: number) => Pt, o: GOpt & { th?: number } = {}) {
+    const th = o.th ?? 0.006, G: Pt[][] = []; for (let v = 0; v < nv; v++) { G.push([]); for (let u = 0; u < nu; u++) G[v].push(fn(u / (nu - 1), v / (nv - 1))); }
+    const nr = (u: number, v: number) => { const a = G[v][Math.max(0, u - 1)].p, b = G[v][Math.min(nu - 1, u + 1)].p, c = G[Math.max(0, v - 1)][u].p, d = G[Math.min(nv - 1, v + 1)][u].p; return new THREE.Vector3().crossVectors(_q.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), _r.set(d[0] - c[0], d[1] - c[1], d[2] - c[2])).normalize(); };
+    // Walk out along the front and back along the reverse, closing the loop at both edges.
+    const L = nu * 2; return this.grid(L, nv, (u, v) => { const bk = u >= nu, i = bk ? L - 1 - u : u, q = G[v][i], n = nr(i, v), k = bk ? -th : th; return { ...q, p: [q.p[0] + n.x * k, q.p[1] + n.y * k, q.p[2] + n.z * k] }; }, { ...o, wrapU: true, ref: (u, v) => G[v][u >= nu ? L - 1 - u : u].p });
+  }
+  /** A lock of hair, a horn or a scrap of cloth: a tapered strand through a few points. */
+  lock(pts: V3[], w: number, o: { c: number; tip?: number; flat?: number; out?: V3; w?: Wt | ((t: number) => Wt); n?: number; mt?: number; seg?: number; root?: number; ow?: number; g?: number; fat?: number }) {
+    const n = Math.max(3, Math.round((o.n ?? 6) * Math.min(1, 0.25 + this.detail * 0.75))), cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), R: Ring[] = []; for (let i = 0; i <= n; i++) { const t = i / n, q = cv.getPoint(t), k = t < 0.3 ? (o.root ?? 0.6) + (1 - (o.root ?? 0.6)) * Math.sin((t / 0.3) * Math.PI / 2) : Math.pow(1 - (t - 0.3) / 0.7, o.fat ?? 0.8); R.push({ p: [q.x, q.y, q.z], a: Math.max(1e-5, w * k), b: Math.max(1e-5, w * k * (o.flat ?? 0.45)), c: o.tip !== undefined ? mixc(o.c, o.tip, t * t) : o.c, w: typeof o.w === 'function' ? o.w(t) : o.w, g: o.g }); }
+    return this.tube(R, { seg: o.seg ?? 6, blend: true, front: o.out ?? [0, 0, 1], mt: o.mt ?? MT.hair, ow: o.ow });
+  }
+  ball(c: number, p: V3, s: V3 | number, o: TOpt = {}) { if (typeof s === 'number') s = [s, s, s]; const R: Ring[] = [], n = 6; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI; R.push({ p: [p[0], p[1] - Math.cos(a) * s[1], p[2]], a: Math.sin(a) * s[0] + (i % n ? 0 : 1e-5), b: Math.sin(a) * s[2] + (i % n ? 0 : 1e-5) }); } return this.tube(R, { c, seg: 10, ...o, cap: false }); }
+  /** A plain primitive with crisp faces, for rock, metalwork and trinkets. */
+  prim(g: THREE.BufferGeometry, c: number, p: V3, s: V3 | number, r: V3 = [0, 0, 0], o: { glow?: number; bone?: number; mt?: number; ow?: number; top?: number; jit?: number; smooth?: boolean } = {}) {
+    if (typeof s === 'number') s = [s, s, s]; _m.compose(_p.set(...p), _u.setFromEuler(_e.set(r[0], r[1], r[2], 'YXZ')), _q.set(...s)); const a = g.attributes.position as THREE.BufferAttribute, P: Pt[] = [], tri: number[] = [], w: Wt | undefined = o.bone === undefined ? undefined : [[o.bone, 1]];
+    for (let i = 0; i < a.count; i++) { _r.fromBufferAttribute(a, i); const ly = _r.y; _r.applyMatrix4(_m); if (o.jit) { const k = (x: number, y: number, z: number) => Math.sin(x * 12.9 + y * 7.3 + z * 9.1) * o.jit!; const { x, y, z } = _r; _r.x += k(x, y, z); _r.y += k(y, z, x); _r.z += k(z, x, y); } P.push({ p: [_r.x, _r.y, _r.z], c: o.top !== undefined ? mixc(c, o.top, Math.min(1, Math.max(0, ly + 0.5))) : c, w, g: o.glow }); tri.push(i); }
+    this.emit(P, tri, this.smooth(P, tri), { mt: o.mt, ow: o.ow, hard: !o.smooth }); return this;
+  }
+  build(skinned: boolean) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(this.out, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.mat, 2));
+    if (skinned) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.bi, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.bw, 4)); } g.setIndex(this.idx); g.computeBoundingSphere(); return g;
+  }
+}
+const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/* ---------- Materials ---------- */
+const VS = (line: boolean) => `
+attribute vec3 aC;attribute vec2 aM;attribute vec4 aO;varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
+#include <common>
+#include <skinning_pars_vertex>
+#include <fog_pars_vertex>
+void main(){vC=aC;vM=aM;vOp=position;
+#include <beginnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <defaultnormal_vertex>
+#include <begin_vertex>
+${line ? `float dz=length((modelViewMatrix*vec4(0.,1.,0.,1.)).xyz);transformed+=aO.xyz*aO.w*clamp(dz*.00125,.0028,.02)/length(modelMatrix[0].xyz);` : ''}
+#include <skinning_vertex>
+#include <project_vertex>
+vN=normalize(transformedNormal);vV=-mvPosition.xyz;
+#include <fog_vertex>
+}`;
+/** Overall light level at the character, compressed so that nobody turns to mud at night or underground. */
+const LIT = `vec3 lvl(){vec3 a=ambientLightColor,s=vec3(0.);
+#if NUM_HEMI_LIGHTS>0
+a+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.75);
+#endif
+#if NUM_DIR_LIGHTS>0
+s=directionalLights[0].color;
+#endif
+return pow(max((a+s)/4.2,vec3(0.)),vec3(.58));}`;
+const HEAD = `varying vec3 vC;varying vec2 vM;varying vec3 vN;varying vec3 vV;varying vec3 vOp;
+#include <common>
+#include <lights_pars_begin>
+#include <fog_pars_fragment>
+${LIT}`;
+const FS = `uniform vec3 uFlash,uRim;uniform float uDis;${HEAD}
+#ifdef FACE
+uniform sampler2D uMap;uniform vec4 uFr;
+#endif
+void main(){
+if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis)discard;}
+vec3 N=normalize(vN),V=normalize(vV),L=vec3(0.,1.,0.),tot=lvl();if(!gl_FrontFacing)N=-N;
+#if NUM_DIR_LIGHTS>0
+L=directionalLights[0].direction;
+#endif
+float mt=vM.x,nl=dot(N,L),nv=max(dot(N,V),0.);vec3 base=vC,col;float al=1.;
+#ifdef FACE
+vec4 tx=texture2D(uMap,vOp.xy*uFr.zw+uFr.xy);if(tx.a<.02)discard;base=tx.rgb;al=tx.a;nl=max(nl,.3);
+#endif
+bool skin=mt>.5&&mt<1.5,metal=mt>1.5&&mt<2.5,hair=mt>2.5;
+float b=smoothstep(.0,.045,nl-(hair?.16:.06));
+vec3 sh=skin?vec3(.90,.66,.63):hair?vec3(.62,.58,.78):vec3(.64,.60,.80);
+col=base*mix(sh,vec3(1.),b);
+if(metal){float hz=N.y*.5+.5;float k=smoothstep(.40,.44,hz)*(1.-smoothstep(.54,.58,hz));col*=1.-.26*k;col+=smoothstep(.86,.89,dot(N,normalize(L+V)))*.5*b;col+=smoothstep(.78,.82,hz)*.12;}
+if(hair){vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float h=dot(N,up)+.035*sin(vOp.x*95.)*1.+.03*sin(vOp.z*80.);float ring=smoothstep(.40,.43,h)*(1.-smoothstep(.56,.60,h));col+=ring*(base*.55+.06)*(.35+.65*b);}
+#ifndef FACE
+float r=1.-nv,rim=smoothstep(.66,.72,r)*smoothstep(-.35,.25,nl+N.y*.4);col+=rim*(base*.34+.03)+rim*uRim*.75;
+#endif
+col*=tot;
+#if NUM_POINT_LIGHTS>0
+IncidentLight pl;
+#pragma unroll_loop_start
+for(int i=0;i<NUM_POINT_LIGHTS;i++){getPointLightInfo(pointLights[i],vec3(-vV),pl);col+=base*min(pl.color*.16,vec3(.7))*smoothstep(-.05,.12,dot(N,pl.direction));}
+#pragma unroll_loop_end
+#endif
+col=mix(col,min(base*1.12+.04,vec3(1.)),min(vM.y,1.));col+=max(vM.y-1.,0.)*base*.35;col+=uFlash;
+if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis+.1)col=vec3(1.,.55,.3);}
+gl_FragColor=vec4(min(col,vec3(1.)),al);
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`;
+const FL = `${HEAD}
+void main(){vec3 c=vC*vC*.22+vec3(.018,.008,.014);c=mix(c*lvl(),vC*.75,min(vM.y,1.)*.8);gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`;
+const uni = (x: any = {}) => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...x });
+/** Two-tone character material. Per-character uniforms live in `userData.u`. */
+export function toonMat(face?: { map: THREE.Texture; fr: THREE.Vector4; u: any }) {
+  const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); m.userData.u = u; return m;
+}
+/** One shared ink line for everyone: the mesh again, inside out and slightly swollen. */
+export const LINE = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: VS(true), fragmentShader: FL, lights: true, fog: true, side: THREE.BackSide });

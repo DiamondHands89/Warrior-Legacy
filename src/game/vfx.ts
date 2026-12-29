@@ -155,13 +155,17 @@ export function shotMesh(shape: string, e: Element) {
 }
 
 /* ---------- Weapon ribbon ---------- */
+const RN = 12, RS = 4, RV = (RN - 1) * RS + 1;
+/** A blade trail: raw blade positions, smoothed into a crescent that thins toward its tail. */
 export class Ribbon {
-  m: THREE.Mesh; private n = 14; private pts: THREE.Vector3[] = []; on = 0; col = new THREE.Color(1, 1, 1); private p: THREE.BufferAttribute; private c: THREE.BufferAttribute;
-  constructor() { const g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', this.p = new THREE.BufferAttribute(new Float32Array(this.n * 6), 3)); g.setAttribute('color', this.c = new THREE.BufferAttribute(new Float32Array(this.n * 6), 3)); for (let i = 0; i < this.n - 1; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx); for (let i = 0; i < this.n * 2; i++) this.pts.push(new THREE.Vector3()); this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; }
+  m: THREE.Mesh; private pts: THREE.Vector3[] = []; on = 0; col = new THREE.Color(1, 1, 1); private p: THREE.BufferAttribute; private c: THREE.BufferAttribute; private n = 0;
+  constructor() { const g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', this.p = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); g.setAttribute('color', this.c = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); for (let i = 0; i < RV - 1; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx); for (let i = 0; i < RN * 2; i++) this.pts.push(new THREE.Vector3()); this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; }
   update(dt: number, a: THREE.Vector3, b: THREE.Vector3, active: boolean) {
-    if (active && this.on <= 0) for (let i = 0; i < this.n; i++) { this.pts[i * 2].copy(a); this.pts[i * 2 + 1].copy(b); }
-    this.on = active ? 1 : Math.max(0, this.on - dt * 6); this.m.visible = this.on > 0; if (!this.m.visible) return;
-    for (let i = this.n - 1; i > 0; i--) { this.pts[i * 2].copy(this.pts[i * 2 - 2]); this.pts[i * 2 + 1].copy(this.pts[i * 2 - 1]); } this.pts[0].copy(a); this.pts[1].copy(b);
-    for (let i = 0; i < this.n; i++) { const f = Math.pow(1 - i / (this.n - 1), 1.5) * this.on, A = this.pts[i * 2], B = this.pts[i * 2 + 1]; this.p.setXYZ(i * 2, A.x, A.y, A.z); this.p.setXYZ(i * 2 + 1, B.x, B.y, B.z); this.c.setXYZ(i * 2, this.col.r * f * 0.12, this.col.g * f * 0.12, this.col.b * f * 0.12); this.c.setXYZ(i * 2 + 1, this.col.r * f * 0.85, this.col.g * f * 0.85, this.col.b * f * 0.85); } this.p.needsUpdate = this.c.needsUpdate = true;
+    const P = this.pts; if (active && this.on <= 0) { this.n = 1; for (let i = 0; i < RN; i++) { P[i * 2].copy(a); P[i * 2 + 1].copy(b); } }
+    this.on = active ? 1 : Math.max(0, this.on - dt * 6.5); this.m.visible = this.on > 0; if (!this.m.visible) return;
+    if (active) { for (let i = RN - 1; i > 0; i--) { P[i * 2].copy(P[i * 2 - 2]); P[i * 2 + 1].copy(P[i * 2 - 1]); } P[0].copy(a); P[1].copy(b); this.n = Math.min(RN, this.n + 1); }
+    const L = Math.max(1, this.n - 1), at = (i: number, k: number) => P[Math.min(L, Math.max(0, i)) * 2 + k], cr = (i: number, f: number, k: number, o: THREE.Vector3) => { const p0 = at(i - 1, k), p1 = at(i, k), p2 = at(i + 1, k), p3 = at(i + 2, k), g = (x0: number, x1: number, x2: number, x3: number) => x1 + 0.5 * f * (x2 - x0 + f * (2 * x0 - 5 * x1 + 4 * x2 - x3 + f * (3 * (x1 - x2) + x3 - x0))); return o.set(g(p0.x, p1.x, p2.x, p3.x), g(p0.y, p1.y, p2.y, p3.y), g(p0.z, p1.z, p2.z, p3.z)); };
+    for (let v = 0; v < RV; v++) { const u = (v / (RV - 1)) * L, i = Math.min(L - 1, Math.floor(u)), f = u - i, k = 1 - v / (RV - 1), w = Math.pow(k, 0.7) * (0.25 + 0.75 * this.on), A = cr(i, f, 0, RA), B = cr(i, f, 1, RB); A.lerp(B, 1 - w * 0.85); this.p.setXYZ(v * 2, A.x, A.y, A.z); this.p.setXYZ(v * 2 + 1, B.x, B.y, B.z); const e = Math.pow(k, 0.8) * this.on, c = this.col; this.c.setXYZ(v * 2, c.r * e * 0.05, c.g * e * 0.05, c.b * e * 0.05); this.c.setXYZ(v * 2 + 1, c.r * e, c.g * e, c.b * e); } this.p.needsUpdate = this.c.needsUpdate = true;
   }
 }
+const RA = new THREE.Vector3(), RB = new THREE.Vector3();

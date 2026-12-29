@@ -35,6 +35,7 @@ class Sfx {
       case 'hurt': N(0.16, 900, 200, 0.45 * v, 'lowpass'); T(0.2, 130 * r, 48, 0.5 * v, 'sine'); break;
       case 'block': N(0.09, 3200, 1400, 0.3 * v); T(0.16, 420 * r, 300, 0.2 * v, 'square'); break;
       case 'parry': for (const f of [1240, 1865, 2790, 3720]) T(0.6, f * r, f * 0.985, 0.13 * v, 'triangle', 0, true); N(0.06, 6000, 3000, 0.4 * v, 'highpass'); break;
+      case 'glint': T(0.16, 2100, 2600, 0.12 * v, 'triangle', 0, true); break;
       case 'dodge': N(0.26, 900, 240, 0.2 * v); break;
       case 'perfect': T(0.5, 620, 1240, 0.14 * v, 'sine', 0, true); N(0.4, 400, 3000, 0.16 * v); break;
       case 'jump': N(0.14, 420, 800, 0.14 * v); break; case 'land': N(0.12, 300, 90, 0.3 * v, 'lowpass'); break;
