@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { audio } from '../core/audio';
 import { Input } from '../core/input';
-import { TAU, clamp, damp, dist2, hashStr, noise, pick, rand, rng } from '../core/util';
+import { TAU, angDiff, clamp, damp, dist2, hashStr, noise, pick, rand, rng } from '../core/util';
 import { CLASS, type Mods } from '../data/classes';
 import { DUNGEON_MOBS, ENEMY } from '../data/enemies';
 import { ITEM, STORE, gearTier, makeGear, rollRarity, uniqueGear, gearPrice, RARITY, type Gear } from '../data/items';
@@ -162,7 +162,7 @@ export class Game {
   private findNear() {
     const p = this.player; let b: Inter | null = null, bd = 1e9; const test = (i: Inter) => { const d = dist2(i.x, i.z, p.pos.x, p.pos.z); if (d < i.r && d - (i.pri ?? 0) < bd) { bd = d - (i.pri ?? 0); b = i; } }; for (const i of this.inter) test(i);
     if (!this.dungeon) { for (const n of this.npcs) if (n.rig.group.visible && n.alive) test({ id: n.npc.id, x: n.pos.x, z: n.pos.z, y: n.pos.y, r: 3, label: `Talk to ${n.name}`, act: () => this.story.talk(n), pri: 0.5, f: n }); for (const w of POIS) { if (Math.abs(w.x - p.pos.x) > 12 || Math.abs(w.z - p.pos.z) > 12) continue; if (w.kind === 'waystone') test({ id: w.id, x: w.x, z: w.z, y: 0, r: 3.6, label: this.s.found.includes(w.id) ? 'Rest at the waystone' : 'Touch the waystone', act: () => this.waystone(w) }); if (w.kind === 'dungeon' && w.id !== 'forgotten') test({ id: w.id, x: w.x, z: w.z + 1.6, y: 0, r: 3, label: `Enter ${this.s.found.includes(w.id) || !w.hidden ? w.name : 'the dark'}`, act: () => { const no = this.story.dungeonGate(w); if (no) this.hud.toast(no); else this.enterDungeon(w); } }); } for (const x of this.story.points()) test(x); }
-    for (const c of this.comps) { if (c.downT > 0) test({ id: 'rev', x: c.pos.x, z: c.pos.z, y: 0, r: 2.4, label: `Help ${c.comp!.name.split(' ')[0]} up`, act: () => { p.do('gather', 0.7, 1, { ev: [{ t: 0.7, f: () => { c.downT = 0; c.hp = c.maxHp * 0.4; c.iframe = 1.5; this.sfx2('heal'); } }] }); } }); else if (!this.inCombat && c.distP(p.pos.x, p.pos.z) < 2.4 && Math.hypot(p.vel.x, p.vel.z) < 0.6) test({ id: c.comp!.id, x: c.pos.x, z: c.pos.z, y: 0, r: 2.4, label: `Talk to ${c.comp!.name.split(' ')[0]}`, act: () => this.story.talkComp(c), pri: -2, f: c }); }
+    for (const c of this.comps) { if (c.downT > 0) test({ id: 'rev', x: c.pos.x, z: c.pos.z, y: 0, r: 2.4, label: `Help ${c.comp!.name.split(' ')[0]} up`, act: () => { p.do('gather', 0.7, 1, { ev: [{ t: 0.7, f: () => { c.downT = 0; c.hp = c.maxHp * 0.4; c.iframe = 1.5; this.sfx2('heal'); } }] }); } }); else if (!this.inCombat && c.distP(p.pos.x, p.pos.z) < 3.4 && Math.abs(angDiff(this.ctl.yaw, Math.atan2(c.pos.x - p.pos.x, c.pos.z - p.pos.z))) < 0.9 && Math.hypot(p.vel.x, p.vel.z) < 0.6) test({ id: c.comp!.id, x: c.pos.x, z: c.pos.z, y: 0, r: 3.4, label: `Talk to ${c.comp!.name.split(' ')[0]}`, act: () => this.story.talkComp(c), pri: -2, f: c }); }
     this.near = b; this.hud.prompt(b ? (b as Inter).label : '');
   }
   waystone(w: Poi) { const s = this.s; if (!s.found.includes(w.id)) { s.found.push(w.id); this.hud.banner(w.name, 'Waystone woken'); this.sfx2('quest'); this.xp(Math.round(xpNeed(s.lv) * 0.4)); this.vfx.pillar('fire', w.x, this.groundAt(w.x, w.z), w.z, 1.4, 9, 1.4); } this.rest(); this.story.event('waystone', w.id); this.ui.waystone(w); }

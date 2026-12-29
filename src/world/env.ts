@@ -27,12 +27,11 @@ export class Env {
       fragmentShader: `varying vec3 vD;uniform vec3 uTop,uHor,uSun,uSunC;uniform float uNight,uT,uCl;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(uHor,uTop,pow(smoothstep(0.,.75,y),.65));
+      void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(uHor,uTop,pow(smoothstep(.0,.5,y),.7));
       float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,6.)*.22+pow(s,60.)*.35+smoothstep(.9992,.9996,s)*2.5);
       if(d.y>.02){vec2 p=d.xz/(d.y+.12)*1.4+uT*.006;float k=n(p)*.55+n(p*2.3)*.28+n(p*5.1)*.17;k=smoothstep(1.-uCl,1.25-uCl*.7,k)*smoothstep(.02,.25,d.y);c=mix(c,mix(uHor*1.12+uSunC*.12,uTop*.8+.12,k*.45),k*.8);
       if(uNight>.01){vec2 g=floor(d.xz/(d.y+.3)*90.);float r=h(g);c+=vec3(step(.9955,r))*(.4+.6*sin(uT*2.+r*900.))*uNight*(1.-k);}}
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
+      gl_FragColor=vec4(min(c,vec3(1.)),1.);
       #include <colorspace_fragment>
       }` }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.group.add(this.sky);
@@ -131,7 +130,7 @@ export class Env {
   /** Dungeon lighting preset. */
   setIndoor(on: boolean, amb = 0x8a7f90, fogC = 0x120e12, fogD = 0.035) {
     this.indoor = on; if (!on) return;
-    this.sun.intensity = 0.35; this.sun.color.set(amb); this.hemi.color.set(amb); this.hemi.groundColor.set(fogC).multiplyScalar(2); this.hemi.intensity = 0.85; this.fog.color.set(fogC); this.fog.density = fogD; this.pu.uA.value = 0.25; this.pu.uSt.value = 0; this.pu.uCol.value.set(amb);
+    this.sun.intensity = 0.55; this.sun.color.set(amb); this.hemi.color.set(amb); this.hemi.groundColor.set(fogC).multiplyScalar(2); this.hemi.intensity = 1.35; this.fog.color.set(fogC); this.fog.density = fogD; this.pu.uA.value = 0.25; this.pu.uSt.value = 0; this.pu.uCol.value.set(amb);
   }
   get night() { return this.time < 0.22 || this.time > 0.8; }
 }

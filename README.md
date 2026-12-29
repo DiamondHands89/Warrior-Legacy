@@ -1,1 +1,42 @@
-# Warrior-Legacy
+# Warrior Legacy
+
+An open-world action RPG that runs in a browser on phones and PCs. Real-time blocking, parrying and evading, lock-on with target switching, six classes, 72 skills, and a story built on moral choices that are not a good/evil slider.
+
+**Status:** the engine, all seven regions, 13 side quests and the story's Prologue and Act One are playable. Acts Two to Five and the endings are not written yet.
+
+## Run it
+
+```
+npm install
+npm run dev      # play while editing; --host lets a phone on the same network join
+npm run build    # one self-contained file: dist/index.html
+npm run preview  # play the build
+npm test         # after a build: data checks, then automated playthroughs (needs Playwright)
+```
+
+Serve the build rather than opening the file straight from disk: Chrome can drop recent browser saves for `file://` pages when they reload.
+
+## Controls
+
+| | Keyboard and mouse | Touch |
+|---|---|---|
+| Move, run | WASD, hold Shift | Left side, push far to run |
+| Look | Mouse | Drag the right side |
+| Attack, heavy | Left click, C | Sword, hammer |
+| Block, parry | Hold right click or F; tap just before a hit | Shield |
+| Evade | Tap Shift | Runner |
+| Lock on, switch | Tab; wheel, Z/X or a sideways flick | Eye; flick the right side |
+| Skills, swap page | 1 to 4, Q | Round buttons, arrows |
+| Surge | V when full | Flame |
+| Menu, map | I, M | Menu button, minimap |
+
+Gamepads work too.
+
+## Where things are
+
+- `src/story/`: scenes, quests and people, as plain text. See [docs/STORY_FORMAT.md](docs/STORY_FORMAT.md)
+- `src/data/`: classes, skills, items, enemies, the world map
+- `src/game/`: combat, AI, player, characters, effects, saves
+- `src/world/`: terrain, buildings, weather, dungeons
+- `src/ui/`: HUD, menus, icons
+- [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned
