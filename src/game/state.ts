@@ -7,7 +7,12 @@ import { clamp } from '../core/util';
 
 export const MAX_LV = 999;
 export const SAVE_V = 1;
-export interface Hero { name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; build: number; eye?: number }
+export interface Hero {
+  name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; /** Kept for saves from before `body`: 0 lean, 1 solid, 2 heavy. */ build: number; eye?: number;
+  /** A physique from `BODIES`, then whatever was set by hand on top of it. */
+  body?: string; mus?: number; soft?: number; curve?: number; bulk?: number; tall?: number;
+  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; marks?: string; tex?: string; beard?: string;
+}
 export interface QuestSt { s: number; n: number; done?: boolean }
 export interface GameState {
   v: number; slot: number; hero: Hero; diff: number; lv: number; xp: number; sp: number; kp: number; alloc: Record<Stat, number>; awake: string[];

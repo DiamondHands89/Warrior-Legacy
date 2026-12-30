@@ -1,4 +1,5 @@
 import type { Look } from './rig';
+import type { Hero } from './state';
 import { clamp, hashStr, rng } from '../core/util';
 
 /**
@@ -76,12 +77,42 @@ export const IRISES = [0x4a2c1a, 0x7a4a22, 0xb8782a, 0x4a9a5a, 0x3a7ac8, 0x6a8a9
 /** The numbers behind a look, with sensible values for anybody who does not name them. */
 export function physique(L: Look) { const kid = (L.scale ?? 1) < 0.8, fem = !!L.fem, b = L.bulk ?? 1; return { kid, fem, b, m: kid ? 0 : L.mus ?? (L.hollow ? 0.45 : fem ? 0.45 : 0.72) + (b - 1) * 1.2, s: L.soft ?? 0, c: L.curve ?? 0.5 }; }
 const pick = <T extends Opt>(list: T[], id: string | undefined, r: () => number): T => list.find(o => o.id === id) ?? list[Math.floor(r() * list.length)];
-/** A whole face. Whatever a look leaves out is chosen from its other features, so the same person always has the same face. */
-export function features(L: Look) {
+/** Which face it is. Whatever a look leaves out is chosen from its other features, so the same person always has the same face. */
+function parts(L: Look) {
   const kid = (L.scale ?? 1) < 0.8, r = rng(hashStr(JSON.stringify([L.skin, L.hair, L.hairStyle, L.fem, L.eye])));
-  const F = pick(FACES, L.face ?? (kid ? 'round' : undefined), r), N = pick(NOSES, L.nose ?? (kid ? 'button' : undefined), r), E = pick(EYES, L.eyes ?? (kid ? 'round' : undefined), r), P = pick(LIPS, L.lips, r), W = pick(BROWS, L.brows ?? (kid ? 'soft' : undefined), r), fem = !!L.fem || kid, s = L.soft ?? 0;
-  return { skull: { jaw: (fem ? -0.06 : 0.14) + F.jaw * (fem ? 0.75 : 1) + s * 0.1, cheek: F.cheek + s * 0.05, tem: F.tem, chin: F.chin - (kid ? 0.003 : 0), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) } as Skull, nose: N as Nose, eyes: E as Eyes, lips: P.k, brows: W };
+  return { face: pick(FACES, L.face ?? (kid ? 'round' : undefined), r), nose: pick(NOSES, L.nose ?? (kid ? 'button' : undefined), r), eyes: pick(EYES, L.eyes ?? (kid ? 'round' : undefined), r), lips: pick(LIPS, L.lips, r), brows: pick(BROWS, L.brows ?? (kid ? 'soft' : undefined), r) };
 }
+export const traits = (L: Look) => Object.fromEntries(Object.entries(parts(L)).map(([k, v]) => [k, v.id])) as Record<'face' | 'nose' | 'eyes' | 'lips' | 'brows', string>;
+/** The same face as numbers, for the mesh builder and the painter. */
+export function features(L: Look) {
+  const P = parts(L), F = P.face, kid = (L.scale ?? 1) < 0.8, fem = !!L.fem || kid, s = L.soft ?? 0;
+  return { skull: { jaw: (fem ? -0.06 : 0.14) + F.jaw * (fem ? 0.75 : 1) + s * 0.1, cheek: F.cheek + s * 0.05, tem: F.tem, chin: F.chin - (kid ? 0.003 : 0), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) } as Skull, nose: P.nose as Nose, eyes: P.eyes as Eyes, lips: P.lips.k, brows: P.brows };
+}
+/** A hero without their clothes on the list: skin, build, face and hair. Older saves only knew three builds. */
+export function person(h: Hero): Look {
+  const B = BODY[h.body ?? ['lean', 'athletic', 'muscular'][h.build] ?? 'athletic'] ?? BODY.athletic;
+  return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, marks: h.marks, tex: h.tex, beard: h.beard };
+}
+/** How far down the arm each path wears its sleeves: 0 none, 1 to the elbow, 2 to the wrist. */
+export const SLEEVE: Record<string, number> = { vanguard: 1, duelist: 2, fist: 0, strider: 0, caller: 2, reaver: 0 };
+/** A look with a physique from the list. Anything the look names itself wins. */
+export const built = (id: string, L: Look): Look => { const { mus, soft, curve, bulk, tall } = BODY[id]; return { mus, soft, curve, bulk, ...L, scale: (L.scale ?? 1) * tall }; };
+/** Somebody nobody has written down: any build, face, hair and age. */
+export function anybody(r: () => number, o: { kid?: number; elder?: number } = {}): Look {
+  const of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], fem = r() < 0.5, kid = r() < (o.kid ?? 0), old = !kid && r() < (o.elder ?? 0.15), B = of(BODIES.filter(b => b.id !== (fem ? 'mighty' : 'full') || r() < 0.4)), skin = of(SKINS), deep = SKINS.indexOf(skin) > 6;
+  // Every texture turns up everywhere, but coils are likelier with deep skin and straight hair with pale, as they are among people.
+  const tex = r() < 0.45 ? (deep ? 'coily' : 'straight') : of(TEXTURES).id, style = of(STYLES.filter(s => (tex === 'coily' ? s.k !== 'loose' || s.id === 'long' || s.id === 'bob' : s.k !== 'afro' && s.k !== 'locs' || r() < 0.12) && (fem || kid ? !['bald', 'thin', 'crop'].includes(s.id) : !['twin', 'buns', 'puffs', 'waist'].includes(s.id)))).id;
+  return { ...(kid ? { scale: 0.62 + r() * 0.12 } : built(B.id, { scale: (fem ? 0.97 : 1) * (0.96 + r() * 0.08) })), fem, skin, hair: old ? of([0x8a8884, 0xc8c4bc, 0xe8e4ea]) : of(HAIRS.slice(0, deep ? 5 : 10)), hairStyle: style, tex, eye: of(IRISES.slice(0, 7)), face: kid ? 'round' : of(FACES).id, nose: kid ? 'button' : of(NOSES).id, eyes: kid ? 'round' : of(EYES).id, lips: of(LIPS).id, brows: kid ? 'soft' : of(BROWS).id, marks: old ? 'lines' : r() < 0.25 ? of(MARKS.slice(1, 7)).id : 'none', beard: fem || kid || r() < 0.4 ? undefined : of(BEARDS.slice(1)).id };
+}
+/** What people wear, by kind of village. */
+const WEAR: Record<string, { c: number[]; c2: number[]; sleeve: number[]; robe: number; armor: number; cape: number }> = {
+  farm: { c: [0x7d6a48, 0x5a7a8a, 0x8a5a3a, 0x6a7a4a, 0x9a8a5a], c2: [0x4a3a28, 0xc9b898, 0x6a5238], sleeve: [0, 1, 1, 2], robe: 0.15, armor: 0, cape: 0 }, town: { c: [0x8a2f34, 0x3a4a5a, 0x6a4a7a, 0xb08a3a, 0x4a6a5a, 0x8a9ab0], c2: [0xd8d0c0, 0x3a342c, 0xc9b070], sleeve: [0, 1, 2, 2], robe: 0.25, armor: 0.35, cape: 0.1 },
+  fen: { c: [0x4a5a3a, 0x6a7a4a, 0x4a6a6a, 0x7a6a4a], c2: [0x3a3a2a, 0x8a9a6a], sleeve: [0, 0, 1], robe: 0.2, armor: 0, cape: 0.1 }, kiln: { c: [0xa84a28, 0xc87a3a, 0x7a3a28, 0x5a3a34], c2: [0x2f2422, 0x4a342a], sleeve: [0, 0, 0, 1], robe: 0.1, armor: 0.3, cape: 0 },
+  iron: { c: [0x3c5270, 0x2f3e5a, 0x5a6470, 0x4a4a6a], c2: [0xb0a890, 0x2c2f38, 0xd0c8b0], sleeve: [1, 2], robe: 0.25, armor: 0.5, cape: 0.2 }, frost: { c: [0x4a7090, 0x5a6a78, 0x8a5a6a, 0x6a7a90], c2: [0xe8f0f4, 0x3a3a40, 0xe0d8d0], sleeve: [2], robe: 0.35, armor: 0.2, cape: 0.5 },
+  storm: { c: [0x6a4a8a, 0xc8a040, 0x4a4a6a, 0x3a6a7a], c2: [0xd8c8a0, 0x2a2a38, 0x4a3a6a], sleeve: [0, 1, 2], robe: 0.4, armor: 0.1, cape: 0.1 }
+};
+/** A passer-by, dressed the way they dress there. */
+export function villager(style: string, r: () => number): Look { const W = WEAR[style] ?? WEAR.farm, L = anybody(r, { kid: 0.12, elder: 0.2 }), of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], kid = (L.scale ?? 1) < 0.8, robe = !kid && r() < W.robe; return { ...L, cloth: of(W.c), cloth2: of(W.c2), sleeve: of(W.sleeve), robe, armor: !kid && !robe && r() < W.armor ? 1 : 0, cape: !kid && r() < W.cape ? of(W.c) : undefined }; }
 /** The same outfit on somebody else: a few versions of each kind of stranger, so that a patrol is not five copies of one person. */
 export function stranger(L: Look, seed: number): Look {
   if ((L.kind ?? 'human') !== 'human' || L.rock !== undefined || L.hollow || L.float || L.mantle !== undefined) return L;

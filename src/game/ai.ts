@@ -66,6 +66,6 @@ export function compThink(g: Game, f: Fighter, dt: number) {
 
 export function npcThink(g: Game, f: Fighter, dt: number) {
   const n = f.npc, p = g.player, d = f.distP(p.pos.x, p.pos.z); if (!f.alive) return; if (g.talking === f) { halt(f); turn(f, p.pos.x, p.pos.z, dt, 6); return; }
-  if (n.walk) { n.wt = (n.wt ?? rand(0, 5)) - dt; if (n.wt <= 0) { n.wt = rand(4, 11); const a = rand(0, 6.28), r = rand(1, n.walk); n.tx = f.home.x + Math.cos(a) * r; n.tz = f.home.z + Math.sin(a) * r; } if (n.tx !== undefined && f.distP(n.tx, n.tz) > 0.6 && d > 3) { go(f, n.tx, n.tz, 1.35); turn(f, n.tx, n.tz, dt, 5); return; } }
+  if (n.walk) { n.wt = (n.wt ?? rand(0, 5)) - dt; if (n.wt <= 0) { n.wt = rand(4, 11); const a = rand(0, 6.28), r = rand(1, n.walk); n.tx = f.home.x + Math.cos(a) * r; n.tz = f.home.z + Math.sin(a) * r; } if (n.tx !== undefined && f.distP(n.tx, n.tz) > 0.6 && d > 3) { n.st = (n.st ?? 1) - dt; if (n.st <= 0) { if (n.px !== undefined && f.distP(n.px, n.pz) < 0.35) n.wt = 0; /* walked into a wall: go somewhere else */ n.st = 1; n.px = f.pos.x; n.pz = f.pos.z; } go(f, n.tx, n.tz, 1.35); turn(f, n.tx, n.tz, dt, 5); return; } }
   halt(f); if (d < 5) turn(f, p.pos.x, p.pos.z, dt, 4); else if (n.yaw !== undefined && !n.walk) f.yaw += angDiff(f.yaw, n.yaw) * damp(3, dt);
 }
