@@ -27,7 +27,7 @@ export type Heard = { k: 'say'; who: string; text: string; color: string; kind: 
  * Every scene, condition, command, quest and companion rule is the game's own code. Only places, fights and loot are pretended.
  */
 export class PaperWorld {
-  story: Story; time = 0; mode: 'play' | 'dialog' = 'play'; player = new Pawn('player', 0, 'you'); fighters: Pawn[] = []; comps: Pawn[] = []; npcs: Pawn[] = [];
+  story: Story; voice: Pawn | null = null; time = 0; mode: 'play' | 'dialog' = 'play'; player = new Pawn('player', 0, 'you'); fighters: Pawn[] = []; comps: Pawn[] = []; npcs: Pawn[] = [];
   inter: { id: string; label: string; act: () => void }[] = []; dungeon: any = null; dungeonPoi: Poi | null = null; back = new Spot(); talking: any = null; lock: any = null; timeScale = 1; surgeG = 0;
   heard: Heard[] = []; ask: ((i: number) => void) | null = null; scene = ''; shop = '';
   private timers: { t: number; f: () => void }[] = [];

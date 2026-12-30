@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CLIPS, Rig, type Look, type WeaponLook } from './rig';
+import { Rig, type Look, type WeaponLook } from './rig';
+import { CLIPS } from './moves';
 import { Ribbon, EL, type Element } from './vfx';
 import { angDiff, clamp, damp } from '../core/util';
 import type { EnemyDef, Attack } from '../data/enemies';
@@ -49,7 +50,7 @@ export class Fighter {
     const px = this.pos.x, pz = this.pos.z; this.pos.x += (this.vel.x + this.kb.x) * dt; this.pos.z += (this.vel.z + this.kb.z) * dt; this.pos.y += this.vel.y * dt; g.collide(this, px, pz);
     const gy = g.groundAt(this.pos.x, this.pos.z), was = this.ground; if (this.pos.y <= gy || (was && this.vel.y <= 0 && this.pos.y - gy < 0.55)) { if (!was && this.vel.y < -7) { g.sfx('land', this.pos); g.vfx.p(this.pos.x, gy + 0.1, this.pos.z, { n: 8, c: 0xb8a888, shape: 3, size: 0.4, end: 2, sp: 2, flat: true, add: false, alpha: 0.35 }); } this.pos.y = this.ground ? this.pos.y + (gy - this.pos.y) * damp(26, dt) : gy; if (this.pos.y < gy) this.pos.y = gy; this.vel.y = Math.max(0, this.vel.y); if (this.vel.y < 0.1) this.vel.y = 0; this.ground = true; } else this.ground = false;
     // Presentation
-    const sp = Math.hypot(this.vel.x, this.vel.z), R = this.rig; if (!frozen) R.update(dt, { sp, ground: this.ground, combat: this.combatT > 0 || (this.kind === 'enemy' && !!this.target), vy: this.vel.y, strafe: this.strafe, back: this.back }); R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; R.hold = this.blocking ? 'block' : this.downT > 0 || (this.ai.yield && !this.alive) ? 'down' : this.npc?.hold ?? '';
+    const sp = Math.hypot(this.vel.x, this.vel.z), R = this.rig; R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!frozen) R.update(dt, { sp, ground: this.ground, combat: this.combatT > 0 || (this.kind === 'enemy' && !!this.target), vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true }); R.hold = this.blocking ? 'block' : this.downT > 0 || (this.ai.yield && !this.alive) ? 'down' : this.npc?.hold ?? ''; R.talks = g.voice === this;
     const u = R.u; u.uFlash.value.copy(this.flashC).multiplyScalar(this.flash); if (frozen) u.uFlash.value.setRGB(0.12, 0.3, 0.45); else if (this.st.burn) u.uFlash.value.r += 0.12;
     if (this.ribbon) { R.tip(_a, _b); this.ribbon.update(dt, _a, _b, !!(a?.trail && a.t > a.w - 0.13 && a.t < a.w + 0.14) && R.wt !== 'bow' && R.wt !== 'staff'); }
     if ((this.kind === 'player' || this.kind === 'comp') && this.ground && sp > 2 && !this.act) { this.stepT += sp * dt; if (this.stepT > 2.3) { this.stepT = 0; g.sfx(g.inWater ? 'splash' : g.dungeon ? 'stepstone' : 'step', this.pos, this.kind === 'comp' ? 0.4 : 1); if (sp > 6) g.vfx.p(this.pos.x, this.pos.y + 0.05, this.pos.z, { n: 2, c: 0xc8b898, shape: 3, size: 0.25, end: 2.5, sp: 0.8, life: 0.5, add: false, alpha: 0.25 }); } }
