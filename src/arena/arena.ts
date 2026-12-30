@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Fighter } from '../game/fighter';
 import type { Game } from '../game/game';
 import type { Deed } from '../game/deeds';
@@ -43,7 +44,7 @@ export class Arena {
     const step = rule.mode === 'raid' ? LADDER[clamp(rule.raid ?? 1, 1, LADDER.length) - 1] : null; this.seats = who.map((q, id) => ({ ...q, id, s: enlist(q.card, rule.even, step?.lv), look: dressed(q.card), n: { dealt: 0, taken: 0, best: 0, parry: 0, evade: 0, turn: 0, lifts: 0, falls: 0 }, comps: [], gone: false, f: null as unknown as Fighter })); const me = (this.me = this.seats.find(q => q.by === 'me')!); this.lv = step?.lv ?? middle(this.seats.map(q => q.s.lv));
     const seed = net?.seed ?? Math.floor(Math.random() * 1e9), what = step?.def; this.ring = what?.rooms ? null : new Ring(seed, what?.place ?? place, rule.mode === 'duel' ? 18 : what ? 25 : 22); this.raid = what ? new Raid(this, g, step!.n) : null; g.floor(me.s, this.ring ?? new Dungeon(seed, what!.place, what!.rooms!)); g.arenaLock = false;
     // Down in a dungeon people need to see what they are up against.
-    if (!this.ring) { g.env.hemi.intensity = 2.5; g.env.sun.intensity = 1.25; g.env.fog.density *= 0.6; }
+    if (!this.ring) { g.env.hemi.color.lerp(new THREE.Color(1, 0.95, 0.9), 0.4); g.env.hemi.intensity = 2.5; g.env.sun.intensity = 1.25; g.env.fog.density *= 0.6; }
     // One light from high up on one side, so that everybody has a shadow to be told apart by.
     if (this.ring) { const S = g.env.sun; S.position.set(MID + 22, 58, MID + 30); S.target.position.set(MID, 0, MID); S.target.updateMatrixWorld(); S.intensity = 1.5; S.color.set(0xfff0dc); }
     for (const q of [me, ...this.seats.filter(o => o !== me)]) {

@@ -32,6 +32,34 @@
 - **Growth:** a companion has their own level, a choice of focus, and six steps that change their skills, stats and clothes. A step needs a level, enough trust, and enough foes beaten side by side (`TOGETHER`), and only one can come at a time. The Party screen shows what the next step needs.
 - **Trust:** at -20 they warn you (`doubt_<id>`). At -40 they have had enough (`break_<id>`), and your choices and history decide whether they leave quietly, rob you, or attack. A companion who turns fights with the level and skills you helped them earn (the `turn_<id>` foe), others who distrust you may join them, and they yield before dying, so their fate is yours to choose.
 
+## Memories
+
+The Memories page shows every choice a legacy has made as a thread: what was said, what you answered, what else was open, and what came of it. The hidden axes stay hidden. A finished chapter can be lived again, either as you were when it began or as you are now. That happens in a copy (`src/game/past.ts`): the legacy it came from is never changed, and the result can be kept as a new legacy. Snapshots are stored beside the save, not in save codes.
+
+## The Arena
+
+Reached from the title and from the menu. Fights use copies of heroes, so nothing in a legacy can be won or lost there, with one exception: which raid levels are open.
+
+- **Modes:** duel, team battle (a hero and up to six companions a side) and clan raid. Each can be balanced (same level, same gear, any skill up to level 100) or unbalanced (everybody as they are).
+- **Heroes:** your own legacies and six ready-made ones. Six hired blades stand in for companions nobody has met yet.
+- **The computer** fights as a hero with the same moves and rules as a player, at three strengths (`src/arena/rival.ts`).
+
+### Raids
+
+- **Levels:** 18, in a fixed order (`LADDER` in `src/data/raids.ts`), from level 10 to 999. Clearing one opens the next. A raid never adjusts to whoever turns up, neither to their level nor to how many they are. It is made for four heroes of its level.
+- **What counts:** only an unbalanced win with a hero from one of your legacies opens the next level. Balanced raids, ready-made heroes and helping with a level you have not reached are practice.
+- **Six raids, met three times each.** Coming back, they have more health and strength and ask for more in less time. Each has one trick of its own (`Trick`): bells that wake each other, a beast that feeds on the fallen, vents, anchors, a boss that calls for help, and carriers bringing coal. Two are dungeons.
+- **Empty places** can be filled by the computer with heroes as strong as the players, or left empty.
+- **Clans** (`src/arena/clan.ts`) have a name, a sign, a list of heroes and best times. There is no server, so every member's device keeps a copy, and copies are merged when members meet.
+- **Balance** comes from many raids fought by four heroes the computer moved. `SIZE`, `RANK` and each raid's `hp` and `hit` hold the result.
+
+### Between players
+
+- Devices talk to each other directly (WebRTC). An invitation and an answer are passed on by the players themselves, as links or codes. Two public STUN servers are asked once for a device's own address. Some mobile networks do not allow direct connections; short room codes or a relay would need a server.
+- One player is the host, who sets the rules, keeps the clock and moves everything that is not a hero. Whether a hero is hit is decided on the machine that hero belongs to, so a parry made in time is always a parry.
+- Everything that arrives is checked before use (`readCard`, `readRule`, `readClan`, `Link`). Raise `TONGUE` in `src/arena/room.ts` when what machines say to each other changes.
+- Twelve seconds of silence count as gone. In a raid the computer then takes over that hero; in other fights it ends. When a page is hidden, the computer stands in for its player.
+
 ## Sound
 
 Every effect and piece of music is generated in code when it is needed; there are no audio files. iPhones mute web audio when the silent switch is on, so the game asks for a playback session and keeps a silent track running. Settings has a sound test with a level meter.
@@ -41,9 +69,12 @@ Every effect and piece of music is generated in code when it is needed; there ar
 Everything is generated in code; there are no model or animation files.
 
 - `src/game/toon.ts` builds smooth weighted meshes from tubes, sheets and locks, and holds the two-tone material and the ink line.
-- `src/game/body.ts` turns a `Look` into a body, face, hair, clothes, beast, golem or weapon. Everybody full-grown is drawn on a plain figure and stretched from the hip down for long, heroic legs. Children keep a child's build. Faces are drawn on a canvas with four expressions: calm, blink, fighting, hurt.
+- `src/game/figure.ts` lists what people can look like: eight physiques with muscle, weight and curve on scales of their own, six face shapes, noses, eyes, lips and brows, four hair textures, about fifty hairstyles (afros, locs, braids and more) and eleven kinds of beard. The creator offers all of it, and passers-by draw from the same lists by region.
+- `src/game/body.ts` turns a `Look` into a body, clothes, beast or weapon; `head.ts` makes the head, hair and beard, and `golem.ts` carves giants, vents and anchors out of single stones. Everybody full-grown is drawn on a plain figure and stretched from the hip down for long, heroic legs. Children keep a child's build. Faces are drawn on a canvas with four expressions: calm, blink, fighting, hurt.
 - `src/game/cloth.ts` paints one mask sheet per kind of outfit: seams, folds, muscle, trim and second cloth. The shader tints it with each person's own colours, so hundreds of people share a few textures.
-- `src/game/rig.ts` holds the skeleton and animation: pose clips with wind-up, snap and settle; walk and run cycles; feet planted on the ground; a second hand that finds two-handed grips; springs for hair, cape and coat; idle gestures, and heavy weapons carried over the shoulder. Figures use three levels of detail: within 5 m (and always for the hero), within 16 m, and beyond.
+- `src/game/rig.ts` holds the skeleton and animation: pose clips with wind-up, snap and settle; walk and run cycles; feet planted on the ground; movements that grow out of one another instead of jumping; a second hand that finds two-handed grips; springs for hair, cape and coat; idle gestures, and heavy weapons carried over the shoulder. Figures use three levels of detail: within 5 m (and always for the hero), within 16 m, and beyond. Somebody large who stands between you and the camera can be looked through.
+
+Messages are see-through and keep to the edges, so that a tutorial never covers the fight it explains.
 
 ## Story plan (not written, open to change)
 

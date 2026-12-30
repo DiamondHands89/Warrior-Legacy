@@ -1,8 +1,8 @@
 # Warrior Legacy
 
-An open-world action RPG that runs in a browser on phones and PCs. Real-time blocking, parrying and evading, lock-on with target switching, six classes, 72 skills, a party of up to six companions who grow, leave or turn on you, and a story built on moral choices that are not a good/evil slider.
+An open-world action RPG that runs in a browser on phones and PCs. Real-time blocking, parrying and evading, lock-on with target switching, six classes, 72 skills, a party of up to six companions who grow, leave or turn on you, an arena for duels, team battles and clan raids against the computer or other people, and a story built on moral choices that are not a good/evil slider.
 
-**Status:** the engine, all seven regions, 13 side quests and the story's Prologue and Act One are playable. Acts Two to Five and the endings are not written yet.
+**Status:** the engine, all seven regions, 13 side quests, the arena with 18 raid levels, and the story's Prologue and Act One are playable. Acts Two to Five and the endings are not written yet.
 
 ## Run it
 
@@ -40,8 +40,10 @@ Gamepads work too.
 - `src/story/`: scenes, quests and people, as plain text. See [docs/STORY_FORMAT.md](docs/STORY_FORMAT.md)
 - `src/data/`: classes, skills, items, enemies, the world map
 - `src/game/`: combat, AI, player, characters, effects, saves
+- `src/arena/`: duels, team battles and raids, and the direct connection between players
 - `src/world/`: terrain, buildings, weather, dungeons
 - `src/core/`: sound (all generated in code), input
 - `src/ui/`: HUD, menus, icons
 - `src/map/`: the story map, a flow chart of every scene and choice that can be played without the combat. See [docs/STORY_MAP.md](docs/STORY_MAP.md)
 - [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned
+- [docs/TODO.md](docs/TODO.md): what is still open

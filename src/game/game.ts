@@ -1,3 +1,4 @@
+import { LADDER } from '../data/raids';
 import * as THREE from 'three';
 import { audio } from '../core/audio';
 import { Input } from '../core/input';
@@ -192,7 +193,9 @@ export class Game {
     if (!f.ai.yield) this.later(2.1, () => this.remove(f)); if (this.lock === f && f.boss) this.lock = null;
   }
   relic(lv: number) { const pool = this.story.relics().filter(k => k.lv <= lv + 160).sort((a, b) => a.lv - b.lv); const k = pool[0]; if (k) this.story.run('skill ' + k.id); }
-  xp(n: number) { const up = gainXp(this.s, n); this.hud.loot(`+${n.toLocaleString()} xp`, '#b8d8a8'); if (up) { this.refresh(); const p = this.player; p.hp = p.maxHp; p.ki = this.d.ki; p.stam = this.d.stam; this.sfx2('level'); this.vfx.pillar('radiant', p.pos.x, p.pos.y, p.pos.z, 1.3, 7, 1); this.vfx.ring('radiant', p.pos.x, p.pos.y, p.pos.z, 4); this.hud.level(this.s.lv, up); this.story.event('level', String(this.s.lv)); } }
+  /** Says so when a legacy has grown to the size of the next raid. */
+  private sized(was: number) { const R = LADDER[Math.max(0, Math.floor(this.s.flags.raid) || 0)]; if (R && !this.arena.on && !this.past.inside && was < R.lv && this.s.lv >= R.lv) this.later(3, () => this.hud.toast(`${R.name} is your size now: raid level ${R.n}, in the Arena`)); }
+  xp(n: number) { const was = this.s.lv, up = gainXp(this.s, n); if (up) this.sized(was); this.hud.loot(`+${n.toLocaleString()} xp`, '#b8d8a8'); if (up) { this.refresh(); const p = this.player; p.hp = p.maxHp; p.ki = this.d.ki; p.stam = this.d.stam; this.sfx2('level'); this.vfx.pillar('radiant', p.pos.x, p.pos.y, p.pos.z, 1.3, 7, 1); this.vfx.ring('radiant', p.pos.x, p.pos.y, p.pos.z, 4); this.hud.level(this.s.lv, up); this.story.event('level', String(this.s.lv)); } }
   gilt(n: number, why: string) { this.s.gilt += n; this.hud.loot(`+${n} Gilt Threads: ${why}`, '#ff8a70'); }
   private loot(f: Fighter, mul: number) { const luck = f.boss ? 9 : f.elite ? 2.2 : 0; const n = f.boss ? 3 : f.elite ? 1 : Math.random() < 0.13 ? 1 : 0; for (let i = 0; i < n; i++) this.give(makeGear(f.lv + rand(-3, 4), Math.max(f.boss ? 2 : 0, rollRarity(luck)))); if (Math.random() < 0.1 * mul) this.item('ore', 1 + Math.floor(f.lv / 90)); if (Math.random() < 0.08) this.item('draught', 1); if (Math.random() < 0.05) this.item('herb', 1); if (f.boss) this.item('silk', 1 + Math.floor(f.lv / 200)); }
   give(g: Gear) { if (this.s.bag.length >= 90) { const v = Math.round(gearPrice(g) * 0.3); this.s.gold += v; this.hud.loot(`Bag full: sold ${g.name} for ${v}`, '#b9b0a2'); return; } this.s.bag.push(g); this.hud.loot(g.name, RARITY[g.rar].c, true); if (g.rar >= 3) this.sfx2('loot'); }
