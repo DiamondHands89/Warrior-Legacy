@@ -24,7 +24,7 @@ const able = (t: Fighter | null | undefined): t is Fighter => !!t && t.alive && 
 /** The same rules a player's buttons follow. */
 const free = (f: Fighter, a: 'dodge' | 'light' | 'other') => { if (f.stunned) return false; const c = f.act; if (!c) return true; if (a === 'dodge') return c.tag !== 'dodge' ? c.t > c.w * 0.4 || c.t < 0.12 : c.t > c.dur * 0.75; if (a === 'light' && c.tag === 'light') return c.t > c.w + (c.dur - c.w) * 0.42; if (a === 'light' && c.tag === 'dodge') return c.t > c.dur * 0.55; return false; };
 
-function choose(g: Game, f: Fighter) { let b: Fighter | null = null, bs = 1e9; for (const e of g.combat.foes(f)) { const s = f.dist(e) - (e.kit ? 3 : 0) - (e === f.target ? 3 : 0) - (e.boss ? 5 : 0) + (e.hp / e.maxHp) * 3; if (s < bs) { bs = s; b = e; } } return b; }
+function choose(g: Game, f: Fighter) { const R = g.arena.raid; let b: Fighter | null = null, bs = 1e9; for (const e of g.combat.foes(f)) { if (R && !R.near(f, e)) continue; const s = (R ? -R.want(e) : 0) + f.dist(e) - (e.kit ? 3 : 0) - (e === f.target ? 3 : 0) - (e.boss ? 5 : 0) + (e.hp / e.maxHp) * 3; if (s < bs) { bs = s; b = e; } } return b; }
 
 /** What is coming, and what to do about it. Each blow is weighed once, as a person would, and not before it could have been noticed. */
 function read(g: Game, f: Fighter, B: Brain, dt: number) {
@@ -79,8 +79,8 @@ export function rivalThink(g: Game, f: Fighter, dt: number) {
   if (A.tAt && A.now >= A.tAt) { A.tAt = 0; f.tapW = 1; f.tapT = 0; f.tapGood = false; if (f.act?.tag === 'light' && f.act.t > f.act.w + 0.04) g.deed(f, { k: 'stop' }); }
   const guard = A.now >= (A.gAt ?? 0) && A.now < (A.gTo ?? 0) && !f.busy && f.ground && f.stam > 0 && !f.stunned; if (guard && !f.blocking) { f.blocking = true; f.blockT = 0; } else if (!guard) f.blocking = false;
   // Somebody on our side is on the floor
-  const help = W.needs(f); if (help && !f.busy && !f.stunned && !f.blocking) { const d = f.distP(help.pos.x, help.pos.z); if (d < 1.9) { stride(g, f, dt, 0, false); g.deed(f, { k: 'lift', t: help }); return; } move(g, f, dt, help.pos.x, help.pos.z, 1, d > 5, 0.1); f.face(help.pos.x, help.pos.z, damp(B.turn, dt)); return; }
-  if (!t) { stride(g, f, dt, 0, false); const L = W.leader(f); if (L && f.distP(L.pos.x, L.pos.z) > 5) { move(g, f, dt, L.pos.x, L.pos.z, 1, f.distP(L.pos.x, L.pos.z) > 11, 0.1); f.face(L.pos.x, L.pos.z, damp(6, dt)); } return; }
+  const help = W.needs(f); if (help && !f.busy && !f.stunned && !f.blocking) { const d = f.distP(help.pos.x, help.pos.z); if (d < 1.9) { stride(g, f, dt, 0, false); g.deed(f, { k: 'lift', t: help }); return; } const w = way(g, f, help.pos); move(g, f, dt, w.x, w.z, 1, d > 5, 0.1); f.face(w.x, w.z, damp(B.turn, dt)); return; }
+  if (!t) { stride(g, f, dt, 0, false); const L = W.leader(f), G = L?.pos ?? W.raid?.goal(), d = G ? f.distP(G.x, G.z) : 0; if (G && d > (L ? 5 : 1.5)) { const w = way(g, f, G); move(g, f, dt, w.x, w.z, 1, d > (L ? 9 : 14) && f.stam > 30, 0.1); f.face(w.x, w.z, damp(6, dt)); } return; }
   const see = !g.dungeon || g.dungeon.clear(f.pos.x, f.pos.z, t.pos.x, t.pos.z), c = t.act, open = t.stunned || !!(c && (c.tag === 'lift' || c.clip === 'drink' || (c.t > c.w + 0.05 && c.dur - c.t > 0.16 && c.tag !== 'dodge'))), hp = f.hp / f.maxHp; A.cd = (A.cd ?? rand(0.4, 1.2)) - dt; A.art = (A.art ?? rand(0.8, 2)) - dt; A.wall = t.blocking ? (A.wall ?? 0) + dt : Math.max(0, (A.wall ?? 0) - dt * 2);
   if (open && D < 5 && !A.saw) { A.saw = true; if (Math.random() < B.read) A.cd = Math.min(A.cd, 0.05); } else if (!open) A.saw = false; const reach = set.l[K.combo % set.l.length].r, near = far ? D < 17 : D < reach + 0.35;
   if (!f.blocking && see && !A.dAt) {
@@ -105,6 +105,8 @@ export function rivalThink(g: Game, f: Fighter, dt: number) {
   else if (D < reach * 0.55) m = 0; else run = D > 6 && f.stam > 48;
   if (f.blocking) m *= 0.7; move(g, f, dt, x, z, m, run, B.turn);
 }
+/** Straight there, or around whatever is in between. */
+const way = (g: Game, f: Fighter, p: { x: number; z: number }) => (!g.dungeon || g.dungeon.clear(f.pos.x, f.pos.z, p.x, p.z) ? p : g.wayTo(f, { pos: p } as Fighter));
 /** Walks a hero toward a point, away from the wall if they have been pushed against it, at the pace their stamina allows. */
 function move(g: Game, f: Fighter, dt: number, x: number, z: number, m: number, run: boolean, _k: number) {
   const R = g.arena.room(f); if (R && R.edge < 2.6 && Math.hypot(x - R.x, z - R.z) > Math.hypot(f.pos.x - R.x, f.pos.z - R.z) - 1) { const k = clamp((2.6 - R.edge) / 2.6) * 2.2, dx = R.x - f.pos.x, dz = R.z - f.pos.z, L = Math.hypot(dx, dz) || 1; x += (dx / L) * k * 2; z += (dz / L) * k * 2; }

@@ -3,7 +3,7 @@ import { ITEM, STORE, type Gear, type Slot } from '../data/items';
 import { COMP, VOICES } from '../data/people';
 import { HIRED } from './hired';
 import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
-import { MAX_LV, derive, mitigate, newState, type GameState, type Hero } from '../game/state';
+import { MAX_LV, derive, foeHp, mitigate, newState, type GameState, type Hero } from '../game/state';
 import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES } from '../game/figure';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
 import { clamp, has, hashStr } from '../core/util';
@@ -80,10 +80,10 @@ export function evenOf(c: Card) {
 }
 
 /** Turns a card into a hero ready to fight. The original is never touched. */
-export function enlist(c: Card, even: boolean): GameState {
+export function enlist(c: Card, even: boolean, at = EVEN_LV): GameState {
   if (even) {
-    const e = evenOf(c), s = standard(c.hero.cls, EVEN_LV, c.equip.weapon?.wt ?? CLASS[c.hero.cls].weapon, copy(c.hero)); s.load = e.load; s.skills = Object.fromEntries(e.load.filter(Boolean).map(id => [id as string, 5])); s.awake = e.awake; s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice();
-    for (const id of c.comps) { const role = COMP[id].role, focus = role === 'tank' ? 'guard' : role === 'healer' ? 'craft' : 'strike', pts = { strike: 0, guard: 0, craft: 0 }; pts[focus] = EVEN_LV; s.mates[id] = { lv: EVEN_LV, xp: 0, focus, pts, steps: 3, fights: 0, since: 0, log: [] }; s.bonds[id] = 50; } return s;
+    const e = evenOf(c), s = standard(c.hero.cls, at, c.equip.weapon?.wt ?? CLASS[c.hero.cls].weapon, copy(c.hero)); s.load = e.load; s.skills = Object.fromEntries(e.load.filter(Boolean).map(id => [id as string, 5])); s.awake = e.awake.slice(0, AWAKE_LV.filter(q => q <= at).length); s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice();
+    for (const id of c.comps) { const role = COMP[id].role, focus = role === 'tank' ? 'guard' : role === 'healer' ? 'craft' : 'strike', pts = { strike: 0, guard: 0, craft: 0 }; pts[focus] = at; s.mates[id] = { lv: at, xp: 0, focus, pts, steps: 3, fights: 0, since: 0, log: [] }; s.bonds[id] = 50; } return s;
   }
   const s = newState(copy(c.hero), 0, 1); s.lv = c.lv; s.alloc = copy(c.alloc); s.awake = c.awake.slice(); s.skills = copy(c.skills); s.load = c.load.slice(); s.equip = copy(c.equip); for (const v of VOICES) s.voices[v.id] = c.voices[v.id] ?? 0; s.flags.mantle = c.mantle; s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice(); s.mates = copy(c.mates); s.bonds = copy(c.bonds);
   s.items = { draught: Math.min(3, c.items.draught ?? 0), kidraught: Math.min(2, c.items.kidraught ?? 0), firepot: Math.min(2, c.items.firepot ?? 0) }; return s;
@@ -100,6 +100,13 @@ export function pace(lv: number) {
   for (const c of CLASSES) { const d = derive(standard(c.id, lv), []), far = c.weapon === 'bow' || c.weapon === 'staff', m = d.mult(far ? 'ranged' : 'melee', c.weapon === 'staff' ? c.el : 'physical'); sum += d.hp / mitigate(m, d.def, lv); }
   k = sum / CLASSES.length; paces.set(lv, k); return k * TUNE.bite;
 }
+const grits = new Map<number, number>();
+/** How hard heroes of this level hit what is not a hero, compared with level 100. Raids are made larger by as much. */
+export function grit(lv: number): number {
+  lv = Math.round(clamp(lv, 1, MAX_LV)); let k = grits.get(lv); if (k !== undefined) return k; k = 0; for (const c of CLASSES) { const far = c.weapon === 'bow' || c.weapon === 'staff'; k += derive(standard(c.id, lv), []).mult(far ? 'ranged' : 'melee', c.weapon === 'staff' ? c.el : 'physical') / foeHp(lv, 1, 1); }
+  k = lv === 100 ? k : k / (grit(100) * RAW.k); if (lv === 100) { RAW.k = k; k = 1; } grits.set(lv, k); return k;
+}
+const RAW = { k: 1 };
 /** The level that lies between several others. */
 export const middle = (l: number[]) => Math.exp(l.reduce((a, b) => a + Math.log(Math.max(1, b)), 0) / Math.max(1, l.length));
 

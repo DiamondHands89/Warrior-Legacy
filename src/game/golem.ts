@@ -22,8 +22,9 @@ function block(r: () => number, worn: number): V3[][] {
   return F.map((l, i) => (l.length > 2 ? around(l, P[i].n) : [])).filter(l => l.length > 2);
 }
 
-export function golem(S: Skin, L: Look, B: Build) {
-  const { I } = B, b = L.bulk ?? 1, kind = L.crust ?? 'ruin', r = rng(hashStr(kind) + 7), fine = S.detail >= 0.75, base = vivid(L.rock!, 1.1, 0.06), top = vivid(L.cloth2 ?? 0x9a9286, 1.15, 0.08), G = L.glow ?? 0xff7a30, dark = shade(base, 0.5), rim = mixc(base, 0xffffff, 0.3), on = (n: string): Wt => [[I[n], 1]], far = (x: number) => x * b;
+/** The tools a stonemason needs, set up for one kind of stone. */
+function mason(S: Skin, L: Look, I: Record<string, number>) {
+  const b = L.bulk ?? 1, kind = L.crust ?? 'ruin', r = rng(hashStr(kind) + 7), fine = S.detail >= 0.75, base = vivid(L.rock!, 1.1, 0.06), top = vivid(L.cloth2 ?? 0x9a9286, 1.15, 0.08), G = L.glow ?? 0xff7a30, dark = shade(base, 0.5), rim = mixc(base, 0xffffff, 0.3), on = (n: string): Wt => [[I[n], 1]], far = (x: number) => x * b;
   const cover = ({ moss: 0.95, ice: 0.8, ruin: 0.55, slag: 0.3, bell: 0.35, loom: 0.5 } as Record<string, number>)[kind] ?? 0.5, all: Stone[] = [];
   /** One stone. Position and half-size are in metres on the drawing board, the bone is what carries it. */
   const stone = (bone: string, p: V3, s: V3, o: Cut = {}): Stone => {
@@ -47,6 +48,11 @@ export function golem(S: Skin, L: Look, B: Build) {
   const glow = (bone: string, p: V3, s: V3, g = 1.3) => S.ball(G, [far(p[0]), p[1], p[2] * b], [s[0] * b, s[1], s[2] * b], { w: on(bone), g, ow: 0, seg: 9 }), knob = (bone: string, p: V3, s: number, c = dark) => S.ball(c, [far(p[0]), p[1], p[2] * b], [s * b, s, s * b], { w: on(bone), seg: 8 });
   /** A crystal, or any other long point, growing out of the stone. */
   const shard = (bone: string, p: V3, d: V3, l: number, w: number, c: number, tip: number, g = 0) => { const u = unit(d), s = unit(cross(u, Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), t = cross(u, s), n = 5, o: V3 = [far(p[0]), p[1], p[2] * b], ring = (k: number, h: number) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.2832 + p[0] * 9; return plus(plus(plus(o, u, h * l), s, Math.cos(a) * w * k), t, Math.sin(a) * w * k * 0.8); }), R0 = ring(0.8, -0.1), R1 = ring(1, 0.55), P: V3 = plus(o, u, l), T: Tri[] = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; T.push({ p: [R0[i], R0[j], R1[j]], c, g }, { p: [R0[i], R1[j], R1[i]], c: mixc(c, tip, 0.3), g }, { p: [R1[i], R1[j], P], c: mixc(c, tip, i % 2 ? 0.65 : 1), g }); } S.facets(T, on(bone), { core: o }); };
+  return { b, kind, r, base, top, G, dark, rim, on, far, all, stone, crack, glow, knob, shard };
+}
+
+export function golem(S: Skin, L: Look, B: Build) {
+  const { b, kind, base, top, G, rim, on, far, all, stone, crack, glow, knob, shard } = mason(S, L, B.I as unknown as Record<string, number>);
 
   /* Trunk: plates around a core, with what burns inside showing through the gaps. */
   glow('c', [0, 1.33, 0.02], [0.2, 0.22, 0.15]); glow('s', [0, 1.1, 0.01], [0.15, 0.12, 0.1], 1); const pec: Stone[] = [], arm: Stone[] = [], fore: Stone[] = [], shin: Stone[] = [], thigh: Stone[] = [];
@@ -97,5 +103,19 @@ export function golem(S: Skin, L: Look, B: Build) {
   if (kind === 'ruin') { // A piece of somebody's castle.
     for (const [a, s] of [['aL', 1], ['aR', -1]] as const) for (let i = 0; i < 3; i++) stone(a, [s * (0.335 + i * 0.075), 1.71 - i * 0.034, i % 2 ? -0.09 : 0.075], [0.034, 0.055, 0.045], { worn: 0.3, r: [0, 0, s * -0.42], bevel: 0.009, c: top }); for (const [x, y, h] of [[0.14, 1.58, 0.34], [-0.15, 1.58, 0.2]]) { const c = mixc(top, 0xffffff, 0.12), X = far(x), Z = -0.22 * b; S.tube([[0, 0.075], [0.05, 0.075], [0.052, 0.058], [h - 0.05, 0.053], [h, 0.05]].map(([t, q]) => ({ p: [X + t * x * 0.5, y + t, Z - t * 0.12] as V3, a: q, b: q, f: (an: number) => 1 + Math.cos(an * 8) * 0.05 })), { c, seg: 16, w: on('c'), front: [0, 0.2, 1] }); }
     for (const [bn, x, y, z, a, d] of [['fL', 0.345, 0.95, 0.005, 0.166, 0.158], ['fR', -0.345, 0.95, 0.005, 0.166, 0.158], ['h', 0, 1.0, 0, 0.235, 0.17]] as [string, number, number, number, number, number][]) S.tube([-0.022, -0.018, 0.018, 0.022].map((t, i) => ({ p: [far(x), y + t, z * b] as V3, a: (a - (i % 3 ? 0 : 0.012)) * b, b: (d - (i % 3 ? 0 : 0.012)) * b, q: 3.2 })), { c: vivid(0xd0a040, 1.2), mt: MT.metal, seg: 14, w: on(bn), front: [0, 0, 1] }); }
+  return S.build(true);
+}
+
+/** Something that stands where it was put: a vent somebody has to break, or a post that holds a rope. */
+export function post(S: Skin, L: Look) {
+  const { base, top, G, on, stone, crack, glow, shard } = mason(S, L, { h: 0 }), vent = L.post === 'vent', q: Stone[] = [], round = (n: number, R: number, y: number, s: V3, turn: number, o: Cut = {}) => { for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.2832; q.push(stone('h', [Math.sin(a) * R, y, Math.cos(a) * R], s, { r: [-0.16, a, 0], ...o })); } }; S.w0 = [[0, 1]];
+  if (vent) {
+    round(7, 0.62, 0.2, [0.3, 0.24, 0.2], 0, { worn: 0.8 }); round(6, 0.5, 0.6, [0.28, 0.21, 0.18], 0.4, { worn: 0.6 }); round(6, 0.41, 0.98, [0.23, 0.2, 0.15], 0.1, { worn: 0.6 }); round(5, 0.35, 1.32, [0.22, 0.15, 0.13], 0.6, { worn: 0.5, c: mixc(base, G, 0.12) }); for (let i = 0; i < q.length; i += 2) { const s = q[i]; crack(s, s.f[0] ? [Math.sin((i / 7) * 6.28), 0.2, Math.cos((i / 7) * 6.28)] : [0, 0, 1], 0.02, 1.7); }
+    glow('h', [0, 0.7, 0], [0.36, 0.62, 0.36], 1.1); glow('h', [0, 1.38, 0], [0.25, 0.1, 0.25], 2.2); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; S.lock([[Math.sin(a) * 0.16, 1.36, Math.cos(a) * 0.16], [Math.sin(a) * 0.24, 1.62, Math.cos(a) * 0.24], [Math.sin(a + 0.7) * 0.08, 1.9 + (i % 2) * 0.2, Math.cos(a + 0.7) * 0.08]], 0.1, { c: G, tip: 0xfff0b0, g: 1.5, out: [Math.sin(a), 0, Math.cos(a)], mt: 0, flat: 0.6, w: on('h') }); }
+  } else {
+    round(6, 0.5, 0.15, [0.28, 0.17, 0.2], 0.2, { worn: 0.8 }); round(5, 0.27, 0.4, [0.22, 0.15, 0.15], 0.5, { worn: 0.6, c: top }); stone('h', [0, 1.05, 0], [0.16, 0.62, 0.16], { low: 1.35, worn: 0.7, r: [0, 0.4, 0] }); stone('h', [0, 1.72, 0], [0.21, 0.07, 0.21], { worn: 0.4, r: [0, 0.4, 0], c: top }); shard('h', [0, 1.76, 0], [0, 1, 0], 0.46, 0.12, G, 0xffffff, 1.7);
+    for (let k = 0; k < 9; k++) { const y = 0.74 + k * 0.085, R = 0.245 - k * 0.0075; S.tube(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * 6.2832; return { p: [Math.cos(a) * R, y + Math.sin(a + k) * 0.03, Math.sin(a) * R] as V3, a: 0.019, b: 0.019 }; }), { c: k % 3 === 1 ? mixc(G, 0xffffff, 0.35) : G, g: 0.9, w: on('h'), seg: 6, front: [0, 1, 0], ow: 0.5 }); }
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.5; S.lock([[Math.sin(a) * 0.2, 0.86, Math.cos(a) * 0.2], [Math.sin(a) * 0.52, 0.52, Math.cos(a) * 0.52], [Math.sin(a) * 0.86, 0.03, Math.cos(a) * 0.86]], 0.022, { c: G, tip: G, g: 0.9, flat: 1, mt: 0, w: on('h') }); }
+  }
   return S.build(true);
 }

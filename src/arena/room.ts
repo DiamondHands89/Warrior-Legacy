@@ -4,22 +4,24 @@ import type { Link } from './link';
 import { COMP } from '../data/people';
 import { MODES, fill, readCard, type Card } from './rules';
 import { PLACES } from './ring';
+import { LADDER } from '../data/raids';
+import { readClan, type Clan } from './clan';
 import { clamp, pick } from '../core/util';
 
 /** Machines that disagree about this number do not understand each other. Raise it when what they say to each other changes. */
-const TONGUE = 1;
+const TONGUE = 2;
 /** Milliseconds somebody may be silent in the middle of a fight before the others stop waiting. */
 const PATIENCE = 12000;
 export const SEATS = 4;
 /** Somebody on another machine. */
-export interface Peer { n: number; wire: Wire | null; card: Card | null; /** They have said that they are ready. */ ok: boolean; /** Time a word takes to them and back. */ ms: number; heard: number; /** They are standing on the floor of the fight that is about to begin. */ set: boolean }
+export interface Peer { n: number; wire: Wire | null; card: Card | null; clan: Clan | null; /** They have said that they are ready. */ ok: boolean; /** Time a word takes to them and back. */ ms: number; heard: number; /** They are standing on the floor of the fight that is about to begin. */ set: boolean }
 export type Why = 'left' | 'gone' | 'blocked' | 'silent' | 'old' | 'full';
 
-const readRule = (o: any): Rule | null => (MODES.some(m => m.id === o?.mode) ? { mode: o.mode, even: !!o.even, place: PLACES.some(p => p.id === o.place) ? o.place : 'any', need: clamp(Math.round(+o.need) || 1, 1, 3), secs: [0, 60, 120, 180].includes(o.secs) ? o.secs : 120, raid: typeof o.raid === 'string' ? o.raid.slice(0, 24) : undefined } : null);
+const readRule = (o: any): Rule | null => (MODES.some(m => m.id === o?.mode) ? { mode: o.mode, even: !!o.even, place: PLACES.some(p => p.id === o.place) ? o.place : 'any', need: clamp(Math.round(+o.need) || 1, 1, 3), secs: [0, 60, 120, 180].includes(o.secs) ? o.secs : 120, raid: o.mode === 'raid' ? clamp(Math.round(+o.raid) || 1, 1, LADDER.length) : undefined } : null);
 
 /** The people who are going to fight, before, between and during fights. One of them is the host, who sets the rules, keeps the clock and passes on what the others say to each other. */
 export class Room {
-  me = 0; peers: Peer[] = []; ok = false; /** The fight everybody is in. */ link: Link | null = null; games = 0; /** Why there is nobody here any more. */ gone: Why | '' = '';
+  me = 0; /** The clan you raid for. */ clan: Clan | null = null; peers: Peer[] = []; ok = false; /** The fight everybody is in. */ link: Link | null = null; games = 0; /** Why there is nobody here any more. */ gone: Why | '' = '';
   /** Somebody came, left, or chose something else. */ change: () => void = () => {}; /** It begins. */ start: (rule: Rule, who: Entry[], seed: number) => void = () => {};
   private t = setInterval(() => this.beat(), 1000); private now = () => performance.now();
   constructor(readonly host: boolean, public rule: Rule, public card: Card) {}
@@ -29,23 +31,23 @@ export class Room {
   get all() { return this.peers.length > 0 && this.peers.every(p => p.ok && p.card); }
 
   /** The host lets somebody in. */
-  admit(w: Wire) { const n = [1, 2, 3].find(k => !this.peer(k)); if (!this.host || !n || this.full) { w.send({ k: 'no', why: 'full' }); w.close(); return; } this.tie({ n, wire: w, card: null, ok: false, ms: 0, heard: this.now(), set: false }, w); this.change(); }
+  admit(w: Wire) { const n = [1, 2, 3].find(k => !this.peer(k)); if (!this.host || !n || this.full) { w.send({ k: 'no', why: 'full' }); w.close(); return; } this.tie({ n, wire: w, card: null, clan: null, ok: false, ms: 0, heard: this.now(), set: false }, w); this.change(); }
   /** A guest walks up to the host. */
-  enter(w: Wire) { const hi = () => w.send({ k: 'hi', v: TONGUE, card: this.card }); this.tie({ n: 0, wire: w, card: null, ok: false, ms: 0, heard: this.now(), set: false }, w); w.up = hi; if (w.open) hi(); }
+  enter(w: Wire) { const hi = () => w.send({ k: 'hi', v: TONGUE, card: this.card, clan: this.clan }); this.tie({ n: 0, wire: w, card: null, clan: null, ok: false, ms: 0, heard: this.now(), set: false }, w); w.up = hi; if (w.open) hi(); }
   private tie(p: Peer, w: Wire) { this.peers.push(p); w.on = o => { p.heard = this.now(); if (o && typeof o === 'object') try { this.hear(p, o); } catch (e) { console.warn('A message made no sense', e); } }; w.raw = b => { p.heard = this.now(); this.raw(p, b); }; w.down = why => this.part(p, why as Why); }
   /** Something about yourself or, if you are the host, the rules has changed. */
-  set(o: { rule?: Rule; card?: Card; ok?: boolean }) { if (o.card) this.card = o.card; if (o.ok !== undefined) this.ok = o.ok; if (this.host) { if (o.rule && JSON.stringify(o.rule) !== JSON.stringify(this.rule)) { this.rule = o.rule; for (const p of this.peers) p.ok = false; } this.tell(); } else this.peers[0]?.wire?.send({ k: 'me', card: this.card, ok: this.ok }); }
-  private tell() { const all = [{ n: 0, card: this.card, ok: this.ok }, ...this.peers.filter(p => p.card).map(p => ({ n: p.n, card: p.card, ok: p.ok }))]; for (const p of this.peers) if (p.card) p.wire?.send({ k: 'room', you: p.n, rule: this.rule, all: all.filter(q => q.n !== p.n) }); }
+  set(o: { rule?: Rule; card?: Card; ok?: boolean; clan?: Clan | null }) { if (o.clan !== undefined) this.clan = o.clan; if (o.card) this.card = o.card; if (o.ok !== undefined) this.ok = o.ok; if (this.host) { if (o.rule && JSON.stringify(o.rule) !== JSON.stringify(this.rule)) { this.rule = o.rule; for (const p of this.peers) p.ok = false; } this.tell(); } else this.peers[0]?.wire?.send({ k: 'me', card: this.card, ok: this.ok, clan: this.clan }); }
+  private tell() { const all = [{ n: 0, card: this.card, ok: this.ok, clan: this.clan }, ...this.peers.filter(p => p.card).map(p => ({ n: p.n, card: p.card, ok: p.ok, clan: p.clan }))]; for (const p of this.peers) if (p.card) p.wire?.send({ k: 'room', you: p.n, rule: this.rule, all: all.filter(q => q.n !== p.n) }); }
 
   private hear(p: Peer, o: any) {
     switch (o.k) {
       case 'p': p.wire?.send({ k: 'q', t: o.t }); return;
       case 'q': { const ms = this.now() - Number(o.t); if (ms >= 0 && ms < 60000) p.ms = p.ms ? p.ms + (ms - p.ms) * 0.3 : ms; return; }
-      case 's': p.set = true; return;
+      case 's': p.set = true; if (this.host) this.link?.set(p.n); return;
       case 'bye': this.part(p, 'left'); return;
       case 'no': this.part(p, o.why === 'full' ? 'full' : 'old'); return;
-      case 'hi': case 'me': { if (!this.host) return; if (o.k === 'hi' && o.v !== TONGUE) { p.wire?.send({ k: 'no', why: 'old' }); this.part(p, 'old'); return; } const c = readCard(o.card); if (!c) { this.part(p, 'gone'); return; } p.card = c; p.ok = o.k === 'me' && !!o.ok; this.tell(); this.change(); return; }
-      case 'room': { if (this.host) return; const R = readRule(o.rule); if (!R) return; if (JSON.stringify(R) !== JSON.stringify(this.rule)) this.ok = false; this.rule = R; this.me = clamp(Math.round(+o.you) || 1, 1, 3); const h = p; for (const q of Array.isArray(o.all) ? o.all.slice(0, 3) : []) { const c = readCard(q.card); if (!c || q.n === this.me) continue; let t = q.n === 0 ? h : this.peer(q.n); if (!t) this.peers.push((t = { n: Math.round(+q.n), wire: null, card: null, ok: false, ms: 0, heard: this.now(), set: false })); t.card = c; t.ok = !!q.ok; } this.peers = this.peers.filter(q => q === h || o.all?.some((x: any) => x.n === q.n)); this.change(); return; }
+      case 'hi': case 'me': { if (!this.host) return; if (o.k === 'hi' && o.v !== TONGUE) { p.wire?.send({ k: 'no', why: 'old' }); this.part(p, 'old'); return; } const c = readCard(o.card); if (!c) { this.part(p, 'gone'); return; } p.card = c; p.clan = readClan(o.clan); p.ok = o.k === 'me' && !!o.ok; this.tell(); this.change(); return; }
+      case 'room': { if (this.host) return; const R = readRule(o.rule); if (!R) return; if (JSON.stringify(R) !== JSON.stringify(this.rule)) this.ok = false; this.rule = R; this.me = clamp(Math.round(+o.you) || 1, 1, 3); const h = p; for (const q of Array.isArray(o.all) ? o.all.slice(0, 3) : []) { const c = readCard(q.card); if (!c || q.n === this.me) continue; let t = q.n === 0 ? h : this.peer(q.n); if (!t) this.peers.push((t = { n: Math.round(+q.n), wire: null, card: null, clan: null, ok: false, ms: 0, heard: this.now(), set: false })); t.card = c; t.clan = readClan(q.clan); t.ok = !!q.ok; } this.peers = this.peers.filter(q => q === h || o.all?.some((x: any) => x.n === q.n)); this.change(); return; }
       case 'go': { if (this.host) return; const R = readRule(o.rule), who = (Array.isArray(o.who) ? o.who.slice(0, SEATS) : []).map((q: any) => ({ n: Math.round(+q.n) || 0, team: q.team ? 1 : 0, cpu: !!q.cpu, card: readCard(q.card) })); if (R && who.length && who.every((q: any) => q.card) && who.some((q: any) => q.n === this.me && !q.cpu)) this.begin(R, who, Math.round(+o.seed) || 1); return; }
     }
     // Everything else is about the fight.

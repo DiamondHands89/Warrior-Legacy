@@ -1,6 +1,7 @@
 import type { Rule } from '../arena/arena';
 import { Hall, Line, canLine, canPane, letters, unpack, type Code, type Note, type Wire } from '../arena/net';
 import { MODES, type Card, type Mode } from '../arena/rules';
+import { openClan } from '../arena/clan';
 import { Room, type Why } from '../arena/room';
 import { esc } from '../core/util';
 
@@ -17,7 +18,7 @@ export const linkFor = (kind: 'j' | 'r', code: string) => { const h = home(); re
 
 /** Finding somebody to fight with: inviting and answering, and staying together until one of you leaves. */
 export class Meet {
-  step: Step = ''; room: Room | null = null; err = ''; /** What has been typed into the field for a code. */ text = ''; private code = ''; private note: Note | null = null; private theirs: Code | null = null; private who = '';
+  step: Step = ''; room: Room | null = null; err = ''; /** What has been typed into the field for a code. */ text = ''; private code = ''; private note: Note | null = null; private theirs: Code | null = null; private who = ''; private many = 0;
   private line: Line | null = null; private hall: Hall | null = null; private t: ReturnType<typeof setInterval> | undefined; /** Called every other second, for what changes all the time. */ pulse: () => void = () => {}; private found = new Map<string, { n: Note; at: number }>(); private deaf: () => void = () => {};
   private at = 0; /** Shows the page again. */ draw: () => void = () => {}; /** Everybody takes their places. */ start: Room['start'] = () => {};
   /** Somebody is here. */
@@ -30,8 +31,8 @@ export class Meet {
     clearInterval(this.t); if (!on) return; if (!canPane()) { this.t = setInterval(() => this.pulse(), 2000); return; } this.hall ??= new Hall(); const seek = () => { this.pulse(); if (this.on || this.room?.host) return; let n = this.found.size; for (const [k, q] of this.found) if (Date.now() - q.at > 5200) this.found.delete(k); if (n !== this.found.size) this.draw(); this.hall!.seek((id, q) => { const had = JSON.stringify(this.found.get(id)?.n); this.found.set(id, { n: q, at: Date.now() }); if (had !== JSON.stringify(q)) this.draw(); }); }; this.t = setInterval(seek, 2000); seek();
   }
   private open(host: boolean, rule: Rule, card: Card) {
-    this.room?.close(); const R = (this.room = new Room(host, rule, card)); R.start = (...q) => this.start(...q);
-    R.change = () => { if (this.on) { this.who = this.names[0]; if (this.step) { this.step = ''; this.err = ''; this.drop(); } } else if (R.gone) { this.err = WHY[R.gone](this.who || 'Your opponent'); this.leave(); } this.draw(); };
+    this.room?.close(); this.many = 0; const R = (this.room = new Room(host, rule, card)); R.clan = openClan(); R.start = (...q) => this.start(...q);
+    R.change = () => { const n = R.peers.filter(p => p.card).length, more = n > this.many; this.many = n; if (this.on) { if (more) this.who = this.names[n - 1]; if (this.step && (more || !R.host)) { this.step = ''; this.err = ''; this.drop(); } } else if (R.gone) { this.err = WHY[R.gone](this.who || 'Your opponent'); this.leave(); } this.draw(); };
   }
   /** Lets go of an invitation nobody has used. */
   private drop() { this.deaf(); this.deaf = () => {}; this.hall?.wait(null); const L = this.line; this.line = null; if (L && !L.open) { L.down = () => {}; L.close(); } }
@@ -68,8 +69,10 @@ export class Meet {
   /** The part of the page about the opponent, while there is none. */
   idle(raid = false) {
     const near = [...this.found].map(([id, q]) => `<button class="pl" data-do="near:${id}">${esc(q.n.name)} is waiting, ${kind(MODES[q.n.mode]?.id ?? 'duel', q.n.even)}</button>`).join('');
-    return `<p class="dim">${raid ? 'Everybody plays on a device of their own.' : 'Each of you plays on a device of your own.'} Your devices talk to each other directly.</p><div class="row"><button class="pl" data-do="invite">Invite somebody</button><button class="pl" data-do="paste">I have an invitation</button></div>${near ? `<h4>In another window on this device</h4><div class="row">${near}</div>` : ''}${this.err ? `<p class="err" role="alert">${esc(this.err)}</p>` : ''}`;
+    return `<p class="dim">${raid ? 'Everybody plays on a device of their own.' : 'Each of you plays on a device of your own.'} Your devices talk to each other directly.${raid ? ' Whoever invites the others decides which raid it is. Invite one person after the other, up to three.' : ''}</p><div class="row"><button class="pl" data-do="invite">Invite somebody</button><button class="pl" data-do="paste">I have an invitation</button></div>${near ? `<h4>In another window on this device</h4><div class="row">${near}</div>` : ''}${this.err ? `<p class="err" role="alert">${esc(this.err)}</p>` : ''}`;
   }
+  /** Asks one more person along. */
+  more(left: number) { return left > 0 ? `<div class="row"><button class="pl" data-do="invite">Invite somebody else</button></div>${this.err ? `<p class="err" role="alert">${esc(this.err)}</p>` : ''}` : ''; }
   private box(k: 'j' | 'r') { const c = linkFor(k, this.code); return `<div class="code"><input readonly value="${esc(c)}" aria-label="${k === 'j' ? 'Invitation' : 'Answer'}" id="out">${'share' in navigator ? '<button class="go" data-do="share">Share</button>' : ''}<button ${'share' in navigator ? '' : 'class="go"'} data-do="copy">Copy</button></div>`; }
   /** The page of its own that finding each other takes. */
   page() {
@@ -83,7 +86,7 @@ export class Meet {
   }
   /** Gives the invitation or the answer to the person at the other end, by whatever means this device has. */
   async pass(share: boolean, said: (t: string) => void) {
-    const mine = this.step === 'inviting', t = linkFor(mine ? 'j' : 'r', this.code), n = this.note, text = mine ? 'Come and fight me in Warrior Legacy.' : `My answer to your invitation${n ? `, ${n.name}` : ''}. Open it on the device you invited me from.`; if (share && navigator.share) { try { await navigator.share(t.startsWith('http') ? { title: 'Warrior Legacy', text, url: t } : { title: 'Warrior Legacy', text: t }); } catch { /* they thought better of it */ } return; }
+    const mine = this.step === 'inviting', t = linkFor(mine ? 'j' : 'r', this.code), n = this.note, text = mine ? (this.room?.rule.mode === 'raid' ? 'Come and raid with me in Warrior Legacy.' : 'Come and fight me in Warrior Legacy.') : `My answer to your invitation${n ? `, ${n.name}` : ''}. Open it on the device you invited me from.`; if (share && navigator.share) { try { await navigator.share(t.startsWith('http') ? { title: 'Warrior Legacy', text, url: t } : { title: 'Warrior Legacy', text: t }); } catch { /* they thought better of it */ } return; }
     try { await navigator.clipboard.writeText(t); said('Copied'); } catch { const i = document.getElementById('out') as HTMLInputElement | null; i?.focus(); i?.select(); said(document.execCommand?.('copy') ? 'Copied' : 'Select the text and copy it'); }
   }
 }

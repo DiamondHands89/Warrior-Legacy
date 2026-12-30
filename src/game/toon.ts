@@ -126,7 +126,7 @@ const HEAD = `varying vec2 vU;varying vec3 vC;varying vec2 vM;varying vec3 vN;va
 #include <lights_pars_begin>
 #include <fog_pars_fragment>
 ${LIT}`;
-const FS = `uniform vec3 uFlash,uRim;uniform float uDis;${HEAD}
+const FS = `uniform vec3 uFlash,uRim;uniform float uDis,uSee;${HEAD}
 #ifdef FACE
 uniform sampler2D uMap;uniform vec4 uFr;
 #endif
@@ -135,6 +135,7 @@ uniform sampler2D uSew;uniform vec3 uC2,uTr;uniform float uMus;
 #endif
 vec3 h3(vec3 i){return fract(sin(vec3(dot(i,vec3(12.9,78.2,37.7)),dot(i,vec3(39.3,11.1,83.2)),dot(i,vec3(73.1,52.2,9.4))))*43758.5);}
 void main(){
+if(uSee>0.&&fract(52.98292*fract(dot(floor(gl_FragCoord.xy),vec2(.0671106,.0058372))))<uSee)discard;
 if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis)discard;}
 vec3 N=normalize(vN),V=normalize(vV),L=vec3(0.,1.,0.),tot=lvl();if(!gl_FrontFacing)N=-N;
 #if NUM_DIR_LIGHTS>0
@@ -188,7 +189,7 @@ void main(){vec3 c=vC*vC*.22+vec3(.018,.008,.014);c=mix(c*lvl(),vC*.75,clamp(vM.
 const uni = (x: any = {}) => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...x });
 /** Two-tone character material. Per-character uniforms live in `userData.u`. */
 export function toonMat(face?: { map: THREE.Texture; fr: THREE.Vector4; u: any }, sew?: { map: THREE.Texture; c2: number; trim: number; /** How strongly muscle is drawn on bare skin. */ mus?: number }) {
-  const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 } };
+  const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 }, uSee: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}), ...(sew ? { uSew: { value: sew.map }, uC2: { value: new THREE.Color(sew.c2) }, uTr: { value: new THREE.Color(sew.trim) }, uMus: { value: sew.mus ?? 1 } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(sew ? { defines: { SEWN: '' } } : {}), ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); if (sew) m.uniforms.uSew = { value: sew.map }; m.userData.u = u; return m;
 }
 /** One shared ink line for everyone: the mesh again, inside out and slightly swollen. */

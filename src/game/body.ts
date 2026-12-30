@@ -3,7 +3,7 @@ import { P, type V3 } from '../world/geo';
 import { clamp, hashStr, rng } from '../core/util';
 import { MT, Skin, mixc, shade, vivid, type Pt, type Ring, type Wt } from './toon';
 import { SEW } from './cloth';
-import { golem } from './golem';
+import { golem, post } from './golem';
 import { head } from './head';
 import { physique } from './figure';
 import type { BoneDef, Look, WeaponLook } from './rig';
@@ -215,7 +215,8 @@ export function buildBeast(L: Look, I: Record<string, number>, W: V3[], q: numbe
     S.sheet(19, 7, (u, v) => { const X = u * 2.05, d = (X < 0.9 ? 0.75 + X * 0.12 : 0.86 - (X - 0.9) * 0.62) * (1 - 0.16 * Math.abs(Math.sin(u * Math.PI * 5))), inn = X <= 0.9; return { p: inn ? at(a, [s * X, -0.01, -v * d]) : at(c, [s * (X - 0.9), -0.01, -v * d]), c: v > 0.8 ? shade(wc, 0.75) : wc, w: Math.abs(X - 0.9) < 0.06 ? w(a, 0.5, c) : inn ? w(a) : w(c) }; }, { th: 0.008 }); } }
   return S.build(true);
 }
-export function buildWisp(L: Look, W: V3[]) {
+export function buildWisp(L: Look, W: V3[], q = 1) {
+  if (L.post) return post(new Skin(q), L);
   const S = new Skin(), c = vivid(L.glow ?? 0xffa040, 1.2, 0.1), o = W[0], sh = vivid(L.cloth ?? 0x4a4044, 1.2, 0.1); S.w0 = [[0, 1]]; S.ball(c, o, 0.2, { g: 1.2 }); S.ball(0xffffff, [o[0], o[1], o[2] + 0.05], 0.12, { g: 2, ow: 0 });
   for (let i = 0; i < 8; i++) { const a = i * 0.785; S.lock([[o[0] + Math.cos(a) * 0.12, o[1] + 0.06, o[2] + Math.sin(a) * 0.12], [o[0] + Math.cos(a) * 0.2, o[1] + 0.2, o[2] + Math.sin(a) * 0.2], [o[0] + Math.cos(a + 0.6) * 0.05, o[1] + 0.52 + (i % 2) * 0.12, o[2] + Math.sin(a + 0.6) * 0.05]], 0.09, { c, tip: 0xffffff, g: 1, out: [Math.cos(a), 0, Math.sin(a)], mt: 0, flat: 0.6 }); }
   for (const s of [-1, 1]) S.ball(0x1a0e14, [o[0] + s * 0.07, o[1] + 0.02, o[2] + 0.17], [0.026, 0.045, 0.02], { ow: 0 });

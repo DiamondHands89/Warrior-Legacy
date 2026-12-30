@@ -34,7 +34,7 @@ export class Combat {
   power(f: Fighter, type: Hit['type'], el: Element) { const K = f.kit; if (K) return K.d.mult(type, el) * f.mul.atk * (K.surging ? 1.35 + K.s.awake.length * 0.06 : 1) * (f.st.weak && this.g.arena.on ? 0.88 : 1); return f.atk * (1 + f.mod('dmg') + f.mod(type) + f.mod(el)) * (f.st.weak ? 0.8 : 1); }
 
   /** Damage-over-time and other effects that ignore guards. */
-  raw(t: Fighter, n: number, el: Element, src?: Fighter) { if (!t.alive || t.downT > 0 || t.far || this.g.arena.still) return; if (t === this.g.player && this.g.god) return; t.hp -= n; this.g.hud.num(t, fmt(n), 'dot', EL[el].c); this.g.arena.told(src ?? null, t, 'dot', n, el); if (t.hp <= 0) { if (t.kit || t.kind === 'comp') t.hp = 1; else this.kill(t, src); } }
+  raw(t: Fighter, n: number, el: Element, src?: Fighter) { if (!t.alive || t.downT > 0 || t.far || this.g.arena.still) return; if (t === this.g.player && this.g.god) return; if (t.def && this.g.arena.on) n = Math.max(1, n * this.g.arena.scale(src ?? t, t)); t.hp -= n; this.g.hud.num(t, fmt(n), 'dot', EL[el].c); this.g.arena.told(src ?? null, t, 'dot', n, el); if (t.hp <= 0) { if (t.kit || t.kind === 'comp') t.hp = 1; else this.kill(t, src); } }
 
   hit(a: Fighter, t: Fighter, h: Hit): number {
     const g = this.g, W = g.arena, K = t.kit, A = a.kit, me = t === g.player, I = a === g.player; if (!t.alive || t.downT > 0 || t.kind === 'npc' || W.still) return 0; const from = h.from ?? a.pos;
@@ -61,7 +61,7 @@ export class Combat {
     this.drain(a, n, h.el, h.k === 'skill');
     if (n > 0) STAT[h.el]?.(t, n, a); if (h.stun) t.addStatus('stun', h.stun * (K ? 0.6 : 1));
     // Poise and knockback
-    const dir = v1.subVectors(t.pos, from).setY(0).normalize(), heavyT = t.boss ? 0.05 : t.elite ? 0.3 : K ? 0.7 : 1; t.kb.addScaledVector(dir, (h.kb ?? 2.4) * heavyT); if (h.lift && !t.boss && !t.elite) { t.vel.y = h.lift * (K ? 0.7 : 1); t.ground = false; }
+    const dir = v1.subVectors(t.pos, from).setY(0).normalize(), heavyT = t.def?.spd === 0 ? 0 : t.boss ? 0.05 : t.elite ? 0.3 : K ? 0.7 : 1; t.kb.addScaledVector(dir, (h.kb ?? 2.4) * heavyT); if (h.lift && !t.boss && !t.elite) { t.vel.y = h.lift * (K ? 0.7 : 1); t.ground = false; }
     if (t.alive && t.hp > 0) { const p = (h.poise ?? 7 * h.m) * (1 + (A?.d.mod('break') ?? 0)) * (h.el === 'stone' ? 1.5 : 1); t.poise += p / (1 + (K ? K.d.mod('poise') + t.mod('poise') : 0)); if (t.poise >= t.poiseMax) { if (K) { t.poise = 0; t.blocking = false; if (!t.act?.armor) g.deed(t, { k: 'flinch', s: 0.42 }); } else { t.stagger(t.boss ? 3.2 : 2); g.hud.num(t, 'Staggered', 'word', 0xffd070); g.sfx('parry', t.pos, 0.5); W.told(a, t, 'stagger'); if (t.boss) g.slow(0.35, 0.4); } } else if (t.kind === 'enemy' && !t.boss && !t.elite && !t.act?.armor && (h.m > 0.8 || Math.random() < 0.4) && t.act?.tag !== 'stagger') { if (!t.act || t.act.t < t.act.w * 0.6) g.deed(t, { k: 'flinch', s: 0.32 }); } }
     if (t.kind === 'enemy') { if (!t.target) t.target = a; if (A && Math.random() < 0.25) t.target = a; t.ai.aggro = true; }
     if (t.hp <= 0) this.kill(t, a); return n;
@@ -163,7 +163,7 @@ export class Combat {
 
   /* ---------- Enemy attacks ---------- */
   enemyAttack(f: Fighter, A: Attack, t: Fighter) {
-    const g = this.g, V = g.vfx, el = A.aoe?.el ?? A.shot?.el ?? f.def?.el ?? 'physical', red = A.k === 'red', w = A.w * [1.12, 1, 0.9][g.s.diff], h: Hit = { m: A.m, el: A.aoe || A.shot ? el : f.def?.el && Math.random() < 0.5 ? f.def.el : 'physical', type: A.shot ? 'ranged' : 'melee', k: A.k ?? 'par', kb: red ? 8 : 4, poise: 12 * A.m }; f.face(t.pos.x, t.pos.z);
+    f.ai.doing = A; if (f.far) f.target = t; const g = this.g, V = g.vfx, el = A.aoe?.el ?? A.shot?.el ?? f.def?.el ?? 'physical', red = A.k === 'red', w = A.w * [1.12, 1, 0.9][g.s.diff], h: Hit = { m: A.m, el: A.aoe || A.shot ? el : f.def?.el && Math.random() < 0.5 ? f.def.el : 'physical', type: A.shot ? 'ranged' : 'melee', k: A.k ?? 'par', kb: red ? 8 : 4, poise: 12 * A.m }; f.face(t.pos.x, t.pos.z);
     const glint = () => { f.rig.tip(v1, v2); V.p(v2.x, v2.y, v2.z, { c: red ? 0xff3020 : 0xfff2c0, shape: 5, size: red ? 2.4 : 1.7, end: 0.3, life: 0.32, sp: 0 }); f.flashC.set(red ? 0xff2a18 : 0xffe6a0); f.flash = red ? 0.7 : 0.25; if (red) g.sfx('deny', f.pos, 0.8); }; const ev: { t: number; f: () => void }[] = [{ t: Math.max(0, w - 0.42), f: glint }];
     if (A.aoe) {
       const a = A.aoe, self = a.at === 'self'; if (a.style === 'cone') { V.mark('cone', f.pos.x, f.pos.z, a.r, f.yaw, w, 0xff3a24, (A.arc ?? 1.2) / 2); ev.push({ t: w, f: () => { for (let i = 0; i < 7; i++) { const q = f.yaw + (i - 3) * (A.arc ?? 1.2) / 7; V.el(a.el, f.pos.x + Math.sin(q) * f.r, f.pos.y + f.rig.height * 0.5, f.pos.z + Math.cos(q) * f.r, 18, { dir: v1.set(Math.sin(q), -0.15, Math.cos(q)), cone: 0.18, sp: a.r * 2.6, size: 0.8, end: 2.2, life: 0.6, drag: 2 }); } g.sfx('roar', f.pos); g.sfx(a.el, f.pos); this.sweep(f, a.r, A.arc ?? 1.2, h); } }); f.do(A.a, w, w + A.rec, { ev, armor: true }); return; }

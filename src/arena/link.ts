@@ -31,6 +31,9 @@ export class Link {
   lost(n: number, why: Why) { this.g.arena.lost(n, why); }
   /** Forgets where everybody was: a new round is about to begin. */
   clear() { this.tracks.clear(); }
+  forget(f: Fighter) { this.tracks.delete(f); }
+  /** Somebody else's floor is ready. */
+  set(n: number) { this.g.arena.raid?.greet(n); }
 
   /* ---------- Saying ---------- */
   send(o: unknown) { this.room.send(o); }
@@ -39,9 +42,9 @@ export class Link {
   turned(t: Fighter, s: Shot, first: boolean) { if (!t.far) this.send({ k: 'r', i: t.id, o: s.o.id, e: s.el, s: s.shape, m: s.h.m, f: first, z: s.size }); }
   /** Where our own fighters are and how they are doing, many times a second. */
   tick(dt: number) {
-    const g = this.g; if ((this.due -= dt) > 0) return; const L = g.fighters.filter(f => f.id >= 0 && !f.far); this.due = Math.max(0, this.due + (L.length > 2 ? 1 / 30 : 1 / 60)); if (!L.length) return; const b = new ArrayBuffer(HEAD + L.length * SIZE), d = new DataView(b); d.setUint8(0, this.room.me); d.setUint8(1, this.epoch); d.setUint32(2, this.now()); d.setUint8(6, L.length);
+    const g = this.g; if ((this.due -= dt) > 0) return; const L = g.fighters.filter(f => f.id >= 0 && !f.far && f.alive); this.due = Math.max(0, this.due + (L.length > 2 ? 1 / 30 : 1 / 60)); if (!L.length) return; const b = new ArrayBuffer(HEAD + L.length * SIZE), d = new DataView(b); d.setUint8(0, this.room.me); d.setUint8(1, this.epoch); d.setUint32(2, this.now()); d.setUint8(6, L.length);
     L.forEach((f, i) => {
-      const o = HEAD + i * SIZE, p = f.pos; let bad = 0; BAD.forEach((s, k) => { if (f.st[s]) bad |= 1 << k; }); d.setUint8(o, f.id); d.setUint8(o + 1, bad); d.setUint8(o + 2, (f.ground ? 1 : 0) | (f.blocking ? 2 : 0) | (f.shield > 0 ? 4 : 0) | (f.kit && f.kit.surgeG >= 100 ? 8 : 0)); d.setUint8(o + 3, f.phase);
+      const o = HEAD + i * SIZE, p = f.pos; let bad = 0; BAD.forEach((s, k) => { if (f.st[s]) bad |= 1 << k; }); d.setUint8(o, f.id); d.setUint8(o + 1, bad); d.setUint8(o + 2, (f.ground ? 1 : 0) | (f.blocking ? 2 : 0) | (f.shield > 0 ? 4 : 0) | (f.kit && f.kit.surgeG >= 100 ? 8 : 0)); d.setUint8(o + 3, (f.phase & 15) | (Math.round(clamp(f.poise / f.poiseMax) * 15) << 4));
       d.setInt16(o + 4, clamp(p.x * 100, -32000, 32000)); d.setInt16(o + 6, clamp(p.y * 100, -32000, 32000)); d.setInt16(o + 8, clamp(p.z * 100, -32000, 32000)); d.setInt16(o + 10, angDiff(0, f.yaw) * 10000); d.setUint16(o + 12, f.hp > 0 ? Math.max(1, Math.round(clamp(f.hp / f.maxHp) * 65535)) : 0);
     }); this.room.cast(b);
   }
@@ -54,7 +57,7 @@ export class Link {
     if (b.byteLength < HEAD) return; const d = new DataView(b), m = d.getUint8(6); if (d.getUint8(1) !== this.epoch || b.byteLength < HEAD + m * SIZE) return; const t = d.getUint32(2); this.clock(n, t);
     for (let i = 0; i < m; i++) {
       const o = HEAD + i * SIZE, f = this.who(d.getUint8(o)); if (!f?.far || this.owner(f) !== n) continue; let q = this.tracks.get(f); if (!q) this.tracks.set(f, (q = [])); if (q.length && q[q.length - 1].t >= t) continue; const s = d.getUint8(o + 2); q.push({ t, x: d.getInt16(o + 4) / 100, y: d.getInt16(o + 6) / 100, z: d.getInt16(o + 8) / 100, yaw: d.getInt16(o + 10) / 10000, ground: !!(s & 1) }); if (q.length > 20) q.shift();
-      const bad = d.getUint8(o + 1); BAD.forEach((k, j) => { if (bad & (1 << j)) f.st[k] = { t: 0.5, d: 0 }; else delete f.st[k]; }); if (s & 2 && !f.blocking) f.blockT = 0; f.blocking = !!(s & 2); f.shield = s & 4 ? Math.max(1, f.shield) : 0; if (f.kit && !f.kit.surging) f.kit.surgeG = s & 8 ? 100 : 0; f.phase = d.getUint8(o + 3); if (!(f.downT > 0) && f.alive) f.hp = (d.getUint16(o + 12) / 65535) * f.maxHp;
+      const bad = d.getUint8(o + 1); BAD.forEach((k, j) => { if (bad & (1 << j)) f.st[k] = { t: 0.5, d: 0 }; else delete f.st[k]; }); if (s & 2 && !f.blocking) f.blockT = 0; f.blocking = !!(s & 2); f.shield = s & 4 ? Math.max(1, f.shield) : 0; if (f.kit && !f.kit.surging) f.kit.surgeG = s & 8 ? 100 : 0; { const p = d.getUint8(o + 3); f.phase = p & 15; if (f.def) f.poise = ((p >> 4) / 15) * f.poiseMax; } if (!(f.downT > 0) && f.alive) f.hp = (d.getUint16(o + 12) / 65535) * f.maxHp;
     }
   }
   /** Moves somebody else's fighter along the way they went on their own machine, a few hundredths of a second later. */
@@ -87,7 +90,7 @@ export class Link {
       case 'd': { const f = this.who(o.i); if (!mine(f)) return; const q = this.read(f, o.q); if (q) perform(g, f, q); return; }
       case 't': { const t = this.who(o.b); if (mine(t) && typeof o.e === 'string' && Array.isArray(o.v)) this.outcome(this.who(o.a), t, o.e, o.v); return; }
       case 'r': { const t = this.who(o.i), a = this.who(o.o); if (mine(t) && a && has(EL, o.e)) { W.turned(t, null, !!o.f); g.combat.turn(t, a, o.e, typeof o.s === 'string' ? o.s.slice(0, 12) : 'orb', num(o.m, 0, 40, 1), !!o.f, num(o.z, 0.2, 4, 1)); } return; }
-      case 'f': { const t = this.who(o.i); if (mine(t) && !(t.downT > 0) && t.alive) W.fell(t, this.who(o.b) ?? undefined); return; }
+      case 'f': { const t = this.who(o.i); if (mine(t) && !(t.downT > 0) && t.alive) (t.def ? W.drop : W.fell).call(W, t, this.who(o.b) ?? undefined); return; }
       case 'u': { const t = this.who(o.i), by = this.who(o.b); if (mine(t) && t.downT > 0) W.up(t, by); return; }
     } W.hear(n, o);
   }
