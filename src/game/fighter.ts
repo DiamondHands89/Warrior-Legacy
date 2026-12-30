@@ -7,6 +7,7 @@ import type { EnemyDef, Attack } from '../data/enemies';
 import type { Companion } from '../data/people';
 import type { ModKey, Mods } from '../data/classes';
 import type { Game } from './game';
+import type { Kit } from './kit';
 
 export interface Action { clip: string; t: number; dur: number; w: number; ev: { t: number; f: () => void }[]; move?: number; turn?: number; cancel?: number; trail?: boolean; tag?: string; drive?: (dt: number, k: number) => void; end?: () => void; armor?: boolean }
 export type Status = 'burn' | 'chill' | 'freeze' | 'shock' | 'poison' | 'bleed' | 'weak' | 'slow' | 'stun';
@@ -16,7 +17,8 @@ export class Fighter {
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); kb = new THREE.Vector3(); yaw = 0; ground = true; hp = 1; maxHp = 1; ki = 100; stam = 100; lv = 1; atk = 10; r = 0.5; rig: Rig; act: Action | null = null;
   st: Partial<Record<Status, { t: number; d: number; src?: Fighter }>> = {}; chillN = 0; poise = 0; poiseMax = 20; iframe = 0; blocking = false; blockT = 9; /** Seconds since guard was last tapped, how full its deflect window is, and how long an open deflect keeps catching shots. */ tapT = 9; tapW = 1; tapGood = true; flowT = 0; dodgeT = 9; shield = 0; shieldT = 0; buffs: Buff[] = []; cds: Record<string, number> = {}; target: Fighter | null = null; alive = true; deadT = 0; freeze = 0; flash = 0 as number; flashC = new THREE.Color(1, 1, 1); counter = 0; counterM = 0; counterR = 3;
   def?: EnemyDef; comp?: Companion; name = ''; team = 0; home = new THREE.Vector3(); ai: any = {}; tag = ''; speed = 0; moveDir = new THREE.Vector3(); combatT = 0; ribbon?: Ribbon; stepT = 0; phase = 1; hurtShow = 0; wl: WeaponLook | null; drops = true; npc?: any; mul = { hp: 1, atk: 1 }; downT = 0; strafe = 0; back = false; hpLag = 1; elite = false;
-  constructor(public g: Game, public kind: 'player' | 'comp' | 'enemy' | 'npc', look: Look, weapon: WeaponLook | null, trail = true) {
+  /** A hero's own numbers and Surge. */ kit?: Kit; /** Whom a companion follows. */ lead: Fighter | null = null; /** What the machines in a shared fight call this fighter. */ id = ''; /** Belongs to another machine, which decides where it is and what happens to it. */ far = false;
+  constructor(public g: Game, public kind: 'player' | 'hero' | 'comp' | 'enemy' | 'npc', look: Look, weapon: WeaponLook | null, trail = true) {
     this.rig = new Rig(look); this.wl = weapon; this.rig.setWeapon(weapon); if (trail && kind !== 'npc') { this.ribbon = new Ribbon(); if (weapon?.glow) this.ribbon.col.set(weapon.glow); }
   }
   get chest() { return _c.copy(this.pos).setY(this.pos.y + this.rig.height * 0.58); }
@@ -36,13 +38,13 @@ export class Fighter {
 
   update(dt: number) {
     const g = this.g; if (this.freeze > 0) { this.freeze -= dt; this.shakeRig(); return; }
-    this.flash = Math.max(0, this.flash - dt * 6); this.iframe -= dt; this.blockT += dt; this.tapT += dt; this.flowT -= dt; this.dodgeT += dt; this.counter -= dt; this.hurtShow -= dt; this.combatT -= dt; for (const k in this.cds) this.cds[k] -= dt; if (this.shieldT > 0 && (this.shieldT -= dt) <= 0) this.shield = 0; this.poise = Math.max(0, this.poise - dt * this.poiseMax * 0.14);
+    this.flash = Math.max(0, this.flash - dt * 6); this.iframe -= dt; this.blockT += dt; this.tapT += dt; this.flowT -= dt; this.dodgeT += dt; this.counter -= dt; if (this.kit) this.kit.riposte -= dt; this.hurtShow -= dt; this.combatT -= dt; for (const k in this.cds) this.cds[k] -= dt; if (this.shieldT > 0 && (this.shieldT -= dt) <= 0) this.shield = 0; this.poise = Math.max(0, this.poise - dt * this.poiseMax * 0.14);
     this.hpLag += (this.hp / this.maxHp - this.hpLag) * damp(this.hurtShow > 3.4 ? 0.5 : 5, dt);
     for (const b of this.buffs) b.t -= dt; this.buffs = this.buffs.filter(b => b.t > 0); let slow = 1;
     for (const k in this.st) { const s = this.st[k as Status]!; s.t -= dt; if (s.d && this.alive) { const n = s.d * dt; this.ai.dot = (this.ai.dot ?? 0) + n; if (this.ai.dot > this.maxHp * 0.012 || s.t <= 0) { g.combat.raw(this, this.ai.dot, k === 'burn' ? 'fire' : k === 'poison' ? 'venom' : 'physical', s.src); this.ai.dot = 0; } } if (s.t <= 0) delete this.st[k as Status]; }
     if (this.st.chill) slow *= 0.62; if (this.st.slow) slow *= 0.5; const frozen = !!this.st.freeze; const el = this.st.freeze ? 'frost' : this.st.burn ? 'fire' : this.st.poison ? 'venom' : this.st.shock ? 'storm' : this.st.chill ? 'frost' : null; if (el && Math.random() < dt * 14) g.vfx.el(el as Element, this.pos.x, this.pos.y + Math.random() * this.rig.height, this.pos.z, 1, { r: this.r, sp: 0.6, size: 0.2 });
     // Action timeline
-    const a = this.act; let spd = 1; if (a && !frozen) { spd = (1 + (this.kind === 'player' ? g.aspd : 0)) * (this.st.chill && a.tag !== 'stagger' ? 0.75 : 1); a.t += dt * spd; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt * spd, clamp(a.t / a.dur)); this.rig.ct = this.clipTime(a); this.rig.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { const e = a.end; this.act = null; this.rig.clip = ''; e?.(); } } }
+    const a = this.act; let spd = 1; if (a && !frozen) { spd = (1 + (this.kit?.aspd ?? 0)) * (this.st.chill && a.tag !== 'stagger' ? 0.75 : 1); a.t += dt * spd; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt * spd, clamp(a.t / a.dur)); this.rig.ct = this.clipTime(a); this.rig.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { const e = a.end; this.act = null; this.rig.clip = ''; e?.(); } } }
     if (!this.alive && this.ai.yield) { this.rig.clip = ''; this.act = null; this.vel.multiplyScalar(Math.exp(-dt * 6)); } else if (!this.alive) { this.deadT += dt; this.rig.clip = 'death'; this.rig.ct = clamp(this.deadT / 0.9); this.vel.multiplyScalar(Math.exp(-dt * 6)); if (this.deadT > 1.1) this.rig.u.uDis.value = clamp((this.deadT - 1.1) / 0.9, 0.01, 1); }
     // Motion
     const locked = frozen || this.st.stun || !this.alive || (this.act && !this.act.move), k = locked ? 0 : this.act ? this.act.move! : 1, tx = this.moveDir.x * this.speed * k * slow, tz = this.moveDir.z * this.speed * k * slow, ac = damp(this.ground ? 13 : 4, dt); this.vel.x += (tx - this.vel.x) * ac; this.vel.z += (tz - this.vel.z) * ac;
@@ -53,7 +55,7 @@ export class Fighter {
     const sp = Math.hypot(this.vel.x, this.vel.z), R = this.rig; R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!frozen) R.update(dt, { sp, ground: this.ground, combat: this.combatT > 0 || (this.kind === 'enemy' && !!this.target), vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true }); R.hold = this.blocking ? 'block' : this.downT > 0 || (this.ai.yield && !this.alive) ? 'down' : this.npc?.hold ?? ''; R.talks = g.voice === this;
     const u = R.u; u.uFlash.value.copy(this.flashC).multiplyScalar(this.flash); if (frozen) u.uFlash.value.setRGB(0.12, 0.3, 0.45); else if (this.st.burn) u.uFlash.value.r += 0.12;
     if (this.ribbon) { R.tip(_a, _b); this.ribbon.update(dt, _a, _b, !!(a?.trail && a.t > a.w - 0.13 && a.t < a.w + 0.14) && R.wt !== 'bow' && R.wt !== 'staff'); }
-    if ((this.kind === 'player' || this.kind === 'comp') && this.ground && sp > 2 && !this.act) { this.stepT += sp * dt; if (this.stepT > 2.3) { this.stepT = 0; g.sfx(g.inWater ? 'splash' : g.dungeon ? 'stepstone' : 'step', this.pos, this.kind === 'comp' ? 0.4 : 1); if (sp > 6) g.vfx.p(this.pos.x, this.pos.y + 0.05, this.pos.z, { n: 2, c: 0xc8b898, shape: 3, size: 0.25, end: 2.5, sp: 0.8, life: 0.5, add: false, alpha: 0.25 }); } }
+    if ((this.kit || this.kind === 'comp') && this.ground && sp > 2 && !this.act) { this.stepT += sp * dt; if (this.stepT > 2.3) { this.stepT = 0; g.sfx(g.inWater ? 'splash' : g.dungeon ? 'stepstone' : 'step', this.pos, this.kind === 'comp' ? 0.4 : 1); if (sp > 6) g.vfx.p(this.pos.x, this.pos.y + 0.05, this.pos.z, { n: 2, c: 0xc8b898, shape: 3, size: 0.25, end: 2.5, sp: 0.8, life: 0.5, add: false, alpha: 0.25 }); } }
   }
   private shakeRig() { this.rig.group.position.x = this.pos.x + (Math.random() - 0.5) * 0.07; this.rig.group.position.z = this.pos.z + (Math.random() - 0.5) * 0.07; }
   /** Hold the wind-up pose until just before the blow, so attacks can be read. */

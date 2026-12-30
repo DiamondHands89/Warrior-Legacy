@@ -44,11 +44,11 @@ export let extraMods: () => Mods[] = () => [];
 export const setExtraMods = (f: () => Mods[]) => { extraMods = f; };
 export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls].tree; return s.awake.map((id, i) => t[i].find(a => a.id === id)!).filter(Boolean); }
 export const resonance = (s: GameState) => { if (!s.flags.mantle) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
-export function derive(s: GameState): Derived {
+export function derive(s: GameState, extra: Mods[] = extraMods()): Derived {
   const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
   for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); for (const m of mateMods(s)) add(m); let armor = 0, watk = 10;
   for (const k in s.equip) { const g = s.equip[k as Slot]; if (!g) continue; add(g.mods); if (g.slot === 'weapon') watk = gearAtk(g); else armor += gearDef(g); }
-  for (const m of extraMods()) add(m);
+  for (const m of extra) add(m);
   const mod = (k: ModKey) => acc[k] ?? 0, stat = {} as Record<Stat, number>; for (const { id } of STATS) stat[id] = (c.base[id] + c.grow[id] * (s.lv - 1) + s.alloc[id]) * (1 + mod(id));
   const wt = s.equip.weapon?.wt ?? 'none', prof = c.prof.includes(wt as any) ? 1.12 : 1;
   const hp = Math.round((130 + stat.vig * 11 + s.lv * 3) * (1 + mod('hp'))), atk = watk * prof;
