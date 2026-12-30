@@ -34,7 +34,7 @@ export const QUESTS: Quest[] = [
     { text: 'Break the last of them', goal: { t: 'kill', id: 'nightwave2', n: 5 }, retry: { to: 0 }, then: ['scene night_after'] },
     { text: 'Look in the barn, where somebody is apologising to a hinge', mark: 'brannoc_npc' },
   ] },
-  { id: 'road', name: 'The Road to Marrowgate', lv: 10, main: true, desc: 'There’s a doctor in Marrowgate who studies the Hollow. If anybody can tell you what you’ve got on your shoulders, it’ll be somebody like him.', reward: { xp: 2, gold: 100, gilt: 10 }, stages: [
+  { id: 'road', name: 'The Road to Marrowgate', lv: 10, main: true, desc: 'There’s a doctor in Marrowgate who studies the Hollow. If anybody can tell you what you’ve got on your arm, it’ll be somebody like him.', reward: { xp: 2, gold: 100, gilt: 10 }, stages: [
     { text: 'Take the north road to Marrowgate', goal: { t: 'goto', at: [62, 424], r: 22 }, hint: { kb: 'Touch waystones to heal, travel and set where you wake. Press I for your menu, M for the map.', touch: 'Touch waystones to heal, travel and set where you wake. The menu button holds your gear, skills and map.' } },
     { text: 'Enter Marrowgate', mark: 'marrowgate', auto: { scene: 'purse_cut', near: [60, 384], r: 24 } },
     { text: 'Find whoever has your purse', mark: [100, 336] },
@@ -49,7 +49,7 @@ export const QUESTS: Quest[] = [
     { text: 'Face Aldric the Unthroned (level 48)', mark: 'sunkenkeep', goal: { t: 'kill', id: 'aldric' }, then: ['flag aldricDone', 'scene aldric_end'], on: ['toast The Keep is dangerous. Bounties, side quests and hidden places will ready you.'] },
     { text: 'Leave the Keep', mark: 'sunkenkeep' },
   ] },
-  { id: 'roads', name: 'Three Roads Out', lv: 60, main: true, desc: 'The Kiln, the Tidebound and the Stormspine all want the Mantle, and High Marshal Thorne wants whoever’s wearing it. Act Two is still being written, but every region, dungeon and field boss is already open.', reward: { xp: 1 }, stages: [
+  { id: 'roads', name: 'Three Roads Out', lv: 60, main: true, desc: 'The Kiln, the Tidebound and the Stormspine all want the Mantle, and High Marshal Thorne wants whoever it’s attached to. Act Two is still being written, but every region, dungeon and field boss is already open.', reward: { xp: 1 }, stages: [
     { text: 'Explore: Fen west, Cinder east, Vale north (Act Two to come)', goal: { t: 'region', id: 'never' } },
   ] },
 

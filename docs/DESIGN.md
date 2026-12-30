@@ -7,7 +7,7 @@
 | Look | Anime characters (two-tone light, ink outlines, drawn faces) in a stylised low-poly world, third person |
 | World | Ruined mythic land with rival warrior bloodlines and anime-scale power |
 | Hero | A nobody, shaped by moral choices into a hero, tyrant, nomad or something else |
-| The Mantle | A choir of past bearers, found by chance. It gives capacity, not power, and feeds whichever voice you listen to |
+| The Mantle | A small mark engraved in the forearm: six fine lines tied in a knot around an empty middle. A choir of past bearers lives in it. It moves to its bearer by itself, cannot be lent, and will not stay under a sleeve. It blazes in the colour of the Surge. It gives capacity, not power, and feeds whichever voice you listen to |
 | Morality | Four hidden axes (mercy, order, ambition, truth), shown only as titles |
 | Companions | Loyalty and romance. They can leave, betray you or die. Up to six travel with you; the party fills slowly as the story goes on |
 | Voice | Dry wit, in full and natural sentences. Short lines are for effect, not habit |

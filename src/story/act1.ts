@@ -2,7 +2,7 @@
 export const ACT1 = `
 == intro
 Thirty years ago the last bearer of the Mantle disappeared. Some people say he died and some say he ran, and both sides will charge you for the details.
-The clans went to war over who should wear it next. By the time they finished, there was hardly anyone left to put it on.
+The clans went to war over who should carry it next. By the time they finished, there was hardly anybody left to carry it.
 Then the dead started getting up again, still hungry for whatever they had wanted when they were alive. People call them the Hollow.
 As for you, somebody found you as a baby in a field of broken shields, tucked inside a helmet. Nobody has ever worked out why.
 @act Prologue | Nobody
@@ -40,7 +40,7 @@ pell: He said it like it was nothing to worry about, so I’m trying not to worr
 -> end
 
 == pell_mantle
-pell: Where did you get that clo— did it just move? I’m sure it just moved.
+pell: Since when have you had a tat— did it just move? I’m sure it just moved.
 pell: Can I touch it?
 @flag pellSaw
 * Better not. I think it bites. :: mercy 2 -> pell_m1
@@ -52,7 +52,7 @@ pell: Of course it does. Why is it always the good ones that bite?
 == pell_m2
 sill: Oh, let him have a go. What’s the worst that could happen?
 ithe: I have a list of the worst that could happen. It starts on page ninety.
-He puts one finger on the hem. For a moment he looks like somebody remembering a very long life. Then he laughs, and is sick on his own boots.
+He puts one finger on the edge of it. For a moment he looks like somebody remembering a very long life. Then he laughs, and is sick on his own boots.
 pell: That was brilliant. I’m never doing it again.
 -> end
 == pell_m3
@@ -78,38 +78,42 @@ On the third swing the ground gives way, and you go down with it.
 
 == mantle_find
 At the end of the hall a man is sitting against the wall with his knees drawn up, as if he’d sat down to wait for somebody.
-He has been dead for a very long time. The red cloak around his shoulders doesn’t have a speck of dust on it.
-The cloak is breathing.
+He has been dead for a very long time. One hand is spread flat on the stone beside him, over a small mark that somebody has cut there: six fine red lines, tied in a knot. Everything else down here is grey with dust, and the mark isn’t.
+The mark is breathing.
 * Close his eyes, and lay your own coat over him first. :: mercy 6 ; flag foundHow covered -> mantle_two
 * Search him. The dead don’t have to pay levies. :: ambition 3 ; mercy -3 ; gold 45 ; flag foundHow robbed -> mantle_coin
 * Sit down and keep him company for a minute. :: truth 4 ; ambition -2 ; flag foundHow sat -> mantle_sat
-* Leave it alone. Nothing that breathes should be a cloak. :: ambition -5 ; order -2 ; flag foundHow refused -> mantle_refuse
+* Leave it alone. Nothing carved into a stone should be breathing. :: ambition -5 ; order -2 ; flag foundHow refused -> mantle_refuse
 
 == mantle_coin
 You find a purse with forty-five crowns in it, which is more than the whole levy. He must have sat here and died without spending any of it.
-When you look down again the cloak has moved, and you’re holding it. You’re fairly sure you were holding the purse.
+When you look up again, the stone is bare. The mark is on your forearm. You’re fairly sure that you only took the purse.
 -> mantle_on
 == mantle_sat
 It’s quiet down here, and it seems rude not to talk, so you tell him about the levy, and Maeve, and the turnips.
-When you get up to go, your shoulders are warm.
+When you get up to go, your arm is warm.
 -> mantle_on
 == mantle_two
-Your coat covers most of him. It feels like a fair trade, although you hadn’t meant it as a trade until you noticed what was in your hands.
+Your coat covers most of him. When you move his hand, to tuck it in, there’s nothing underneath it but stone. It feels like a fair trade, although you hadn’t meant it as a trade until you noticed what was on your arm.
 -> mantle_on
 == mantle_refuse
 You turn around and walk away, which is what any sensible person would do.
-Ten steps later you realise that you’re warm, that something heavy is hanging from your shoulders, and that you never felt it land.
+Ten steps later you realise that your arm is warm, that your sleeve has rolled itself up to the elbow, and that you never felt it happen.
 -> mantle_on
 
 == mantle_on
 @mantle
 @codex mantle
+It’s about as big as a crown piece: six fine lines in a knot, cut into your forearm as neatly as if they’d always been there, with a small empty space in the middle. It doesn’t hurt. It glows a little, and then it clears its throat.
 oressa: Oh, no. It’s only a child.
-kharuun: It is a pair of shoulders, and we have made do with worse. We made do with yours.
+kharuun: It is an arm, and we have made do with worse. We made do with yours.
 ithe: Let me get this down. Date unknown, name unknown, and under “how they found us” I am writing “fell through the ceiling.”
 dray: This one’s hungry, though. You can feel it. I like that.
 maelis: Stop crowding, all of you, you’ll scare them off. Hello, dear. We used to be people. I promise it’s less alarming once you get to know us.
-sill: You can take it off whenever you like, by the way. At least, that’s what we all thought at first.
+sill: It washes off, by the way. At least, that’s what we all thought at first.
+You pull your sleeve down over the mark. The sleeve rolls itself back up again.
+kharuun: No. We are not a thing that one keeps up a sleeve.
+ithe: They call it the Mantle, because the first man to write about it had only heard that it was something you put on. I have been trying to have that corrected ever since.
 ithe: To be accurate, it will not give you anything. It makes room inside you, and sooner or later it will ask you to put something there.
 oressa: Then we may as well ask now, while there’s nothing on fire. What is it you want, {name}? More than anything?
 * I want to stop them ever taking someone from my village again. :: mercy 6 ; order 3 ; voice oressa 14 ; flag hunger safe -> mantle_go
@@ -141,28 +145,28 @@ pell: I’m quite small for it, though, sir. Ma’am. Captain.
 [if v.oressa>=1] oressa: I held a city gate for nine days once. I’d be happy to hold this square with you, if you want it held.
 [if v.kharuun>=1] kharuun: She is good at her job, and that is rarer than you think. Do not kill her. Offer her a better job.
 [if v.dray>=1] dray: There’s only three of them, and that armour’s got nothing under the arms.
-Captain Hest looks past Pell and notices you, and then notices what you’re wearing. She stops writing.
+Captain Hest looks past Pell and notices you, and then notices the mark on your arm. She stops writing.
 * [if gold>=41] Pay the forty-one crowns. :: gold -41 ; mercy 6 ; order 3 ; flag levy paid -> levy_paid
 * “You’re not taking anyone.” Draw your weapon. :: mercy 2 ; order -7 ; ambition 3 ; flag levy fought -> levy_fight
 * “We’re exempt this year. The writ came last week.” (It didn’t.) :: truth -8 ; mercy 3 ; voice maelis 5 ; flag levy lied -> levy_lie
 * “Take me, and leave the rest of them alone.” :: mercy 6 ; ambition -5 ; truth 3 ; flag levy offered -> levy_offer
-* “You recognise what I’m wearing, don’t you? Then kneel.” :: ambition 9 ; order 4 ; mercy -2 ; voice kharuun 5 ; flag levy commanded -> levy_command
+* Hold up your arm. “You know what this is, don’t you? Then kneel.” :: ambition 9 ; order 4 ; mercy -2 ; voice kharuun 5 ; flag levy commanded -> levy_command
 * “Take the boy. He’s got a strong back. Just leave the others.” :: mercy -8 ; order 4 ; flag levy gave ; flag pellGone -> levy_gave
 * Say nothing, go indoors and have your supper. :: mercy -4 ; ambition -5 ; order -3 ; flag levy walked ; flag pellGone -> levy_walk
 
 == levy_paid
 You count it out onto the edge of the well. It’s the most money you’ve ever had, and you had it for about an hour.
 corvane_npc: Three hundred and ten. Thank you. Your village is square with the Concord until spring, Reeve.
-corvane_npc: Now, about you. Do you have any idea what that is you’re wearing?
-* “It’s a cloak.” :: truth -3 -> levy_warn
+corvane_npc: Now, about you. Do you have any idea what that is on your arm?
+* “It’s a birthmark.” :: truth -3 -> levy_warn
 * “It says it used to be people.” :: truth 4 -> levy_warn
 == levy_warn
-corvane_npc: I have a standing order concerning a red mantle. Luckily for both of us I have not seen one today, because if I had, I would be obliged to do something about it.
-corvane_npc: Take it off before the next captain comes through. Most of them are not nearly as tired as I am.
+corvane_npc: I have a standing order concerning a red mark, about so big, in the shape of a knot. Luckily for both of us I have not seen one today, because if I had, I would be obliged to do something about it.
+corvane_npc: Keep your sleeve down when the next captain comes through. Most of them are not nearly as tired as I am.
 -> levy_done
 
 == levy_fight
-corvane_npc: Oh, for pity’s sake. All right, if we must. Nobody is to be killed over forty-one crowns, and that includes you, in the cloak.
+corvane_npc: Oh, for pity’s sake. All right, if we must. Nobody is to be killed over forty-one crowns, and that includes you, with the glowing arm.
 @next levy 1
 @wave levyfight concord,concord_archer,concord 3 672 4
 @toast Swipe or flick the mouse sideways to pass your lock from one foe to the next.
@@ -195,7 +199,7 @@ oressa: That was a brave thing to do, and also a very stupid one. I never did le
 == levy_command
 The square goes very quiet. One of the soldiers has actually gone down on one knee, and is now pretending to look for something in the gravel.
 corvane_npc: Get up, Harl.
-kharuun: There. Did you feel how easily that came? That is what shoulders are for.
+kharuun: There. Did you feel how easily that came? You hardly had to raise your arm.
 corvane_npc: I have met two people who talk the way you just did. One became the High Marshal, and the other is buried under a keep. I’m going to leave your levy unpaid, because I’d like to be a long way off when you find out which one you are.
 -> levy_done
 
@@ -226,17 +230,17 @@ oressa: They took five people. I counted, since you didn’t.
 [if flag.levy=commanded] maeve: So we’re telling captains to kneel now, are we? You’ve still got turnip on your chin.
 [if flag.levy=gave] maeve: I’m not going to say anything about Pell. I’m just going to stand here until you’ve worked out what I’m not saying.
 [if flag.levy=walked] maeve: They took Pell, and both the Hask girls, and old Tam’s two boys. You were sat in here eating.
-maeve: Now then, that thing on your back. My mother used to tell me about one just like it.
-maeve: She said the man who wore it could hear what everybody around him wanted. She made it sound like the saddest thing in the world.
+maeve: Now then, that thing on your arm. My mother used to tell me about one just like it.
+maeve: She said the man who had it could hear what everybody around him wanted. She made it sound like the saddest thing in the world.
 * Tell her about the voices. :: truth 5 -> maeve_n1
-* “It’s just a cloak, Maeve.” :: truth -4 -> maeve_n2
+* “It’s just a scratch, Maeve.” :: truth -4 -> maeve_n2
 * “Where did you really find me?” :: truth 3 ; voice ithe 3 -> maeve_n3
 == maeve_n1
 maeve: There are six of them in there? Goodness. Do they need feeding?
 oressa: Tell her thank you. It’s been a very long time since anybody asked us that.
 -> maeve_n4
 == maeve_n2
-maeve: It’s just a cloak, and it just shuffled closer to my fire. All right, love. You tell me when you’re ready.
+maeve: It’s just a scratch, and it just turned itself round to face my fire. All right, love. You tell me when you’re ready.
 -> maeve_n4
 == maeve_n3
 maeve: In the shield field, inside a helmet. That part’s true, and I’ve always told you so.
@@ -258,7 +262,7 @@ They’re coming up through the south pasture, and they aren’t in any hurry. S
 -> night_fight
 == night_start2
 dray: Oh, look, visitors.
-ithe: They have not come for the village. They can smell the thing they lost, and I am afraid it is on your shoulders.
+ithe: They have not come for the village. They can smell the thing they lost, and I am afraid it is on your arm.
 oressa: Then stand somewhere they can all see you, and keep well away from the houses.
 -> night_fight
 == night_fight
@@ -376,7 +380,7 @@ ithe: Nobody needs to rest from autumn until spring.
 * “I’ll ask about him. You stay out of sight.” :: order 2 ; mercy 2 ; bond sera 5 ; flag seraBrother ; flag sera asked -> sera_wait
 == sera_fed
 sera_npc: You’re not supposed to do that. You’re supposed to shout at me, and then I get to feel clever. You’ve ruined it.
-sera_npc: No, I’m not taking charity from someone in a cloak that nice. I’ll come along and work it off, and I’d like to see you stop me.
+sera_npc: No, I’m not taking charity from you. I’ve seen what’s in your purse. I’ll come along and work it off, and I’d like to see you stop me.
 @recruit sera
 -> sera_done
 == sera_join
@@ -404,7 +408,7 @@ dray: You only had to count to one, you know.
 -> end
 
 == morrow_meet
-morrow_npc: You’re tracking mud across my floor. Never mind. I assume you’re here about the cloak. Everybody who has come in today has wanted to talk to me about somebody’s cloak.
+morrow_npc: You’re tracking mud across my floor. Never mind. I assume you’re here about the arm. Everybody who has come in today has wanted to talk to me about somebody’s arm.
 morrow_npc: I look after people who are turning Hollow. There’s a stretch of about nine weeks before they’re quite gone, and I try to keep them comfortable through it. In return, I learn what I can.
 * “What are you trying to learn?” :: truth 3 -> morrow_learn
 * “Can they be cured?” :: mercy 3 -> morrow_cure
@@ -416,10 +420,10 @@ morrow_npc: Nobody did. I kept waiting for someone with the right to come along 
 morrow_npc: I’ve had one so far. She was gone for eleven days, and then she sat up and asked me for soup. I’ve been trying to find out why ever since, and I have used up a great many other people in the process.
 -> morrow_learn
 == morrow_learn
-morrow_npc: I don’t believe it’s a disease. I think it’s a wish that has outlived the person who was making it. That cloak of yours is packed with wishes, and I suspect that it leaks.
+morrow_npc: I don’t believe it’s a disease. I think it’s a wish that has outlived the person who was making it. That mark of yours is packed with wishes, and I suspect that it leaks.
 ithe: He is correct, I’m sorry to say. It does leak.
 kharuun: Do not apologise to doctors. It only encourages them.
-morrow_npc: I would dearly love to borrow it for a week. If that’s out of the question, I could use someone to hold a lamp tonight without shouting. I’m going to try again.
+morrow_npc: I would dearly love to study it for a week, but it appears to be attached to you, and you seem to be using the arm. Failing that, I could use someone to hold a lamp tonight without shouting. I’m going to try again.
 [if in.sera&flag.seraBrother] sera: Ask him about Teo. Teo Quill. He’s supposed to be in the good room.
 @next ward 1
 @flag met_isolde
@@ -463,7 +467,7 @@ morrow_npc: You’ve been thinking it over. I can always tell, because people st
 * “You can carry on, but you’ll do it my way. We ask them first, we feed them, and we put their names on the door.” :: order 7 ; ambition 6 ; mercy 3 ; flag ward ruled -> ward_rule
 * “I’m going to give them peace, all of them. Then I’m going to burn the building.” :: mercy -3 ; order 3 ; voice dray 4 ; flag ward burned -> ward_burn
 * “I’m going to tell the whole town what’s in this cellar.” :: truth 9 ; order -2 ; flag ward told -> ward_tell
-* “Try it on me. If the cloak leaks, maybe it can take some of it back.” :: mercy 6 ; ambition -4 ; truth 4 ; flag ward drew -> ward_draw
+* “Try it on me. If the mark leaks, maybe it can take some of it back.” :: mercy 6 ; ambition -4 ; truth 4 ; flag ward drew -> ward_draw
 * “I need more time.” -> end
 
 == ward_free
@@ -589,7 +593,7 @@ sera: So you did ask about the good room. I heard about it from my hiding place.
 @finish ward
 @start keep
 aldric: Is that him? Has he come back?
-It isn’t one of your six, and it isn’t coming from the cloak. It’s coming from somewhere far to the east, underground, through a great deal of stone.
+It isn’t one of your six, and it isn’t coming from your arm. It’s coming from somewhere far to the east, underground, through a great deal of stone.
 oressa: Oh, Aldric. You poor man. Are you still down there?
 -> end
 
@@ -620,9 +624,9 @@ halloran: Aldric was the best swordsman in the Vale, back when he was alive and 
 -> end
 
 == aldric_end
-The old knight is on his knees, and his face has come back to him. He looks at the cloak on your shoulders, and then he makes himself look at you.
+The old knight is on his knees, and his face has come back to him. He looks at the mark on your arm, and then he makes himself look at you.
 aldric: You’re not him, are you? No. I do beg your pardon. I think I’ve been unwell for quite some time.
-aldric: He told me to guard this place against anybody who wanted the Mantle, and I have. Then he took it off, and he said he was going for a walk, and that I shouldn’t wait up.
+aldric: He told me to guard this place against anybody who wanted the Mantle, and I have. Then he took it off his arm, the way you’d take off a ring, and he said he was going for a walk, and that I shouldn’t wait up.
 oressa: He was so tired, Aldric. All of us could hear it. I was the one who told him he ought to rest.
 * “You can stand down now, sir. You did your duty.” :: mercy 6 ; order 2 ; flag aldric relieved -> ald_a
 * “Do you know where he went?” :: truth 6 ; voice ithe 4 -> ald_b
@@ -669,7 +673,7 @@ Then there’s nobody inside the armour any more. Somebody has kept it beautiful
 @flag corvaneMet2
 @unflag corvaneWait
 Forty Concord soldiers are drawn up outside the Keep in very neat rows. The captain standing in front of them doesn’t look as if she’s slept.
-corvane: Bearer. I have orders from the High Marshal to put the Mantle on a cart and bring it to him. He says that you may be inside it or not, as you prefer.
+corvane: Bearer. I have orders from the High Marshal to put the Mantle on a cart and bring it to him. He says that the rest of you may come with it or not, as you prefer.
 [if flag.levy=lied] corvane: I did check on that writ, by the way. It exists now. The handwriting is beautiful, which is how I knew.
 [if flag.levy=fought] corvane: You could have killed three of my soldiers in Hollowmere, and you chose not to. I put that in a separate report.
 [if flag.levy=paid] corvane: You paid that levy in very small coins. I counted them twice, and I kept one. I’m still not sure why.
@@ -682,7 +686,7 @@ corvane: I have signed one hundred and twelve levies. This morning, while you we
 * “You’ve been feeding people to a grave. You can stop now.” :: truth 7 ; mercy 3 ; bond corvane 12 ; flag corvane turned -> corv_turn
 * “Come and work for me. I’ll give you orders that are worth signing.” :: ambition 7 ; order 6 ; bond corvane 14 ; flag corvane sworn -> corv_sworn
 * “Then take me to Thorne. I’ve got some questions for him.” :: truth 3 ; order 3 ; ambition -2 ; flag corvane escort -> corv_escort
-* “The Mantle’s still down there, on Aldric. You’d better go and get it.” (It’s folded up on your back.) :: truth -9 ; voice maelis 5 ; flag corvane fooled -> corv_fool
+* “The Mantle’s still down there, on Aldric. You’d better go and get it.” (You’re holding your arm behind your back.) :: truth -9 ; voice maelis 5 ; flag corvane fooled -> corv_fool
 * [if v.sill>=8] “You could just go home, you know. You’re allowed to.” :: order -6 ; mercy 3 ; ambition -3 ; flag corvane left -> corv_left
 
 == corv_fight
@@ -721,7 +725,7 @@ corvane: Nobody has ever *asked* to see him before. He’s going to be insuffera
 corvane: It’s still down there?
 you: It’s on Aldric. You can’t miss it.
 maelis: Don’t smile. Whatever you do, don’t smile. Oh, that was *beautiful*.
-Forty soldiers go down into the Keep with ropes and lanterns. You’re three hills away before any of them thinks to ask what you were wearing.
+Forty soldiers go down into the Keep with ropes and lanterns. You’re three hills away before any of them thinks to ask why you were standing like that.
 -> act_end
 == corv_left
 She looks at the road for a long time, as if it’s a word she used to know how to spell.
@@ -746,8 +750,8 @@ Behind you, forty people lay their weapons down on the grass, slowly, the way yo
 == act_end
 @finish keep
 @act End of Act One | The threads you have pulled
-[if flag.foundHow=covered] You covered a dead man with your own coat before you took his.
-[if flag.foundHow=robbed] You took a dead man’s purse, and then his cloak took you.
+[if flag.foundHow=covered] You covered a dead man with your own coat, and you left with what he’d been keeping under his hand.
+[if flag.foundHow=robbed] You took a dead man’s purse, and then the thing under his hand took you.
 [if flag.foundHow=sat] You sat with a dead man for a while, and you left with something of his.
 [if flag.foundHow=refused] You turned the Mantle down, and it came with you anyway.
 [if flag.levy=paid] Hollowmere has paid its levy, and it’s safe until spring.

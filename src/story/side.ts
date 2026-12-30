@@ -375,9 +375,9 @@ sabela: She says she wants ten more minutes. She says that she was only *resting
 * “Tell her good morning from me.” :: mercy 3 ; order 1 -> cooling_fin
 * “Can you ask her what she knows about the Mantle?” :: truth 4 -> cooling_ask
 == cooling_ask
-sabela: She says that somebody knitted it. The first person who wore it was cold, that’s all, and it was only ever meant to be a cloak.
+sabela: She says that it started out as a bit of red thread. Somebody tied it round their arm so that they wouldn’t forget something, that’s all, and it was only ever meant to stay on until supper.
 ithe: I am writing that down in extremely large letters.
-@flag clueCloak
+@flag clueKnot
 -> cooling_fin
 == cooling_fin
 @finish cooling
@@ -466,7 +466,7 @@ tam: Nobody has ever struck the last one. Every time one of us gets close to it,
 * “Maybe it’s waiting for somebody who doesn’t want anything.” :: ambition -4 ; truth 2 ; start bell -> bell_maybe
 * “What would it be worth, if I struck it?” :: ambition 4 ; start bell -> bell_worth
 == bell_maybe
-tam: Ha! In that case, *you’d* better take that cloak off before you go in.
+tam: Ha! In that case, *you’d* better leave that arm outside.
 -> end
 == bell_worth
 tam: It would be worth everything, or nothing at all. We’ve had some very long meetings about it.
@@ -489,7 +489,7 @@ tam: Good for you. I went in there once with a whole speech prepared. I was an i
 -> end
 == bell_v
 The old monk goes very still.
-tam: There were always seven. We stopped teaching people that. If a cloak has a first owner, you see, then there’s somebody it could be *given back* to, and nobody liked the sound of that.
+tam: There were always seven. We stopped teaching people that. If a mark like that has a first owner, you see, then there’s somebody it could be *given back* to, and nobody liked the sound of that.
 first: Hello, Tam.
 Brother Tam can’t possibly have heard that. All the same, he starts to cry, and he’s smiling.
 @finish bell
@@ -779,7 +779,7 @@ She tells you. It takes two hours, and she’s organised it under headings. All 
 -> end
 
 == choir_oressa
-oressa: You are allowed to be tired, you know. I never let myself be tired, and look where it got me. I’m a coat.
+oressa: You are allowed to be tired, you know. I never let myself be tired, and look where it got me. I’m one sixth of an engraving.
 * “Did the city ever thank you?” :: truth 3 ; voice oressa 2 -> cho_o1
 * “What did you want, back at the start?” -> cho_o2
 * “Can you be quiet for a while, please?” :: voice oressa -8 -> cho_quiet
@@ -853,7 +853,7 @@ ithe: It was the name of the first bearer. They burned every copy of it, and the
 @flag clueName
 -> end
 == cho_i2
-ithe: He is not in here with the rest of us. Had you noticed? There are six voices, and he wore the thing for longer than any of us did. When a bearer dies while wearing it, they stay. So he cannot have died while wearing it.
+ithe: He is not in here with the rest of us. Had you noticed? There are six voices, and he carried the thing for longer than any of us did. When a bearer dies with the mark on their arm, they stay. So it cannot have been on his when he died.
 @flag clueLast
 -> end
 == cho_quiet

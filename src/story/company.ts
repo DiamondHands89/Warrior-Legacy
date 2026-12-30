@@ -113,7 +113,7 @@ brannoc: And you’d just carry on without me, down the same road. No. I’m sor
 == turn_sera
 There’s an arrow in the ground between your feet. You didn’t hear it land.
 sera: That one was a warning. I’m only mentioning it because people keep telling me that I should be more honest.
-sera: These gentlemen are going to help me take your purse, and that cloak too, if it’ll come off. I’ve never robbed anybody I used to like before. It’s horrible. I don’t recommend it.
+sera: These gentlemen are going to help me take your purse. The Concord’s paying four thousand for that mark, and it doesn’t come off, so they asked about the arm. I said no. I’d like you to remember that I said no. I’ve never robbed anybody I used to like before. It’s horrible. I don’t recommend it.
 * [if flag.seraWhy&!flag.kept_sera] “You said you rob people to find out who they are. So who am I?” :: truth 3 ; order -2 ; flag kept_sera ; bond sera 26 -> turn_s1
 * “You’ll have to be quicker than that.” :: ambition 1 -> turn_s2
 * “Take the purse. You don’t have to do this.” :: mercy 4 ; ambition -2 -> turn_s3

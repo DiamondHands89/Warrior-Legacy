@@ -54,7 +54,7 @@ export const SHARED = ['lost_end', 'cho_quiet', 'cooling_fin'];
 export const TITLES: Record<string, string> = {
   intro: 'Thirty years without a bearer', maeve_start: 'Forty-one crowns short', maeve_plan: 'Maeve sends you to dig', dig_two: 'The hand under the shield',
   collapse: 'The ground gives way', mantle_find: 'The man against the wall', mantle_on: 'The Choir asks what you want', mantle_go: 'Something hears them talking',
-  pell_start: 'Pell can’t come digging', levy: 'The levy arrives', levy_warn: 'Corvane lets it go', maeve_night: 'Maeve asks what you’re wearing',
+  pell_start: 'Pell can’t come digging', levy: 'The levy arrives', levy_warn: 'Corvane lets it go', maeve_night: 'Maeve asks about your arm',
   maeve_n4: 'Maeve mentions a doctor', levy_won: 'Corvane calls her men off', pell_mantle: 'Pell sees the Mantle', night_start: 'They come through the pasture',
   night_start2: 'They want the Mantle', night_two: 'All the doors stay shut', night_after: '“Are we finished?”', night_a4: 'A crash from the barn',
   brannoc_found: 'The man holding a door', bran_end: 'Bread for the road', purse_cut: 'Your purse goes missing', sera_caught: 'Behind the cooper’s stack',

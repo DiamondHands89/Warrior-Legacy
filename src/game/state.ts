@@ -80,7 +80,7 @@ const KEY = 'warrior-legacy-save-'; const mem: Record<string, string> = {};
 const get = (k: string) => { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } };
 const put = (k: string, v: string) => { mem[k] = v; try { localStorage.setItem(k, v); return true; } catch { return false; } };
 export const saveGame = (s: GameState) => put(KEY + s.slot, JSON.stringify(s));
-function migrate(s: any): GameState | null { if (!s || !s.hero || !CLASS[s.hero.cls]) return null; const d = newState(s.hero, s.slot ?? 0, s.diff ?? 1); for (const k in d) if (s[k] === undefined) s[k] = (d as any)[k]; for (const v of VOICES) s.voices[v.id] ??= 0; for (const id in s.skills) if (!SKILL[id]) delete s.skills[id]; s.load = s.load.map((i: string) => (i && SKILL[i] ? i : null)); s.v = SAVE_V; return s; }
+function migrate(s: any): GameState | null { if (!s || !s.hero || !CLASS[s.hero.cls]) return null; const d = newState(s.hero, s.slot ?? 0, s.diff ?? 1); for (const k in d) if (s[k] === undefined) s[k] = (d as any)[k]; for (const v of VOICES) s.voices[v.id] ??= 0; for (const id in s.skills) if (!SKILL[id]) delete s.skills[id]; if (s.flags.clueCloak) { s.flags.clueKnot = true; delete s.flags.clueCloak; } s.load = s.load.map((i: string) => (i && SKILL[i] ? i : null)); s.v = SAVE_V; return s; }
 export const loadGame = (slot: number) => { try { return migrate(JSON.parse(get(KEY + slot) ?? 'null')); } catch { return null; } };
 export const wipeGame = (slot: number) => { delete mem[KEY + slot]; try { localStorage.removeItem(KEY + slot); } catch { /* storage unavailable */ } };
 export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
