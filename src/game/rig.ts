@@ -12,7 +12,7 @@ import { clamp, damp, lerp, hashStr } from '../core/util';
 export interface Look {
   kind?: 'human' | 'beast' | 'wisp' | 'drake';
   skin?: number; hair?: number; hairStyle?: string; cloth?: number; cloth2?: number; metal?: number; armor?: number; helm?: string;
-  cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; scale?: number; bulk?: number; fem?: boolean;
+  cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; /** What a giant of stone is overgrown with, or was once part of. */ crust?: 'moss' | 'slag' | 'ice' | 'bell' | 'loom' | 'ruin'; scale?: number; bulk?: number; fem?: boolean;
   fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; /** Which beard, by name; `true` is a full one. */ beard?: boolean | string; crown?: number; eye?: number; scar?: boolean;
   /* Physique and face; the names are in figure.ts. Whatever is missing is chosen from the other features. */
   /** How much muscle shows, the weight over it, and how far the waist goes in. */ mus?: number; soft?: number; curve?: number;

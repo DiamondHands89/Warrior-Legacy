@@ -14,6 +14,8 @@ export const MT = { cloth: 0, skin: 1, metal: 2, hair: 3, coil: 4, plait: 5, twi
 export type Wt = [number, number][];
 export interface Pt { p: V3; c: number; w?: Wt; /** Above 0 it gives off light, below 0 it lies in a crease. */ g?: number; n?: V3; /** Place on the tailoring sheet. */ t?: [number, number] }
 export interface GOpt { mt?: number; ow?: number; wrapU?: boolean; wrapV?: boolean; hard?: boolean; ref?: (u: number, v: number) => V3; nfn?: (p: V3, n: THREE.Vector3) => void; flip?: boolean; /** Let colours run into each other instead of meeting at a crisp edge. */ blend?: boolean }
+/** One flat piece of a surface with its own colour. */
+export interface Tri { p: [V3, V3, V3]; c: number; g?: number }
 export interface Ring { p: V3; a: number; b: number; b2?: number; c?: number; w?: Wt; q?: number; f?: (ang: number) => number; cf?: (ang: number) => number; g?: number; /** Creases, by angle. */ gf?: (ang: number) => number; /** How far along a plait, in sixty-fourths of the sheet. */ v?: number }
 export interface TOpt { mt?: number; ow?: number; seg?: number; front?: V3; hard?: boolean; cap?: boolean; c?: number; w?: Wt; g?: number; nfn?: GOpt['nfn']; blend?: boolean; /** Above 0, more of the columns stand at the front and the back than at the sides. */ crowd?: number; /** Place on the tailoring sheet, by angle from the front and by ring. */ uv?: (an: number, r: Ring) => [number, number] }
 
@@ -74,6 +76,11 @@ export class Skin {
     if (typeof s === 'number') s = [s, s, s]; _m.compose(_p.set(...p), _u.setFromEuler(_e.set(r[0], r[1], r[2], 'YXZ')), _q.set(...s)); const a = g.attributes.position as THREE.BufferAttribute, P: Pt[] = [], tri: number[] = [], w: Wt | undefined = o.bone === undefined ? undefined : [[o.bone, 1]];
     for (let i = 0; i < a.count; i++) { _r.fromBufferAttribute(a, i); const ly = _r.y; _r.applyMatrix4(_m); if (o.jit) { const k = (x: number, y: number, z: number) => Math.sin(x * 12.9 + y * 7.3 + z * 9.1) * o.jit!; const { x, y, z } = _r; _r.x += k(x, y, z); _r.y += k(y, z, x); _r.z += k(z, x, y); } P.push({ p: [_r.x, _r.y, _r.z], c: o.top !== undefined ? mixc(c, o.top, Math.min(1, Math.max(0, ly + 0.5))) : c, w, g: o.glow }); tri.push(i); }
     this.emit(P, tri, this.smooth(P, tri), { mt: o.mt, ow: o.ow, hard: !o.smooth }); return this;
+  }
+  /** Loose flat pieces that form a stone or a crystal. `core` is a point inside it, or `face` the way it looks, for pieces that were not laid the right way round. */
+  facets(L: Tri[], w: Wt, o: { ow?: number; core?: V3; face?: V3 } = {}) {
+    const P: Pt[] = [], tri: number[] = []; for (const { p: [a, b, c], c: col, g } of L) { _p.set(...a); _q.set(...b).sub(_p); _r.set(...c).sub(_p); _n.crossVectors(_q, _r); const s = o.face ? _n.dot(_q.set(...o.face)) : o.core ? _n.dot(_p.sub(_q.set(...o.core))) : 1; for (const v of s < 0 ? [a, c, b] : [a, b, c]) { tri.push(P.length); P.push({ p: v, c: col, g, w }); } }
+    this.emit(P, tri, this.smooth(P, tri), { ow: o.ow, hard: true }); return this;
   }
   /** Moves everything built so far up or down. */
   lift(f: (y: number) => number) { for (let i = 1; i < this.pos.length; i += 3) this.pos[i] = f(this.pos[i]); return this; }

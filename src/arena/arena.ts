@@ -101,7 +101,7 @@ export class Arena {
   hear(n: number, o: any) {
     if (!this.on || this.phase === 'done') return; if (o.k === 'y') { const q = this.seats.find(s => s.by === 'net' && s.peer === n); if (q) { this.wins[1 - q.team] = this.rule!.need; this.wins[q.team] = Math.min(this.wins[q.team], this.rule!.need - 1); this.note = `${q.f.name} has given up`; this.close(); } return; }
     if (this.keeps || n !== 0) return;
-    if (o.k === 'b') this.strike(); else if (o.k === 'e' && this.phase !== 'over') this.finish(o.w === 0 || o.w === 1 ? o.w : -1, o.why === 'Time' ? 'Time' : ''); else if (o.k === 'n') { this.round = clamp(Math.round(+o.r) || 2, 2, 9) - 1; this.next(); } else if (o.k === 'z') this.close();
+    if (o.k === 'b') { if (this.phase === 'ready') this.strike(); } else if (o.k === 'e' && this.phase !== 'over') this.finish(o.w === 0 || o.w === 1 ? o.w : -1, o.why === 'Time' ? 'Time' : ''); else if (o.k === 'n' && this.phase === 'over') { this.round = clamp(Math.round(+o.r) || 2, 2, 9) - 1; this.next(); } else if (o.k === 'z') this.close();
   }
   /** Somebody's machine cannot be reached any more. */
   lost(n: number, why: Why) { const q = this.seats.find(s => s.by === 'net' && s.peer === n); if (!this.on || this.phase === 'done' || !q) return; this.note = why === 'left' ? `${q.f.name} has left` : `The connection to ${q.f.name} is gone`; this.cut = true; this.close(); }

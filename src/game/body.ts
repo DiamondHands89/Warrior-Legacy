@@ -3,6 +3,7 @@ import { P, type V3 } from '../world/geo';
 import { clamp, hashStr, rng } from '../core/util';
 import { MT, Skin, mixc, shade, vivid, type Pt, type Ring, type Wt } from './toon';
 import { SEW } from './cloth';
+import { golem } from './golem';
 import { head } from './head';
 import { physique } from './figure';
 import type { BoneDef, Look, WeaponLook } from './rig';
@@ -92,7 +93,7 @@ const BOOT = 0x4a3428, LEATHER = 0x6a4a34, GOLD = 0xe0b450;
 /** The colours somebody brings to their tailoring: second cloth and trim. */
 export function sewColours(L: Look) { const A = L.armor ?? 0, c2 = vivid(L.cloth2 ?? 0x3e3630, 1.2, 0.07), mt = vivid(L.metal ?? 0x8d9096, 1.1, 0.1); return { c2: A === 1 && !L.robe ? mixc(c2, 0xd8c8b0, 0.16) : c2, trim: A >= 2 ? (L.metal !== undefined && A >= 3 ? GOLD : mixc(mt, 0xe8d8b0, 0.3)) : A === 1 || L.robe ? mixc(GOLD, 0xf0e4c8, 0.35) : mixc(c2, 0xf0dcb0, 0.5) }; }
 export function buildHuman(L: Look, B: Build, q: number) {
-  if (L.rock !== undefined) return golem(L, B);
+  if (L.rock !== undefined) return golem(new Skin(q), L, B);
   const S = new Skin(q), { I, big, cut, ab } = B, W = B.D, { b, m, s: soft, c: curve, fem, kid } = B.ph, A = L.armor ?? 0, bare = !!L.bare, open = bare && !fem, robe = !!L.robe, marked = L.mantle !== undefined, skin = L.hollow ? mixc(vivid(L.skin ?? 0x77746c, 0.7), 0x6a6a72, 0.35) : vivid(L.skin ?? 0xc99a76, 1.1, 0.06), cl = vivid(L.cloth ?? 0x6a5a48), { c2, trim } = sewColours(L), mt = vivid(L.metal ?? 0x8d9096, 1.1, 0.1), hair = vivid(L.hair ?? 0x3a2c22, 1.2, 0.05), gl = L.glow, r = rng(hashStr(JSON.stringify([L.cloth, L.hair, L.skin, L.hairStyle]))), light = mixc(cl, 0xfff4e6, 0.84), bd = 0.5 + b * 0.5, lvl = q > 0.85 ? 0 : q > 0.5 ? 1 : 2, fine = lvl === 0;
   const w = (n: string, k = 1, m2?: string): Wt => (m2 ? [[I[n], k], [I[m2], 1 - k]] : [[I[n], 1]]), pair = (n: string, m2: string, k: number): Wt => (k <= 0 ? [[I[m2], 1]] : k >= 1 ? [[I[n], 1]] : [[I[n], k], [I[m2], 1 - k]]);
   /** How much of the body shows through what is worn over it: first its masses, then its definition. */
@@ -182,16 +183,6 @@ export function buildHuman(L: Look, B: Build, q: number) {
     const nx = 1 + (b - 1) * 0.5 + Math.max(0, dm) * 0.15; S.grid(16, 7, (u, v) => { const a = (u / 16) * PI * 2, q2 = (v / 7) * PI * 2, k = 0.098 + Math.cos(q2) * 0.026; return { p: [Math.sin(a) * k * 1.26 * nx, 1.507 + Math.sin(q2) * 0.02 - Math.cos(a) * 0.018, Math.cos(a) * k * nx - 0.008], c: cc, w: w('c') }; }, { wrapU: true, wrapV: true, ref: u => [Math.sin(u / 16 * 6.2832) * 0.123 * nx, 1.507 - Math.cos(u / 16 * 6.2832) * 0.018, Math.cos(u / 16 * 6.2832) * 0.098 * nx - 0.008] }); S.ball(GOLD, [0.0, 1.49, 0.118 * nx], [0.02, 0.02, 0.012], { mt: MT.metal, w: w('c') });
   }
   if (B.leg[0] === THIGH) S.lift(stretch);
-  return S.build(true);
-}
-
-/* ---------- Golems ---------- */
-function golem(L: Look, B: Build) {
-  const S = new Skin(), { I, W } = B, b = L.bulk ?? 1, r = vivid(L.rock!, 1.15, 0.08), top = vivid(L.cloth2 ?? 0x9a9286, 1.15, 0.08), G = L.glow ?? 0xff7a30; const add = (g: THREE.BufferGeometry, bn: string, c: number, p: V3, s: V3 | number, rr: V3 = [0, 0, 0], o: any = {}) => { const w = W[I[bn]]; S.prim(g, c, [w[0] + p[0], w[1] + p[1], w[2] + p[2]], s, rr, { bone: I[bn], ...o }); }, o = { jit: 0.018, top };
-  add(P.ico(1), 'h', r, [0, 0.02, 0], [0.3 * b, 0.2, 0.24 * b], [0, 0, 0], o); add(P.ico(1), 'c', r, [0, 0.1, 0], [0.48 * b, 0.42, 0.36 * b], [0, 0, 0], o); add(P.ico(0), 's', G, [0, 0.02, 0.02], 0.2 * b, [0, 0, 0], { glow: 1.2 }); add(P.oct(), 'c', G, [0, 0.08, 0.31 * b], [0.12, 0.17, 0.1], [0, 0, 0], { glow: 1.6 }); add(P.ico(1), 'n', r, [0, 0.06, 0.08], [0.17, 0.15, 0.17], [0, 0, 0], o); add(P.box(), 'n', r, [0, 0.12, 0.2], [0.24, 0.05, 0.1], [0.2, 0, 0], { top }); for (const s of [-1, 1]) add(P.box(), 'n', G, [s * 0.065, 0.065, 0.235], [0.065, 0.032, 0.03], [0, 0, s * 0.25], { glow: 2, ow: 0.4 });
-  for (const s of [-1, 1]) add(P.cone(5), 'c', r, [s * 0.2, 0.42, -0.12], [0.1, 0.36, 0.1], [-0.4, 0, s * -0.35], { top });
-  for (const [a, f, w, s] of [['aL', 'fL', 'wL', 1], ['aR', 'fR', 'wR', -1]] as const) { add(P.ico(1), a, r, [s * 0.08, 0.06, 0], [0.24 * b, 0.22, 0.22 * b], [0, 0, 0], o); add(P.cyl(0.8, 6), a, shade(r, 0.8), [s * 0.05, -0.16, 0], [0.11 * b, 0.28, 0.11 * b]); add(P.ico(1), f, r, [s * 0.05, -0.14, 0], [0.17 * b, 0.24, 0.17 * b], [0, 0, 0], o); add(P.ico(1), w, r, [s * 0.05, -0.06, 0.02], [0.2 * b, 0.19, 0.2 * b], [0, 0, 0], o); add(P.box(), f, G, [s * 0.14, -0.14, 0.08], [0.03, 0.2, 0.05], [0, 0, 0.2], { glow: 1, ow: 0.4 }); }
-  for (const [t, k, f] of [['tL', 'kL', 'oL'], ['tR', 'kR', 'oR']] as const) { add(P.cyl(0.9, 6), t, shade(r, 0.8), [0, -0.2, 0], [0.15 * b, 0.44, 0.15 * b]); add(P.ico(1), k, r, [0, -0.2, 0], [0.17 * b, 0.26, 0.17 * b], [0, 0, 0], o); add(P.box(), f, r, [0, -0.05, 0.05], [0.28 * b, 0.13, 0.36 * b], [0, 0, 0], { top }); }
   return S.build(true);
 }
 
