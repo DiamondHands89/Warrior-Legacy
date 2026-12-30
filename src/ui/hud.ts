@@ -30,21 +30,22 @@ export class Hud {
       <div class="mini"><canvas width="240" height="240"></canvas><button class="mb" aria-label="Menu">${icon('menu')}</button></div>
       <div class="track"><b></b><span></span></div>
       <div class="boss"><div class="bn"></div><div class="bar"><i class="lag"></i><i class="fl"></i></div><div class="po"><i></i></div></div>
-      <div class="banner"><h2></h2><p></p></div><div class="act"><p></p><h1></h1></div><div class="lvup"><h2></h2><p></p></div>
-      <div class="feed"></div><div class="toasts"></div><div class="hint"></div><div class="skn"></div>
+      <div class="msgs"><div class="banner"><h2></h2><p></p></div><div class="lvup"><h2></h2><p></p></div><div class="hint"></div><div class="toasts"></div></div><div class="act"><p></p><h1></h1></div>
+      <div class="feed"></div><div class="skn"></div>
       <button class="prompt"><kbd>E</kbd><span></span></button>
       <div class="belt"></div><div class="pad"></div><div class="stick"><i></i></div>`;
     for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'pad', 'stick', 'vig']) this.e[k] = this.root.querySelector('.' + k)!;
     this.cv = this.root.querySelector('.ov')!; this.c = this.cv.getContext('2d')!; this.mm = this.root.querySelector('.mini canvas')!; this.mc = this.mm.getContext('2d')!;
     const tap = (el: HTMLElement, f: () => void) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); };
     tap(this.e.prompt, () => this.g.input.press('interact')); tap(this.root.querySelector('.mb')!, () => { if (this.g.mode === 'play') this.g.ui.openMenu(); }); tap(this.mm, () => { if (this.g.mode === 'play') this.g.ui.openMenu('map'); });
+    for (const k of ['banner', 'lvup', 'act']) this.e[k].addEventListener('animationend', () => this.e[k].classList.remove('go'));
     this.buildPad(); this.g.input.onDevice = () => this.device(); this.device(); this.show(false);
   }
   private btn(a: Act, x: number, y: number, s: number, cls: string, html: string) { const b = document.createElement('button'); b.className = 'pb ' + cls; b.dataset.a = a; b.innerHTML = html; b.style.cssText = `--x:${x}px;--y:${y}px;--s:${s}px`; b.setAttribute('aria-label', a); const I = this.g.input; const up = (e: Event) => { e.preventDefault(); b.classList.remove('on'); I.release(a); }; b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (!I.enabled) return; b.classList.add('on'); I.press(a); }, { passive: false }); b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); this.e.pad.append(b); return b; }
   private pads: HTMLElement[] = []; private itemB!: HTMLElement; private surgeB!: HTMLElement;
   private buildPad() { this.e.pad.innerHTML = ''; for (const [a, ic, x, y, s, c] of BTN) { const b = this.btn(a, x, y, s, c ?? '', ic ? icon(ic) : ''); if (a === 'item') { this.itemB = b; b.classList.add('itm'); } if (a === 'surge') { this.surgeB = b; b.classList.add('srg'); } } this.pads = SK.map(([x, y], i) => this.btn(('s' + i) as Act, x, y, 52, 'sk', '')); }
   device() { document.body.dataset.dev = this.g.input.lastDevice; if (this.g.s) this.slots(); if (this.hintO) this.hint(this.hintO); }
-  resize() { this.dpr = Math.min(devicePixelRatio, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr; document.documentElement.style.setProperty('--ui', String(settings.text)); document.documentElement.style.setProperty('--btn', String(settings.btn)); document.body.classList.toggle('lefty', settings.lefty); }
+  resize() { this.dpr = Math.min(devicePixelRatio, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr; document.documentElement.style.setProperty('--ui', String(settings.text)); document.documentElement.style.setProperty('--btn', String(settings.btn)); document.body.classList.toggle('lefty', settings.lefty); document.body.dataset.msg = String(settings.msg); }
   show(on: boolean) { this.root.classList.toggle('off', !on); if (on) this.prev = {}; }
   dialog(on: boolean) { this.root.classList.toggle('talk', on); }
 
@@ -53,16 +54,17 @@ export class Hud {
   hurt() { this.hurtT = 1; }
   lowStam() { this.pulse('.bar.st'); } lowKi() { this.pulse('.bar.ki'); this.toast('Not enough ki. Landing blows restores it.'); }
   private pulse(q: string) { const b = this.root.querySelector(q) as HTMLElement; b.classList.remove('low'); void b.offsetWidth; b.classList.add('low'); }
-  toast(t: string) { if (!t || this.toasts.some(q => q.dataset.t === t)) return; const d = $(`<div>${esc(t)}</div>`); d.dataset.t = t; this.e.toasts.append(d); this.toasts.push(d); if (this.toasts.length > 3) this.toasts.shift()!.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => { d.remove(); this.toasts = this.toasts.filter(q => q !== d); }, 400); }, 2600 + t.length * 32); }
+  toast(t: string) { if (!t || this.toasts.some(q => q.dataset.t === t)) return; const d = $(`<div>${esc(t)}</div>`); d.dataset.t = t; this.e.toasts.append(d); this.toasts.push(d); while (this.toasts.length > (this.h < 480 ? 2 : 3)) this.toasts.shift()!.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => { d.remove(); this.toasts = this.toasts.filter(q => q !== d); }, 400); }, 2600 + t.length * 32); }
   banner(t: string, s = '') { this.bq.push([t, s, 'banner']); } quest(n: string, s: string) { this.bq.push([n, s, 'q']); } act(t: string, s: string) { const a = this.e.act; a.children[0].textContent = t; a.children[1].textContent = s; a.classList.remove('go'); void a.offsetWidth; a.classList.add('go'); this.bt = 4.6; }
-  private runBanner(dt: number) { this.bt -= dt; if (this.bt > 0 || !this.bq.length) return; if (this.bq.length > 3) this.bq.splice(0, this.bq.length - 3); const [t, s, k] = this.bq.shift()!, b = this.e.banner; b.children[0].textContent = t; b.children[1].textContent = s; b.className = 'banner ' + (k === 'q' ? 'q' : ''); void b.offsetWidth; b.classList.add('go'); this.bt = this.bq.length ? 1.9 : 2.8; }
+  private runBanner(dt: number) { this.bt -= dt; if (this.bt > 0 || !this.bq.length) return; if (this.bq.length > 3) this.bq.splice(0, this.bq.length - 3); const [t, s, k] = this.bq.shift()!, b = this.e.banner; b.children[0].textContent = t; b.children[1].textContent = s; b.className = 'banner ' + (k === 'q' ? 'q' : ''); void b.offsetWidth; b.classList.add('go'); this.bt = this.bq.length ? 1.9 : 2.7; }
   loot(t: string, c: string, big = false) { const d = $(`<div class="${big ? 'big' : ''}" style="--c:${c}">${esc(t)}</div>`), f = this.e.feed; f.append(d); while (f.children.length > 6) f.firstElementChild!.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, big ? 4800 : 2800); }
   level(lv: number, up: number) { const b = this.e.lvup; b.children[0].textContent = lv >= MAX_LV ? 'Max Level' : `Level ${lv}`; b.children[1].textContent = `+${up * 3} stat points, +${up} skill point${up > 1 ? 's' : ''}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-  hint(o: { kb: string; touch: string }) { this.hintO = o; this.hintT = 16; const d = this.e.hint; d.textContent = this.g.input.lastDevice === 'touch' ? o.touch : o.kb; d.classList.add('on'); }
+  /** A tip about the controls. It stays as long as it takes to read twice, and grows fainter after the first time. */
+  hint(o: { kb: string; touch: string }) { if (!settings.tips) return; const t = this.g.input.lastDevice === 'touch' ? o.touch : o.kb, d = this.e.hint; if (this.hintO !== o) this.hintT = 5 + t.length * 0.09; this.hintO = o; d.textContent = t; d.classList.add('on'); }
   skillName(n: string, el: Element) { const d = this.e.skn; d.textContent = n; d.style.color = hex(EL[el].c); d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); }
   bark(f: Fighter | null, t: string) { if (!f) return; this.barks = this.barks.filter(b => b.f !== f); this.barks.push({ f, t, e: this.g.time + 2.6 + t.length * 0.045, l: [] }); }
   prompt(l: string) { if (this.prev.pr === l) return; this.prev.pr = l; this.e.prompt.classList.toggle('on', !!l); if (l) this.e.prompt.lastElementChild!.textContent = l; }
-  boss(f: Fighter | null) { this.bossF = f; this.e.boss.classList.toggle('on', !!f); if (f) { this.e.boss.querySelector('.bn')!.innerHTML = `${esc(f.name)}<small>Level ${f.lv}</small>`; } }
+  boss(f: Fighter | null, by = '') { this.bossF = f; this.e.boss.classList.toggle('on', !!f); this.e.boss.classList.toggle('new', !!f && !!by); if (f) { this.e.boss.querySelector('.bn')!.innerHTML = `${esc(f.name)}<small>${esc(by)}</small><small>Level ${f.lv}</small>`; this.e.boss.querySelector('small')!.addEventListener('animationend', () => this.e.boss.classList.remove('new')); } }
   track() { const o = this.g.story.objective(), t = this.e.track; t.classList.toggle('on', !!o); if (o) { t.firstElementChild!.textContent = o.name; t.lastElementChild!.textContent = o.text; } }
 
   slots() {
@@ -75,7 +77,7 @@ export class Hud {
 
   /* ---------- Every frame ---------- */
   draw(dt: number) {
-    const g = this.g, s = g.s, p = g.player, c = this.c, e = this.e; if (!s || !p) return; this.runBanner(dt); this.lockA += dt; if (this.hintT > 0 && (this.hintT -= dt) <= 0) { this.hintO = null; e.hint.classList.remove('on'); }
+    const g = this.g, s = g.s, p = g.player, c = this.c, e = this.e; if (!s || !p) return; this.runBanner(dt); this.lockA += dt; if (this.hintT > 0) { this.hintT -= dt; this.set('ht', this.hintT <= 0 ? '' : this.hintT < 5 ? 'on low' : 'on', () => { e.hint.className = 'hint ' + this.prev.ht; }); if (this.hintT <= 0) this.hintO = null; }
     const hp = clamp(p.hp / p.maxHp); this.hpLag += (hp - this.hpLag) * damp(hp < this.hpLag ? 2.2 : 12, dt); const B = this.root;
     this.set('hp', hp.toFixed(3), () => { (B.querySelector('.plate .hp .fl') as HTMLElement).style.transform = `scaleX(${hp})`; B.querySelector('.plate .hp em')!.textContent = `${fmt(Math.max(0, p.hp))}`; e.plate.classList.toggle('crit', hp < 0.28); }); this.set('hl', this.hpLag.toFixed(3), () => { (B.querySelector('.plate .hp .lag') as HTMLElement).style.transform = `scaleX(${this.hpLag})`; });
     const sh = clamp(p.shield / p.maxHp); this.set('sh', sh.toFixed(2), () => { (B.querySelector('.plate .hp s') as HTMLElement).style.transform = `scaleX(${sh})`; }); const ki = clamp(p.ki / g.d.ki), st = clamp(p.stam / g.d.stam); this.set('ki', ki.toFixed(3), () => { (B.querySelector('.plate .ki .fl') as HTMLElement).style.transform = `scaleX(${ki})`; }); this.set('st', st.toFixed(3), () => { (B.querySelector('.plate .st .fl') as HTMLElement).style.transform = `scaleX(${st})`; });

@@ -90,7 +90,7 @@ export const loadGame = (slot: number) => { try { return migrate(JSON.parse(get(
 export const wipeGame = (slot: number) => { delete mem[KEY + slot]; try { localStorage.removeItem(KEY + slot); } catch { /* storage unavailable */ } };
 export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; saveGame(s); return s; } catch { return null; } }
-export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number }
-export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1 }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
+export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number; /** How solid the backing of messages is: 0 none, 1 faint, 2 solid. */ msg: number; tips: boolean }
+export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1, msg: 1, tips: true }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
 export const saveSettings = () => put('warrior-legacy-settings', JSON.stringify(settings));
 export { gearTier, uniqueGear };

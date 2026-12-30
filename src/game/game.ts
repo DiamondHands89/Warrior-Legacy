@@ -164,7 +164,7 @@ export class Game {
   cycleItem() { const L = Object.values(ITEM).filter(i => i.use && !i.use.revive && (this.s.items[i.id] ?? 0) > 0).map(i => i.id); if (!L.length) return; this.s.quick = L[(L.indexOf(this.s.quick) + 1) % L.length]; this.sfx2('ui'); this.hud.slots(); }
   hitProps(f: Fighter, r: number) { void f; void r; }
 
-  bossMet(f: Fighter) { this.hud.boss(f); this.sfx2('bell'); this.hud.banner(f.name, f.def?.title ?? (this.dungeonPoi?.name ?? '')); if (this.dungeon && f.tag === 'dboss' || this.dungeon && f.boss) this.arenaLock = true; }
+  bossMet(f: Fighter) { this.hud.boss(f, f.def?.title ?? (this.dungeonPoi?.name ?? '')); this.sfx2('bell'); if (this.dungeon && f.tag === 'dboss' || this.dungeon && f.boss) this.arenaLock = true; }
   bossPhase(f: Fighter) { this.story.event('phase', f.def!.id); }
   arenaLock = false;
 
