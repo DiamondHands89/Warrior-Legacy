@@ -1,6 +1,8 @@
 export const TAU = Math.PI * 2;
 export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Whether a list really has an entry of that name. Names that every object answers to, such as "constructor", are none. */
+export const has = <T extends object>(o: T, k: unknown): k is keyof T & string => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Frame-rate independent approach factor. */
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);

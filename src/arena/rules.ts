@@ -6,7 +6,7 @@ import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
 import { MAX_LV, derive, mitigate, newState, type GameState, type Hero } from '../game/state';
 import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES } from '../game/figure';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
-import { clamp, hashStr } from '../core/util';
+import { clamp, has, hashStr } from '../core/util';
 
 /** One against one, one party against another, or a clan against something large. */
 export type Mode = 'duel' | 'band' | 'raid';
@@ -32,24 +32,24 @@ const one = (v: unknown, l: { id: string }[]) => (l.some(q => q.id === v) ? (v a
 export const tidy = (v: unknown, d = 'Nobody', n = 16) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').trim().slice(0, n) : '') || d;
 const color = (v: unknown, d: number) => int(v, 0, 0xffffff, d);
 function readHero(o: any): Hero | null {
-  if (!CLASS[o?.cls]) return null; const h: Hero = { name: tidy(o.name), cls: o.cls, skin: color(o.skin, SKINS[4]), hair: color(o.hair, HAIRS[2]), hairStyle: one(o.hairStyle, STYLES) ?? 'short', fem: !!o.fem, build: int(o.build, 0, 2, 1), eye: color(o.eye, IRISES[0]) };
+  if (!has(CLASS, o?.cls)) return null; const h: Hero = { name: tidy(o.name), cls: o.cls, skin: color(o.skin, SKINS[4]), hair: color(o.hair, HAIRS[2]), hairStyle: one(o.hairStyle, STYLES) ?? 'short', fem: !!o.fem, build: int(o.build, 0, 2, 1), eye: color(o.eye, IRISES[0]) };
   h.body = one(o.body, BODIES); h.face = one(o.face, FACES); h.nose = one(o.nose, NOSES); h.eyes = one(o.eyes, EYES); h.lips = one(o.lips, LIPS); h.brows = one(o.brows, BROWS); h.marks = one(o.marks, MARKS); h.tex = one(o.tex, TEXTURES); h.beard = one(o.beard, BEARDS);
   for (const k of ['mus', 'soft', 'curve', 'bulk', 'tall'] as const) if (typeof o[k] === 'number') h[k] = num(o[k], RANGE[k][0], RANGE[k][1]); return h;
 }
 const SLOTS: Slot[] = ['weapon', 'head', 'chest', 'hands', 'legs', 'charm'], WT = ['sword', 'greatsword', 'daggers', 'spear', 'staff', 'bow', 'gauntlets', 'hammer', 'scythe'], EL = ['physical', 'fire', 'frost', 'storm', 'stone', 'wind', 'shadow', 'radiant', 'venom'];
 function readGear(o: any, slot: Slot): Gear | undefined {
   if (!o || typeof o !== 'object') return; const g: Gear = { uid: 0, slot, name: tidy(o.name, 'Gear', 48), ilv: int(o.ilv, 1, MAX_LV + 60), rar: int(o.rar, 0, 5), up: int(o.up, 0, 20), mods: {} }; if (slot === 'weapon') { if (!WT.includes(o.wt)) return; g.wt = o.wt; } if (EL.includes(o.el)) g.el = o.el;
-  for (const [k, v] of Object.entries(obj(o.mods)).slice(0, 14)) if (k in MODNAME) g.mods[k as ModKey] = num(v, -1, 2, 0); return g;
+  for (const [k, v] of Object.entries(obj(o.mods)).slice(0, 14)) if (has(MODNAME, k)) g.mods[k as ModKey] = num(v, -1, 2, 0); return g;
 }
 /** Known skills only, each once. */
-const readLoad = (v: unknown, ok: (id: string) => boolean) => { const seen = new Set<string>(), out = list(v, 8).map(id => { if (typeof id !== 'string' || !SKILL[id] || seen.has(id) || !ok(id)) return null; seen.add(id); return id; }); while (out.length < 8) out.push(null); return out; };
+const readLoad = (v: unknown, ok: (id: string) => boolean) => { const seen = new Set<string>(), out = list(v, 8).map(id => { if (!has(SKILL, id) || seen.has(id) || !ok(id)) return null; seen.add(id); return id; }); while (out.length < 8) out.push(null); return out; };
 const readAwake = (cls: string, v: unknown, n: number) => { const out: string[] = []; for (const [i, id] of list(v, n).entries()) { if (!CLASS[cls].tree[i].some(a => a.id === id)) break; out.push(id as string); } return out; };
 export function readCard(o: any): Card | null {
   try {
-    const hero = readHero(o?.hero); if (!hero) return null; const lv = int(o.lv, 1, MAX_LV), skills: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(o.skills)).slice(0, 90)) if (SKILL[k]) skills[k] = int(v, 1, MAX_RANK); const equip: Card['equip'] = {}; for (const k of SLOTS) { const g = readGear(o.equip?.[k], k); if (g) equip[k] = g; }
-    const comps = [...new Set(list(o.comps, PARTY_MAX).filter(c => typeof c === 'string' && COMP[c]))] as string[], mates: Record<string, Mate> = {}, bonds: Record<string, number> = {}; for (const c of comps) { bonds[c] = num(o.bonds?.[c], -100, 100, 0); const m = obj(o.mates?.[c]), p = obj(m.pts); mates[c] = { lv: int(m.lv, 1, MAX_LV, lv), xp: 0, focus: m.focus in FOCUS ? m.focus : 'strike', pts: { strike: int(p.strike, 0, MAX_LV), guard: int(p.guard, 0, MAX_LV), craft: int(p.craft, 0, MAX_LV) }, steps: int(m.steps, 0, COMP[c].steps.length), fights: 0, since: 0, log: [] }; }
+    const hero = readHero(o?.hero); if (!hero) return null; const lv = int(o.lv, 1, MAX_LV), skills: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(o.skills)).slice(0, 90)) if (has(SKILL, k)) skills[k] = int(v, 1, MAX_RANK); const equip: Card['equip'] = {}; for (const k of SLOTS) { const g = readGear(o.equip?.[k], k); if (g) equip[k] = g; }
+    const comps = [...new Set(list(o.comps, PARTY_MAX).filter(c => has(COMP, c)))] as string[], mates: Record<string, Mate> = {}, bonds: Record<string, number> = {}; for (const c of comps) { bonds[c] = num(o.bonds?.[c], -100, 100, 0); const m = obj(o.mates?.[c]), p = obj(m.pts); mates[c] = { lv: int(m.lv, 1, MAX_LV, lv), xp: 0, focus: has(FOCUS, m.focus) ? m.focus : 'strike', pts: { strike: int(p.strike, 0, MAX_LV), guard: int(p.guard, 0, MAX_LV), craft: int(p.craft, 0, MAX_LV) }, steps: int(m.steps, 0, COMP[c].steps.length), fights: 0, since: 0, log: [] }; }
     const cos = (k: string, kind: string, d: string) => (STORE.some(q => q.id === o.cos?.[k] && q.kind === kind) ? o.cos[k] : d), alloc = Object.fromEntries(STATS.map(q => [q.id, int(o.alloc?.[q.id], 0, 3 * MAX_LV + 60)])) as Record<Stat, number>; if (Object.values(alloc).reduce((a, b) => a + b, 0) > 3 * lv + 60) for (const k in alloc) alloc[k as Stat] = 0;
-    return { v: 1, hero, lv, alloc, awake: readAwake(hero.cls, o.awake, AWAKE_LV.filter(q => q <= lv).length), skills, load: readLoad(o.load, id => !!skills[id]), equip, voices: Object.fromEntries(VOICES.map(q => [q.id, num(o.voices?.[q.id], 0, 100, 0)])), mantle: !!o.mantle, helm: !!o.helm, cos: { mantle: cos('mantle', 'mantle', 'm_red'), outfit: cos('outfit', 'outfit', 'o_class'), aura: cos('aura', 'aura', 'a_none') }, comps, mates, bonds, items: Object.fromEntries(['draught', 'kidraught', 'firepot'].map(k => [k, int(o.items?.[k], 0, 99, 0)])), even: o.even ? { load: readLoad(o.even.load, id => EVEN_POOL.includes(id)), awake: readAwake(hero.cls, o.even.awake, 2) } : undefined };
+    return { v: 1, hero, lv, alloc, awake: readAwake(hero.cls, o.awake, AWAKE_LV.filter(q => q <= lv).length), skills, load: readLoad(o.load, id => has(skills, id)), equip, voices: Object.fromEntries(VOICES.map(q => [q.id, num(o.voices?.[q.id], 0, 100, 0)])), mantle: !!o.mantle, helm: !!o.helm, cos: { mantle: cos('mantle', 'mantle', 'm_red'), outfit: cos('outfit', 'outfit', 'o_class'), aura: cos('aura', 'aura', 'a_none') }, comps, mates, bonds, items: Object.fromEntries(['draught', 'kidraught', 'firepot'].map(k => [k, int(o.items?.[k], 0, 99, 0)])), even: o.even ? { load: readLoad(o.even.load, id => EVEN_POOL.includes(id)), awake: readAwake(hero.cls, o.even.awake, 2) } : undefined };
   } catch { return null; }
 }
 

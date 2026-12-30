@@ -7,6 +7,8 @@ import { CLASS } from '../data/classes';
 import { clamp, pick } from '../core/util';
 import { rivalThink } from './rival';
 import { MID, PLACES, Ring } from './ring';
+import { Link } from './link';
+import type { Room, Why } from './room';
 import { EVEN_CLS, MODES, TUNE, dressed, enlist, middle, pace, type Card, type Mode } from './rules';
 
 /** What was agreed before a fight. `need` is how many rounds somebody has to win. */
@@ -25,26 +27,29 @@ export class Arena {
   on = false; /** Heroes against heroes. */ duel = false; /** Nobody may act yet, or any more. */ still = false; /** The computer moves your hero as well. */ auto = false;
   rule: Rule | null = null; seats: Seat[] = []; me: Seat | null = null; ring: Ring | null = null; phase: Phase = 'ready'; round = 1; wins = [0, 0]; clock = 0; /** Who won each round so far: 0, 1, or −1 for nobody. */ card: number[] = [];
   /** The legacy to go back to, if the arena was entered from one. */ home: GameState | null = null;
-  private t = 0; private late = 0; private said = 0; private lv = 1; private beat = 0;
+  /** The line to the other machines, if this fight takes place on more than one. */ link: Link | null = null; /** What cut the fight short, if something did. */ note = ''; /** It ended without an answer to who was better. */ cut = false;
+  private t = 0; private late = 0; private said = 0; private lv = 1; private beat = 0; private wait = 0; private hush = false; private slow = false;
   constructor(private g: Game) {}
-  get online() { return false; }
+  get online() { return !!this.link; }
+  /** Whether this machine keeps the clock and the score. */
+  get keeps() { return !this.link || this.link.room.host; }
 
   /* ---------- Getting everybody onto the floor ---------- */
-  begin(rule: Rule, who: Entry[], home: GameState | null) {
-    const g = this.g; g.end(); this.on = true; this.rule = rule; this.duel = rule.mode !== 'raid'; this.home = home; this.round = 1; this.wins = [0, 0]; this.card = []; const place = PLACES.some(p => p.id === rule.place) ? rule.place : pick(PLACES).id;
+  begin(rule: Rule, who: Entry[], home: GameState | null, net?: { room: Room; seed: number }) {
+    const g = this.g; g.end(); if (net) this.link = net.room.link = new Link(g, net.room); this.on = true; this.wait = 0; this.slow = this.hush = false; this.rule = rule; this.duel = rule.mode !== 'raid'; this.home = home; this.round = 1; this.wins = [0, 0]; this.card = []; const place = PLACES.some(p => p.id === rule.place) ? rule.place : pick(PLACES).id;
     this.seats = who.map((q, id) => ({ ...q, id, s: enlist(q.card, rule.even), look: dressed(q.card), n: { dealt: 0, taken: 0, best: 0, parry: 0, evade: 0, turn: 0, lifts: 0, falls: 0 }, comps: [], gone: false, f: null as unknown as Fighter })); const me = (this.me = this.seats.find(q => q.by === 'me')!); this.lv = middle(this.seats.map(q => q.s.lv));
-    this.ring = new Ring(Math.floor(Math.random() * 1e9), place, rule.mode === 'duel' ? 18 : 22); g.floor(me.s, this.ring);
+    this.ring = new Ring(net?.seed ?? Math.floor(Math.random() * 1e9), place, rule.mode === 'duel' ? 18 : 22); g.floor(me.s, this.ring);
     // One light from high up on one side, so that everybody has a shadow to be told apart by.
     { const S = g.env.sun; S.position.set(MID + 22, 58, MID + 30); S.target.position.set(MID, 0, MID); S.target.updateMatrixWorld(); S.intensity = 1.5; S.color.set(0xfff0dc); }
     for (const q of [me, ...this.seats.filter(o => o !== me)]) {
-      const f = (q.f = g.addHero(q.s, q.look, q.team, q === me)); f.id = 'h' + q.id; f.far = q.by === 'net'; f.ai.brain = q.brain ?? 1; if (rule.even) { const k = EVEN_CLS[q.card.hero.cls]; f.mul.hp = k.hp; f.mul.atk = k.atk; } g.refresh(f);
-      if (rule.mode === 'band') q.card.comps.forEach((id, i) => { const c = g.addComp(id, f, q.look); if (c) { c.id = `h${q.id}c${i}`; c.far = f.far; c.mul.hp = TUNE.hp; q.comps.push(c); } }); f.rig.hero = q === me || rule.mode === 'duel';
+      const f = (q.f = g.addHero(q.s, q.look, q.team, q === me)); f.id = q.id * 8; f.far = q.by === 'net'; f.ai.brain = q.brain ?? 1; if (rule.even) { const k = EVEN_CLS[q.card.hero.cls]; f.mul.hp = k.hp; f.mul.atk = k.atk; } g.refresh(f);
+      if (rule.mode === 'band') q.card.comps.forEach((id, i) => { const c = g.addComp(id, f, q.look); if (c) { c.id = q.id * 8 + i + 1; c.far = f.far; c.mul.hp = TUNE.hp; q.comps.push(c); } }); f.rig.hero = q === me || rule.mode === 'duel';
     }
-    g.open(); this.muster(); this.call(this.round); const foe = this.seats.find(q => q.team !== me.team); if (foe) g.hud.boss(foe.f, CLASS[foe.card.hero.cls].name); g.hud.slots(); g.hud.arena();
+    g.open(); this.muster(); this.call(this.round); const foe = this.seats.find(q => q.team !== me.team); if (foe) g.hud.boss(foe.f, CLASS[foe.card.hero.cls].name); g.hud.slots(); g.hud.arena(); if (!this.keeps) this.link!.send({ k: 's' });
   }
   /** Everybody back to their marks, whole again. What they have drunk stays drunk, and a Surge they were saving is still there. */
   private muster() {
-    const g = this.g; g.hush(); this.still = true; this.phase = 'ready'; this.t = 0; this.late = 0; this.clock = this.rule!.secs; this.ring?.calm(); const side = [0, 0], many = [0, 1].map(k => this.seats.filter(q => q.team === k).length);
+    const g = this.g; g.hush(); this.link?.clear(); this.still = true; this.phase = 'ready'; this.t = 0; this.late = 0; this.clock = this.rule!.secs; this.ring?.calm(); const side = [0, 0], many = [0, 1].map(k => this.seats.filter(q => q.team === k).length);
     for (const q of this.seats) {
       const z = q.team ? -1 : 1, n = side[q.team]++, x0 = (n - (many[q.team] - 1) / 2) * 3.4; const put = (f: Fighter, x: number, back: number) => { f.stop(); f.pos.set(MID + x, 0, MID + z * (6.5 + back)); f.vel.set(0, 0, 0); f.kb.set(0, 0, 0); f.yaw = q.team ? 0 : Math.PI; f.moveDir.set(0, 0, 0); f.speed = 0; f.st = {}; f.buffs = []; f.cds = {}; f.shield = f.shieldT = 0; f.downT = 0; f.alive = true; f.deadT = 0; f.poise = 0; f.chillN = 0; f.counter = 0; f.iframe = 0; f.dodgeT = f.tapT = f.blockT = 9; f.blocking = false; f.target = null; f.combatT = 4; f.freeze = 0; f.hpLag = 1; f.rig.u.uDis.value = 0; };
       const f = q.f, K = f.kit!; put(f, x0, 0); f.ai = { brain: f.ai.brain, mercy: 1 }; K.surging = false; K.combo = 0; K.riposte = 0; K.lit = 0; K.spent = false; g.refresh(f); f.hp = f.maxHp; f.ki = K.d.ki; f.stam = K.d.stam; g.kindle(f); q.comps.forEach((c, i) => { put(c, SPOTS[i][0], SPOTS[i][1]); c.ai = { mercy: 1 }; g.scaleComp(c); c.hp = c.maxHp; });
@@ -55,32 +60,53 @@ export class Arena {
 
   /* ---------- A round ---------- */
   tick(dt: number) {
-    if (!this.on) return; const g = this.g; this.t += dt; if (this.phase === 'ready') { if (this.t > (this.round === 1 ? 2.7 : 1.7)) { this.phase = 'fight'; this.still = false; g.hud.call('Begin'); g.sfx2('bell'); } return; }
-    if (this.phase === 'over') { if (this.t > 3.2) this.next(); return; } if (this.phase !== 'fight') return;
-    if (this.clock > 0 && (this.clock -= dt) <= 0) { this.clock = 0; const a = this.health(0), b = this.health(1); this.finish(Math.abs(a - b) < 0.004 ? -1 : a > b ? 0 : 1, 'Time'); return; } if (this.clock < 10 && Math.ceil(this.clock) !== this.beat) { this.beat = Math.ceil(this.clock); g.sfx2('glint'); }
+    if (!this.on) return; const g = this.g, L = this.link, keeps = this.keeps; L?.tick(dt); this.t += dt;
+    if (this.phase === 'ready') {
+      if (!keeps) return; /* Nobody starts before everybody has arrived. */ if (L && this.round === 1 && (this.wait += dt) < 15 && L.room.peers.some(p => !p.set)) { this.t = Math.min(this.t, 1); return; }
+      if (this.t > (this.round === 1 ? 2.7 : 1.7)) { L?.send({ k: 'b' }); this.strike(); } return;
+    }
+    if (this.phase === 'over') { if (keeps && this.t > 3.2) this.next(); return; } if (this.phase !== 'fight') return;
+    // The clock waits for somebody who has dropped out of hearing.
+    if (this.waiting !== this.hush) { this.hush = !this.hush; if (this.hush) g.hud.toast(`Waiting for ${L!.room.slow?.card?.hero.name ?? 'the other side'}`); }
+    if (L && !this.slow && L.room.peers.some(p => p.ms > 260)) { this.slow = true; g.hud.toast('The connection is slow. What you see of the others comes late.'); }
+    if (this.clock > 0 && !this.waiting && (this.clock -= dt) <= 0) { this.clock = 0; if (keeps) { const a = this.health(0), b = this.health(1); this.finish(Math.abs(a - b) < 0.004 ? -1 : a > b ? 0 : 1, 'Time'); return; } } if (this.clock < 10 && Math.ceil(this.clock) !== this.beat) { this.beat = Math.ceil(this.clock); g.sfx2('glint'); }
     for (const q of this.seats) { const f = q.f; if (f.downT > 0 && f.ai.bleed > 0 && !q.gone) { f.ai.bleed -= dt; if (f.ai.bleed <= 0) g.hud.toast(`${f.name} is not getting up`); } }
     // Two blows can land in the same breath: nobody has won until it is clear that somebody is still standing.
-    const out = [0, 1].map(k => this.out(k)); if (out[0] || out[1]) { this.late += dt; if (this.late > 0.35) this.finish(out[0] && out[1] ? -1 : out[0] ? 1 : 0); } else this.late = 0;
+    if (!keeps) return; const out = [0, 1].map(k => this.out(k)); if (out[0] || out[1]) { this.late += dt; if (this.late > (L ? 0.6 : 0.35)) this.finish(out[0] && out[1] ? -1 : out[0] ? 1 : 0); } else this.late = 0;
   }
+  private strike() { this.phase = 'fight'; this.still = false; this.g.hud.call('Begin'); this.g.sfx2('bell'); }
+  /** Whoever has not been heard from for a while, in a fight between machines. */
+  get waiting() { const L = this.link; return !!L && L.room.quiet > 1.6; }
   private side(k: number) { return this.seats.filter(q => q.team === k && !q.gone); }
   /** Nobody left on this side who could still turn it around. */
   private out(k: number) { return this.side(k).every(q => q.f.downT > 0 && (!(q.f.ai.bleed > 0) || !this.g.fighters.some(f => f.team === k && f.alive && f.downT <= 0))); }
   /** What is left of a side, with its heroes counting for more than their companions. */
   private health(k: number) { let n = 0, m = 0; for (const q of this.side(k)) { n += clamp(q.f.hp / q.f.maxHp) * (q.f.downT > 0 ? 0 : 3); m += 3; for (const c of q.comps) { n += c.downT > 0 ? 0 : clamp(c.hp / c.maxHp); m++; } } return m ? n / m : 0; }
   private finish(w: number, why = '') {
-    const g = this.g, R = this.rule!; this.phase = 'over'; this.still = true; this.t = 0; this.card.push(w); if (w >= 0) this.wins[w]++; const mine = this.me!.team, last = this.wins.some(n => n >= R.need); g.combat.clear(); if (!this.online) g.slow(0.35, 1); for (const f of g.fighters) { f.blocking = false; f.speed = 0; }
+    const g = this.g, R = this.rule!; if (this.link && this.keeps) this.link.send({ k: 'e', w, why }); this.phase = 'over'; this.still = true; this.t = 0; this.card.push(w); if (w >= 0) this.wins[w]++; const mine = this.me!.team, last = this.wins.some(n => n >= R.need); g.combat.clear(); if (!this.online) g.slow(0.35, 1); for (const f of g.fighters) { f.blocking = false; f.speed = 0; }
     const top = w < 0 ? null : this.side(w)[0], name = !top ? '' : top === this.me ? 'you' : top.f.name; g.hud.call(w < 0 ? 'Nobody' : last ? (w === mine ? 'Victory' : 'Defeat') : why || (w === mine ? 'Your round' : `${top!.f.name}’s round`), w < 0 ? 'That round belongs to nobody' : why || last ? `${why ? 'Time. ' : ''}${name === 'you' ? 'You take it' : name + ' takes it'}` : ''); g.sfx2(w === mine ? 'quest' : 'bell'); this.ring?.cheer(w < 0 ? undefined : g.auraC(top!.f)); g.hud.arena();
     if (top && top.f.downT <= 0) g.later(0.5, () => { if (this.phase === 'over' && !top.f.busy) top.f.do('power', 0.6, 1.5, { armor: true }); });
   }
-  private next() { const R = this.rule!; if (this.wins.some(n => n >= R.need) || this.card.length >= R.need * 2 + 1) { this.phase = 'done'; this.g.ui.arenaEnd(); return; } this.round++; this.muster(); this.call(this.round); this.g.hud.arena(); }
+  private next() { const R = this.rule!, L = this.keeps ? this.link : null; if (this.keeps && (this.wins.some(n => n >= R.need) || this.card.length >= R.need * 2 + 1)) { L?.send({ k: 'z' }); this.close(); return; } this.round++; L?.send({ k: 'n', r: this.round }); this.muster(); this.call(this.round); this.g.hud.arena(); }
+  private close() { this.phase = 'done'; this.g.ui.arenaEnd(); }
   /** Who has won, once it is over: 0, 1, or −1. */
   get winner() { return this.wins[0] === this.wins[1] ? -1 : this.wins[0] > this.wins[1] ? 0 : 1; }
   /** The same people, the same rules, from the first round. */
   again() { const who = this.seats.map(({ card, team, by, brain, peer }) => ({ card, team, by, brain, peer })), R = this.rule!, h = this.home; this.begin(R, who, h); }
   /** Somebody has had enough of it. */
-  yield() { if (this.phase !== 'done') { this.wins = this.me!.team ? [this.rule!.need, 0] : [0, this.rule!.need]; this.phase = 'done'; } }
+  yield() { if (this.phase !== 'done') { this.link?.send({ k: 'y' }); this.wins = this.me!.team ? [this.rule!.need, 0] : [0, this.rule!.need]; this.phase = 'done'; } }
+
+  /* ---------- Between machines ---------- */
+  /** News about the fight as a whole. Apart from giving up, only the host has any. */
+  hear(n: number, o: any) {
+    if (!this.on || this.phase === 'done') return; if (o.k === 'y') { const q = this.seats.find(s => s.by === 'net' && s.peer === n); if (q) { this.wins[1 - q.team] = this.rule!.need; this.wins[q.team] = Math.min(this.wins[q.team], this.rule!.need - 1); this.note = `${q.f.name} has given up`; this.close(); } return; }
+    if (this.keeps || n !== 0) return;
+    if (o.k === 'b') this.strike(); else if (o.k === 'e' && this.phase !== 'over') this.finish(o.w === 0 || o.w === 1 ? o.w : -1, o.why === 'Time' ? 'Time' : ''); else if (o.k === 'n') { this.round = clamp(Math.round(+o.r) || 2, 2, 9) - 1; this.next(); } else if (o.k === 'z') this.close();
+  }
+  /** Somebody's machine cannot be reached any more. */
+  lost(n: number, why: Why) { const q = this.seats.find(s => s.by === 'net' && s.peer === n); if (!this.on || this.phase === 'done' || !q) return; this.note = why === 'left' ? `${q.f.name} has left` : `The connection to ${q.f.name} is gone`; this.cut = true; this.close(); }
   /** Called when the floor is cleared, whatever the reason. */
-  reset() { this.on = this.duel = this.still = this.auto = false; this.seats = []; this.me = null; this.ring = null; this.rule = null; this.home = null; this.g.hud?.arena(); }
+  reset() { if (this.link) this.link.room.link = null; this.link = null; this.note = ''; this.on = this.duel = this.still = this.auto = this.cut = false; this.seats = []; this.me = null; this.ring = null; this.rule = null; this.home = null; this.g.hud?.arena(); }
 
   /* ---------- What the fight asks of the arena ---------- */
   think(f: Fighter, dt: number) { rivalThink(this.g, f, dt); }
@@ -98,20 +124,23 @@ export class Arena {
   mercy(t: Fighter) { return t.ai.mercy > 0 && (t.kind !== 'hero' && t.kind !== 'player' || t.ai.bleed > 0); }
   /** One voice at a time, and mostly from your own side. */
   speak(f: Fighter) { if (this.still || this.said > this.g.time || (f.team !== this.me!.team && Math.random() < 0.6)) return false; this.said = this.g.time + 3.6; return true; }
-  did(_f: Fighter, _q: Deed) {}
-  touch(_a: Fighter, _t: Fighter, _h: Hit) {}
+  did(f: Fighter, q: Deed) { this.link?.did(f, q); }
+  touch(a: Fighter, t: Fighter, h: Hit) { if (!a.far) this.g.combat.contact(a, t, h); }
+  pull(f: Fighter, dt: number) { this.link?.pull(f, dt); }
   told(a: Fighter | null, t: Fighter, k: string, ...v: (number | string)[]) {
-    if (!this.on) return; const A = this.seat(a), T = this.seat(t), n = typeof v[0] === 'number' ? v[0] : 0, own = !!T && T.f === t;
+    if (!this.on) return; this.link?.told(a, t, k, v); const A = this.seat(a), T = this.seat(t), n = typeof v[0] === 'number' ? v[0] : 0, own = !!T && T.f === t;
     if (k === 'hit' || k === 'dot' || k === 'guard') { if (A && A !== T) { A.n.dealt += n; if (k === 'hit' && n > A.n.best) A.n.best = n; } if (own) T!.n.taken += n; } else if (own && k === 'parry') T!.n.parry++; else if (own && k === 'evade') T!.n.evade++;
   }
-  turned(t: Fighter, _s: Shot, first: boolean) { const T = this.seat(t); if (first && T?.f === t) T.n.turn++; }
+  turned(t: Fighter, s: Shot | null, first: boolean) { if (s) this.link?.turned(t, s, first); const T = this.seat(t); if (first && T?.f === t) T.n.turn++; }
   fell(t: Fighter, by?: Fighter) {
-    const g = this.g, T = this.seat(t), hero = !!t.kit; t.hp = 0; t.stop(); t.blocking = false; t.st = {}; t.downT = 9999; t.ai.helper = null; t.kb.multiplyScalar(0.4); if (T && hero) T.n.falls++; if (hero) { t.kit!.surging = false; g.kindle(t); t.ai.bleed = t.ai.mercy > 0 ? BLEED[this.rule!.mode] : 0; } g.sfx(hero ? 'death' : 'crit', t.pos, hero ? 0.8 : 0.6); g.vfx.ring('physical', t.pos.x, t.pos.y, t.pos.z, 2.2);
-    if (this.rule!.mode !== 'duel') { g.hud.toast(t === g.player ? (t.ai.bleed > 0 ? 'You are down. Somebody has to reach you in time.' : 'You are down, and nobody can help you a second time.') : `${t.name} is down`); if (t.comp) g.bark(t, 'down'); } void by;
+    const g = this.g, T = this.seat(t), hero = !!t.kit; if (!t.far) this.link?.send({ k: 'f', i: t.id, b: by?.id ?? -1 }); t.hp = 0; t.stop(); t.blocking = false; t.st = {}; t.downT = 9999; t.ai.helper = null; t.kb.multiplyScalar(0.4); if (T && hero) T.n.falls++; if (hero) { t.kit!.surging = false; g.kindle(t); t.ai.bleed = t.ai.mercy > 0 ? BLEED[this.rule!.mode] : 0; } g.sfx(hero ? 'death' : 'crit', t.pos, hero ? 0.8 : 0.6); g.vfx.ring('physical', t.pos.x, t.pos.y, t.pos.z, 2.2);
+    if (this.rule!.mode !== 'duel') { g.hud.toast(t === g.player ? (t.ai.bleed > 0 ? 'You are down. Somebody has to reach you in time.' : 'You are down, and nobody can help you a second time.') : `${t.name} is down`); if (t.comp) g.bark(t, 'down'); }
   }
   /** Something that is not a hero has fallen (raids). */
   felled(_f: Fighter, _by?: Fighter) {}
   /** A boss has lost its temper (raids). */
   phaseOf(_f: Fighter) {}
-  rose(t: Fighter, by: Fighter) { t.ai.mercy = (t.ai.mercy ?? 1) - 1; t.ai.bleed = 0; t.ai.helper = null; const q = this.seat(by); if (q) q.n.lifts++; this.g.hud.toast(t === this.g.player ? `${by.name} gets you back on your feet` : `${t.name} is back on their feet`); }
+  /** Somebody on another machine is back on their feet. */
+  up(t: Fighter, by: Fighter | null) { this.g.raise(t); this.rose(t, by ?? t); }
+  rose(t: Fighter, by: Fighter) { if (!t.far) this.link?.send({ k: 'u', i: t.id, b: by.id }); t.ai.mercy = (t.ai.mercy ?? 1) - 1; t.ai.bleed = 0; t.ai.helper = null; const q = this.seat(by); if (q) q.n.lifts++; this.g.hud.toast(t === this.g.player ? `${by.name} gets you back on your feet` : `${t.name} is back on their feet`); }
 }

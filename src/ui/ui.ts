@@ -16,7 +16,7 @@ import { elC, hex, icon, skillIcon, slotIcon } from './icons';
 import { knotSvg } from '../data/knot';
 import { fresh, maker, mirror } from './maker';
 import { memories, memoryEnd } from './memories';
-import { arenaEnd, arenaPage, arenaPause, arenaTitle } from './arena';
+import { arenaAway, arenaEnd, arenaPage, arenaPause, arenaTitle } from './arena';
 
 type Tab = 'hero' | 'gear' | 'skills' | 'awaken' | 'party' | 'journal' | 'memories' | 'map' | 'choir' | 'store' | 'arena' | 'settings';
 const TABS: [Tab, string][] = [['hero', 'Hero'], ['gear', 'Gear'], ['skills', 'Skills'], ['awaken', 'Awakening'], ['party', 'Party'], ['journal', 'Journal'], ['memories', 'Memories'], ['map', 'Map'], ['choir', 'Choir'], ['store', 'Gilt Store'], ['arena', 'Arena'], ['settings', 'Settings']];
@@ -43,11 +43,13 @@ export class Ui {
   show(html: string, cls: string, close: (() => void) | null) { this.panel.className = 'panel on ' + cls; this.panel.innerHTML = html; this.closeF = close; this.openT = performance.now(); this.body = this.panel.querySelector('.body'); }
   hide() { this.panel.className = 'panel'; this.panel.innerHTML = ''; this.closeF = null; this.body = null; }
   halt() { const g = this.g; g.mode = 'menu'; g.input.unlock(); g.input.enabled = false; g.input.down.clear(); g.hud.dialog(true); }
-  resume = () => { const g = this.g; this.hide(); g.mode = 'play'; g.input.enabled = true; g.input.take(); g.hud.dialog(false); g.refresh(); g.hud.slots(); g.hud.track(); g.save(); audio.play('close'); };
+  resume = () => { const g = this.g; arenaAway(this, g); this.hide(); g.mode = 'play'; g.input.enabled = true; g.input.take(); g.hud.dialog(false); g.refresh(); g.hud.slots(); g.hud.track(); g.save(); audio.play('close'); };
   fade(f: () => void) { this.fadeE.classList.add('on'); const g = this.g; g.input.enabled = false; setTimeout(() => { f(); setTimeout(() => { this.fadeE.classList.remove('on'); if (g.mode === 'play') g.input.enabled = true; }, 160); }, 380); }
   toast(t: string) { this.g.hud.toast(t); }
   memoryEnd() { memoryEnd(this, this.g); }
   arenaEnd() { arenaEnd(this, this.g); }
+  /** Somebody has opened an invitation to the arena. */
+  invited(code: string) { arenaTitle(this, this.g, null, code); }
   /** The settings page inside whatever sheet is open. */
   settings() { this.settingsTab(false); }
 

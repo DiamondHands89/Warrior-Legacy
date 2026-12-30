@@ -11,19 +11,26 @@ import { CLIPS } from './game/moves';
 import { COMP } from './data/people';
 import { QUESTS } from './story/quests';
 import * as rules from './arena/rules';
+import * as net from './arena/net';
+import { Room } from './arena/room';
 
 const bar = document.querySelector('#boot i') as HTMLElement, msg = document.querySelector('#boot p') as HTMLElement, boot = document.getElementById('boot')!;
 const wait = () => new Promise<void>(r => setTimeout(r, 0));
 
 async function main() {
+  // Links from the arena: an invitation, or the answer to one. An answer belongs to the page that is still waiting for it, so this one only hands it over.
+  const [, kind, code] = location.hash.match(/^#(j|r)=([\w-]+)/) ?? []; if (kind) history.replaceState(null, '', location.pathname + location.search);
+  if (kind === 'r') { net.post(code); bar.parentElement!.hidden = true; const say = () => { msg.textContent = net.waiting() ? 'Your answer is here. Now go back to the page with your invitation: it is waiting for this, and has to be open.' : 'Handed over. Go back to the page with your invitation. You can close this one.'; }; say(); setInterval(say, 700); return; }
   audio.vol.sfx = settings.sfx; audio.vol.music = settings.music; audio.vol.talk = settings.talk; audio.loud = settings.loud;
   let g: Game; try { g = new Game(document.getElementById('gl') as HTMLCanvasElement); } catch (e) { console.error(e); msg.textContent = 'This game needs WebGL 2, and this browser will not start it. Try a recent Chrome, Safari, Firefox or Edge.'; return; }
-  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp, __arena: rules, __audio: audio }); g.shakeOn = settings.shake;
-  await g.load(async (f, t) => { bar.style.transform = `scaleX(${f})`; msg.textContent = t; await wait(); }); g.ui.title();
+  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp, __arena: rules, __net: { ...net, Room }, __audio: audio }); g.shakeOn = settings.shake;
+  await g.load(async (f, t) => { bar.style.transform = `scaleX(${f})`; msg.textContent = t; await wait(); }); g.ui.title(); if (kind === 'j') g.ui.invited(code);
   // A screen shows pictures at an even pace, but the clock that reports them wobbles by a millisecond or two, and movement would wobble with it. Small wobbles are ironed out; a picture that really came late still counts in full.
   let last = performance.now(), even = 1 / 60, owed = 0; const loop = (t: number) => { requestAnimationFrame(loop); const dt = (t - last) / 1000; last = t; if (dt <= 0) return; const late = Math.abs(dt - even) > even * 0.4; even += (dt - even) * 0.1; if (late) { owed = 0; g.frame(dt); return; } owed += dt - even; const fix = Math.max(-0.001, Math.min(0.001, owed * 0.1)); owed -= fix; g.frame(even + fix); }; requestAnimationFrame(loop);
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!audio.ready) audio.init(); }, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', () => { audio.hush(document.hidden); if (document.hidden && g.mode === 'play') { if (g.arena.on && !g.arena.online) g.ui.openMenu(); else g.save(); } }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
+  // A fight against somebody on another device does not stop when this page goes out of sight. The computer steps in until it is back, for as long as the device lets the page think at all.
+  let away: ReturnType<typeof setInterval> | undefined, handed = false; const W = g.arena, blind = (on: boolean) => { clearInterval(away); g.blind = on; if (!on) { if (handed) W.auto = false; handed = false; return; } handed = !W.auto; W.auto = true; let at = performance.now(); away = setInterval(() => { if (!W.online) { blind(false); return; } const n = performance.now(); for (let d = Math.min(1.5, (n - at) / 1000); d > 0.001; d -= 1 / 30) g.frame(Math.min(d, 1 / 30)); at = n; }, 100); };
+  document.addEventListener('visibilitychange', () => { audio.hush(document.hidden); if (W.online || g.blind) blind(document.hidden && W.online && W.phase !== 'done'); if (document.hidden && g.mode === 'play') { if (W.on && !W.online) g.ui.openMenu(); else g.save(); } }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
   setTimeout(() => boot.classList.add('gone'), 200); setTimeout(() => boot.remove(), 1200);
 }
 void main();
