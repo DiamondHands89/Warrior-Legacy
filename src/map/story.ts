@@ -4,9 +4,9 @@ import { NPCS } from '../story/npcs';
 import { SCENES } from '../story/scenes';
 import type { MapNode } from './chart';
 import type { Input } from './sim';
-import { FIRST } from './spine';
+import { FIRST } from '../story/spine';
 import { by, data, nodes } from './view';
-import { plain, quietFlag } from './words';
+import { plain, quietFlag } from '../story/words';
 
 /** The script, looked at from every side: where a memory is used again, how to get to a scene, and what has changed since last time. */
 export const S = parse(SCENES); export const at = data.at;

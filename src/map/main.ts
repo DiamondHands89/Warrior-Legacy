@@ -5,14 +5,14 @@ import { exportCode, titleOf } from '../game/state';
 import { mood, trustOf, mate } from '../game/company';
 import { QUEST } from '../story/quests';
 import { commands, type MapNode } from './chart';
-import type { View } from './spine';
+import type { View } from '../story/spine';
 import { ASK, ASKS, PLAN } from './plan';
 import { HERO, Run, type Action, type Entry, type Input } from './sim';
 import { Desk } from './notes';
 import { NEWS } from './news';
 import { ChartView, by, data, group, nodes, viewOf } from './view';
 import { S, at, between, into, joins, leading, looseEnds, optOf, out, print, route, scriptOf, usesOf } from './story';
-import { AXES, AXIS, cap, compOf, effect, flagText, lean, num, plain, quietFlag, short, when, whoName, type Effect } from './words';
+import { AXES, AXIS, cap, compOf, effect, flagText, lean, num, plain, quietFlag, short, when, whoName, type Effect } from '../story/words';
 
 const FACE = import.meta.glob('./faces/*.jpg', { eager: true, query: '?inline', import: 'default' }) as Record<string, string>;
 const face = (id: string, cls = '') => (FACE[`./faces/${id}.jpg`] ? `<img class="face ${cls}" src="${FACE[`./faces/${id}.jpg`]}" alt="">` : '');

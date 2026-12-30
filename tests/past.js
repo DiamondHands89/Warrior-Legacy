@@ -1,0 +1,27 @@
+// Memories: what is written down, a finished chapter lived again, and the legacy it came from left alone.
+const pastWait = (f, ms = 30000) => new Promise((ok, no) => { const t0 = Date.now(), q = setInterval(() => { const v = f(); if (v) { clearInterval(q); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(q); no(Error('waited too long for ' + String(f).slice(0, 90))); } }, 40); });
+/** Follows the red thread and talks to whoever it leads to, until `done`. */
+const follow = (g, B, done, choose, max = 200) => { let n = 0; return B.run(() => { if (done()) return true; if (g.inCombat) return; const m = g.story.marker(); if (m && (B.walk(m.x, m.z, 2) || (g.near?.f && Math.hypot(g.near.x - m.x, g.near.z - m.z) < 3))) { B.stop(); if (g.near && ++n % 20 === 0) g.interact(); } }, max, choose); };
+window.playPast = async g => {
+  const B = makeBot(g, { skill: 0.9 }), bad = [], need = (c, m) => { if (!c) bad.push(m); }, S = () => g.s, saved = i => localStorage.getItem('warrior-legacy-save-' + i), lead = w => op => Math.max(0, op.findIndex(t => t.includes(w)));
+  try {
+    // The levy, paid
+    await B.wait(1); g.god = true; Object.assign(S().quests, { scrap: { s: 6, n: 0, done: true } }); S().flags.mantle = true; S().flags.wardenDead = true; S().gold = 100; g.xp(5000); g.dressHero(); g.story.start('levy'); g.teleport(0, 692); const lv = S().lv;
+    need(await follow(g, B, () => S().quests.levy.done && g.story.idle, lead('Pay the')), 'the levy did not end'); await B.wait(1);
+    const m = S().past.find(q => q.s === 'levy'), first = g.scenes ?? g.story.scenes.levy; need(m && m.t.startsWith('Pay the') && m.l.includes('Captain Hest looks past Pell') && m.lv === lv && first[m.c].t === m.t, 'the choice was not written down: ' + JSON.stringify(m)); need(m?.n.some(t => t === 'You paid the levy') && m.n.includes('−41 gold'), 'what came of it is missing: ' + m?.n); need(!S().past.some(q => q.n.some(t => /[+]80 gold/.test(t))), 'a quest reward was taken for a consequence'); need(S().ended.levy, 'no end written down');
+    // Again, as you were, with a fight this time
+    const again = async (mode, end) => {
+      g.save(); const was = saved(0), wl = S().lv; g.ui.openMenu('memories'); g.ui.acts.arc('levy'); need(/Pay the forty-one crowns/.test(g.ui.body.textContent) && /You paid the levy/.test(g.ui.body.textContent), 'the page does not show it'); g.ui.acts.ask('1'); g.ui.acts.play(mode); await pastWait(() => g.past.inside); need(S().lv === (mode === 'then' ? lv : wl), 'wrong level: ' + S().lv); need(!S().flags.levy && S().quests.levy && !S().quests.levy.done, 'the chapter is not back at its beginning');
+      let over = false; const real = g.ui.memoryEnd; g.ui.memoryEnd = () => { over = true; }; need(await follow(g, B, () => over, lead('Draw your weapon')), 'the memory did not end'); delete g.ui.memoryEnd; g.save(); need(saved(0) === was, 'the legacy was changed from inside a memory'); real.call(g.ui); const t = g.ui.panel.textContent; need(/Then.*Pay the forty-one crowns.*This time.*Draw your weapon/.test(t), 'then and now are not side by side: ' + t.slice(0, 200));
+      g.ui.acts[end](); if (end === 'leave') { await pastWait(() => !g.past.inside && g.mode === 'play'); const a = JSON.parse(saved(0)), o = JSON.parse(was), d = Object.keys(a).filter(k => k !== 'seen' && JSON.stringify(a[k]) !== JSON.stringify(o[k])); need(!d.length, 'leaving changed ' + d); need(a.seen.levy.length === 2, 'the other road was not remembered'); } else { const n = JSON.parse(saved(1) ?? 'null'); need(n?.flags.levy === 'fought' && n.slot === 1 && saved(0) === was, 'the new legacy is wrong'); }
+    };
+    await again('then', 'leave'); await again('now', 'keep'); need(S().slot === 1 && !g.past.inside, 'not playing in the new slot'); return { bad, err: B.st.err ?? [], note: `${S().past.length} choices kept, two replays` };
+  } catch (e) { return { bad: [...bad, e.message], err: [] }; } finally { B.free(); }
+};
+/** Every chapter opens again, even in a save from before Memories. */
+window.openAll = async (g, half) => {
+  const bad = [], arcs = __QS.map(q => q.id).filter((q, i) => q !== 'roads' && i % 2 === half); await new Promise(r => setTimeout(r, 300)); g.story.queue = []; g.ui.quick = true; const s = g.s; s.flags = { intro: true, mantle: true, levy: 'paid', brannoc: 'friend', met_brannoc: true, sera: 'fed', met_sera: true, isolde: 'came', met_isolde: true, corvane: 'turned', met_corvane: true, ward: 'freed', aldricDone: true, aldric: 'told' }; s.lv = 700; for (const q of __QS) if (q.id !== 'roads') s.quests[q.id] = { s: 9, n: 0, done: true }; s.roster = ['brannoc', 'sera', 'isolde', 'corvane']; s.party = [...s.roster]; g.ui.endTalk(); g.mode = 'play';
+  const had = { night: [], road: ['brannoc'], ward: ['brannoc', 'sera'], keep: ['brannoc', 'sera', 'isolde'] };
+  for (const a of arcs) { const open = []; try { g.past.replay(a, true); await pastWait(() => g.past.inside, 8000); const begin = g.past.begin.bind(g.past); g.past.begin = (sc, n) => { open.push(sc); return begin(sc, n); }; await pastWait(() => g.mode === 'dialog', 8000); if (had[a] && s.roster.length === 4 && g.s.roster.join() !== had[a].join()) bad.push(`${a}: party ${g.s.roster}`); if (g.s.quests[a]?.done) bad.push(a + ': already finished'); delete g.past.begin; g.ui.endTalk(); g.past.leave(); await pastWait(() => !g.past.inside && g.mode === 'play' && g.s === s, 8000); } catch (e) { bad.push(`${a} (${open}): ${e.message}`); } }
+  return { bad, n: arcs.length };
+};

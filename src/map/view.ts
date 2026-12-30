@@ -1,7 +1,7 @@
 import raw from 'virtual:map';
 import type { MapEdge, MapNode } from './chart';
 import type { Input } from './sim';
-import type { Group, View } from './spine';
+import type { Group, View } from '../story/spine';
 
 /** The chart as worked out by tools/map-data.mjs when the page was built. */
 export const data = raw as { nodes: MapNode[]; edges: MapEdge[]; groups: (Group & { x: number; y: number; w: number; h: number })[]; at: Record<string, string>; spans: Record<string, [number, number]>; routes: { words: Input[]; up: number[]; step: number[]; ends: Record<string, number> }; seen: { runs: number; scenes: number; choices: number } };

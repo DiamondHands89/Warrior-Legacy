@@ -1,4 +1,4 @@
-import { QUEST } from '../story/quests';
+import { QUEST } from './quests';
 
 /**
  * How the chapters hang together: what follows once a scene has stopped talking, which fights stand between scenes, and what each box is called.

@@ -3,9 +3,9 @@ import { COMP, COMPANIONS, VOICE, VOICES } from '../data/people';
 import { POI } from '../data/world';
 import { QUEST } from '../story/quests';
 import { SCENES } from '../story/scenes';
-import { FIRST, ALSO, FIGHTS, GROUPS, NEXT, PLACES, SHARED, TITLES, type Group } from './spine';
+import { FIRST, ALSO, FIGHTS, GROUPS, NEXT, PLACES, SHARED, TITLES, type Group } from '../story/spine';
 import { ACTS, type Idea } from './plan';
-import { cap, compOf, plain, short, when, whoName } from './words';
+import { cap, compOf, plain, short, when, whoName } from '../story/words';
 
 /** scene: something plays. choice: one thing you can pick, with whatever it leads to straight away. check: the story looks back at what you did. */
 export type Kind = 'scene' | 'choice' | 'fight' | 'place' | 'check' | 'meet' | 'grow' | 'plan' | 'ask' | 'idea';

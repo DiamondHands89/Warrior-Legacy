@@ -10,8 +10,8 @@ It holds no copy of the story. The page runs the game's own `Story` class and sc
 | `sim.ts` | A test run: a list of things done, replayed to go back or change one |
 | `explore.ts` | Plays everything, and finds a route to every scene and option |
 | `chart.ts` | Turns scenes into boxes and links |
-| `spine.ts` | Chapters, box titles, and links that the scene text does not show |
-| `words.ts` | Plain English for conditions, effects and remembered flags |
+| `src/story/spine.ts` | Chapters, box titles, and links that the scene text does not show |
+| `src/story/words.ts` | Plain English for conditions, effects and remembered flags |
 | `plan.ts` | What is not written yet, and the questions about it |
 | `news.ts` | What changed, newest first |
 | `view.ts`, `main.ts`, `notes.ts` | The page |
@@ -19,11 +19,13 @@ It holds no copy of the story. The page runs the game's own `Story` class and sc
 
 ## After changing the story
 
-1. Give each new box a title in `TITLES`, and put new scenes in a chapter in `GROUPS` (`spine.ts`). If a quest or a place starts a scene, add the link to `NEXT` or `ALSO`.
-2. Give each new flag a plain meaning in `FLAGS` (`words.ts`), written to follow "if".
+1. Give each new box a title in `TITLES`, and put new scenes in a chapter in `GROUPS` (`src/story/spine.ts`). If a quest or a place starts a scene, add the link to `NEXT` or `ALSO`.
+2. Give each new flag a plain meaning in `FLAGS` (`src/story/words.ts`), written to follow "if".
 3. If a planned part is now written, take it out of `plan.ts`.
 4. Add an entry at the top of `news.ts`. Boxes that changed are marked for returning visitors without any work.
 5. If a new command changes the world, `PaperWorld` may need it too.
 6. `npm run build && npm run build:map && npm test`. The tests name anything missing, and play Act One in the real game and on the map with the same choices to check that both remember the same things.
+
+The game's Memories page (`src/ui/memories.ts`) uses the same titles, chapters and plain words, so a new chapter can be looked back on and lived again without extra work. If a chapter should open somewhere other than beside whoever its first scene belongs to, add the place to `OPEN` in `src/story/past.ts`.
 
 Companion portraits in `src/map/faces/` are taken from the game's own party screen. Take them again if a companion's look changes.

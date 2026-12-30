@@ -1,0 +1,45 @@
+import type { Game } from '../game/game';
+import type { GameState, Memory } from '../game/state';
+import { loadGame } from '../game/state';
+import { ARC, ARCS, TALKS, isDone } from '../story/past';
+import { TITLES, type Group } from '../story/spine';
+import { esc } from '../core/util';
+import { knotSvg } from '../data/knot';
+import type { Ui } from './ui';
+
+const em = (t: string) => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const span = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.max(1, Math.round((sec % 3600) / 60)); return h ? `${count(h, 'hour')}${m > 4 ? ` ${m} minutes` : ''} in` : `${count(m, 'minute')} in`; };
+const freeSlot = () => [0, 1, 2].find(i => !loadGame(i)) ?? -1;
+let pick = '', open = false, ask = false;
+
+/** One choice as a knot on the thread: what was said, what you answered, what came of it, and the ends left loose. */
+function knot(g: Game, s: GameState, m: Memory, prev?: Memory) {
+  const N = g.story.scenes[m.s] ?? [], seen = s.seen[m.s] ?? [], same = N[m.c]?.k === 'opt', all = N.flatMap((n, i) => (n.k === 'opt' ? [{ i, t: n.t }] : [])), rest = same ? all.filter(o => o.i !== m.c && m.o.includes(o.i)) : [], shut = same ? all.filter(o => !m.o.includes(o.i)).length : 0;
+  const fill = (t: string) => t.replace(/\{name\}/g, s.hero.name).replace(/\{\w+\}/g, '…');
+  const head = TITLES[m.s] ?? '';
+  return `<li>${head || !prev || prev.lv !== m.lv ? `<h4>${esc(head)}<small>Level ${m.lv}</small></h4>` : ''}${m.l ? `<p class="q">${m.w ? `<b>${esc(m.w)}:</b> ` : ''}${em(m.l)}</p>` : ''}<p class="y">${em(m.t)}</p>${m.n.length ? `<ul class="got">${m.n.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${rest.length || shut ? `<details><summary>${rest.length ? count(rest.length, 'other answer') : 'Nothing else you could have said'}</summary><ul class="else">${rest.map(o => `<li class="${seen.includes(o.i) ? 'tried' : ''}">${em(fill(o.t))}${seen.includes(o.i) ? '<small>You’ve tried this one too</small>' : ''}</li>`).join('')}${shut ? `<li class="shut">${count(shut, 'more answer')} you couldn’t have given that day</li>` : ''}</ul></details>` : ''}</li>`;
+}
+
+export function memories(ui: Ui, g: Game) {
+  const P = g.past, inside = P.inside, s = inside ? inside.home : g.s, started = ARCS.filter(a => s.quests[a.id] || P.of(s, a.id).length), talks = TALKS.filter(a => P.of(s, a.id).length), all = [...started, ...talks];
+  if (!all.some(a => a.id === pick)) { pick = (started.filter(a => a.view === 'main').pop() ?? all[0])?.id ?? ''; open = false; }
+  const row = (a: Group) => { const n = P.of(s, a.id).length, done = ARC[a.id] && isDone(s, a.id); return `<button class="${a.id === pick ? 'on' : ''} ${done ? 'done' : ''}" data-do="arc:${a.id}">${knotSvg()}<b>${esc(a.t)}</b><small>${ARC[a.id] ? (done ? (s.ended[a.id] ? `Finished at level ${s.ended[a.id][0]}` : 'Finished') : 'Still going on') : ''}${ARC[a.id] && n ? ', ' : ''}${n ? count(n, 'choice') : ''}</small></button>`; };
+  const list = (t: string, q: Group[], more = '') => (q.length ? `<h3>${t}</h3>${q.map(row).join('')}${more}` : '');
+  const draw = () => {
+    const a = all.find(q => q.id === pick), ms = a ? P.of(s, a.id) : [], done = !!a && !!ARC[a.id] && isDone(s, a.id), was = a ? P.then(a.id) : 0, old = a && !ms.length ? P.traces(s, a.id) : [], left = ARCS.filter(q => q.view === 'side').length - started.filter(q => q.view === 'side').length;
+    const again = !a || !ARC[a.id] ? '' : inside ? '' : !done ? '<p class="dim">You can live this chapter again once it has ended.</p>' : ask ? `<div class="again"><p>Your legacy stays exactly as it is while you’re away. Nothing that happens in a memory is saved to it.${g.dungeon ? ' You’ll come back to the way into this dungeon.' : ''}</p><div class="row">${was ? `<button class="go" data-do="play:then">As you were, level ${was}</button><button data-do="play:now">As you are now, level ${s.lv}</button>` : `<button class="go" data-do="play:now">Go back, at level ${s.lv}</button>`}<button data-do="ask:">Not now</button></div></div>` : `<button class="go" data-do="ask:1">Live it again</button>`;
+    ui.put(`${inside ? `<div class="inm"><p><b>You’re inside a memory: ${esc(inside.name)}.</b> Nothing here changes your legacy.</p><button class="go" data-do="leave">Leave the memory</button></div>` : ''}${a ? `<div class="mem ${open ? 'open' : ''}"><div class="arcs">${list('The story', started.filter(q => q.view === 'main'))}${list('Side stories', started.filter(q => q.view === 'side'), left ? `<p class="dim">${left} more to find</p>` : '')}${list('Companions and voices', talks)}</div><section class="thr"><button class="bk" data-do="back">‹ All chapters</button><h2>${esc(a.t)}</h2><p class="dim">${s.ended[a.id] ? `Finished at level ${s.ended[a.id][0]}, ${span(s.ended[a.id][1])}.` : done ? 'Finished.' : ARC[a.id] ? 'Still going on.' : esc(a.sub)}</p>${again}${ms.length ? `<ol class="thread">${ms.map((m, i) => knot(g, s, m, ms[i - 1])).join('')}</ol>` : old.length ? `<p class="dim bf">This was before you started keeping memories. What the story still knows:</p><ol class="thread">${old.map(t => `<li><p class="y">${esc(t)}</p></li>`).join('')}</ol>` : '<p class="dim bf">No choices here so far.</p>'}</section></div>` : '<p class="dim">Nothing worth remembering yet. That won’t last.</p>'}`);
+  };
+  Object.assign(ui.acts, { arc: (v: string) => { pick = v; open = true; ask = false; draw(); ui.body!.scrollTop = 0; }, back: () => { open = false; draw(); ui.body!.scrollTop = 0; }, ask: (v: string) => { ask = !!v; draw(); }, play: (v: string) => { ask = false; P.replay(pick, v === 'now'); }, leave: () => P.leave() }); draw();
+}
+
+/** Shown when a chapter has been lived through again: then and now, side by side. */
+export function memoryEnd(ui: Ui, g: Game) {
+  const P = g.past, i = P.inside!, was = P.of(i.home, i.arc), now = P.of(g.s, i.arc), slot = freeSlot(), rows: string[] = []; let same = 0;
+  // Only what was decided counts here: a question that led straight back to the same choice is left out.
+  const last = (q: Memory[]) => { const o = new Map<string, Memory>(); for (const m of q) o.set(m.s, m); return o; }, A = last(was), B = last(now);
+  for (const [sc, m] of B) { const o = A.get(sc); if (o && o.c === m.c) { same++; continue; } rows.push(`<li><h4>${esc(TITLES[sc] ?? '')}</h4>${o ? `<p class="w"><small>Then</small><span>${em(o.t)}</span></p>` : was.length ? '<p class="w"><small>Then</small><span>It never came to this</span></p>' : ''}<p class="y"><small>This time</small><span>${em(m.t)}</span></p></li>`); }
+  ui.halt(); ui.show(`<div class="sheet"><header><h2>${esc(i.name)}, again</h2></header><div class="body"><p>${rows.length ? `${was.length ? 'It went differently this time.' : 'This is how it went this time.'}${same ? ` ${count(same, 'answer')} stayed the same.` : ''}` : 'It went just the way it did before.'} Your legacy hasn’t changed.</p>${rows.length ? `<ol class="thread then">${rows.join('')}</ol>` : ''}<div class="row"><button class="go" data-do="leave">Back to your legacy</button>${slot >= 0 ? `<button data-do="keep">Carry on from here in slot ${slot + 1}</button>` : ''}<button data-do="stay">Look around a little longer</button></div><p class="dim nb">${slot >= 0 ? 'Carrying on makes a new legacy. The old one stays as it is.' : 'All three save slots are full, so this memory can’t become a legacy of its own.'}</p></div></div>`, 'mid', () => ui.resume());
+  ui.acts = { leave: () => P.leave(), stay: () => ui.resume(), keep: () => { P.keep(slot); ui.resume(); g.hud.track(); g.hud.toast(`Now playing in slot ${slot + 1}`); } };
+}

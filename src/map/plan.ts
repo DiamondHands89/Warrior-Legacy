@@ -1,5 +1,5 @@
 import type { Kind } from './chart';
-import type { View } from './spine';
+import type { View } from '../story/spine';
 
 /** What has not been written yet, and the questions it waits on. Answers given on the map are kept with the page, so the next part can be written from them. */
 export interface Idea { id: string; k: Kind; t: string; sub?: string; to?: string[]; ask?: string; d?: string }

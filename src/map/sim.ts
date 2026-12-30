@@ -5,8 +5,8 @@ import { POI } from '../data/world';
 import { QUEST, type Stage } from '../story/quests';
 import { makeGear } from '../data/items';
 import { PaperWorld, type Heard, type Pawn } from './world';
-import { TAGS } from './spine';
-import { changes, short, snap, when, type Effect, type Snap } from './words';
+import { TAGS } from '../story/spine';
+import { changes, short, snap, when, type Effect, type Snap } from '../story/words';
 
 /** One thing the tester did. A whole test run is only a list of these, so going back is playing the list again without its end. */
 export type Input = { k: 'opt'; i: number } | { k: 'act'; id: string } | { k: 'end'; how: 'win' | 'lose' | 'run' } | { k: 'set'; what: 'bond' | 'gold' | 'lv' | 'axis' | 'night'; id?: string; v: number };

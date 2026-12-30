@@ -65,7 +65,9 @@ export class Hud {
   bark(f: Fighter | null, t: string) { if (!f) return; this.barks = this.barks.filter(b => b.f !== f); this.barks.push({ f, t, e: this.g.time + 2.6 + t.length * 0.045, l: [] }); }
   prompt(l: string) { if (this.prev.pr === l) return; this.prev.pr = l; this.e.prompt.classList.toggle('on', !!l); if (l) this.e.prompt.lastElementChild!.textContent = l; }
   boss(f: Fighter | null, by = '') { this.bossF = f; this.e.boss.classList.toggle('on', !!f); this.e.boss.classList.toggle('new', !!f && !!by); if (f) { this.e.boss.querySelector('.bn')!.innerHTML = `${esc(f.name)}<small>${esc(by)}</small><small>Level ${f.lv}</small>`; this.e.boss.querySelector('small')!.addEventListener('animationend', () => this.e.boss.classList.remove('new')); } }
-  track() { const o = this.g.story.objective(), t = this.e.track; t.classList.toggle('on', !!o); if (o) { t.firstElementChild!.textContent = o.name; t.lastElementChild!.textContent = o.text; } }
+  track() { const i = this.g.past?.inside, o = i?.over ? { name: '', text: 'Open the menu to leave' } : this.g.story.objective(), t = this.e.track; t.classList.toggle('on', !!o || !!i); if (o || i) { t.firstElementChild!.textContent = i ? `Memory: ${i.name}` : o!.name; t.lastElementChild!.textContent = o?.text ?? ''; } }
+  /** Warm edges to the picture while an old chapter is being lived again. */
+  memory(on: boolean) { document.body.classList.toggle('memory', on); if (on) this.track(); }
 
   slots() {
     const g = this.g, s = g.s; if (!s) return; const touch = g.input.lastDevice === 'touch', pad = g.input.lastDevice === 'pad', html = (id: string | null) => (id ? skillIcon(SKILL[id].b, SKILL[id].el) : '<u></u>') + '<i class="cd"></i><em></em>', it = ITEM[s.quick], n = s.items[s.quick] ?? 0;

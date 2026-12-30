@@ -3,8 +3,8 @@ import { ITEM, UNIQUES } from '../data/items';
 import { SKILL } from '../data/skills';
 import { ENEMY } from '../data/enemies';
 import { POI } from '../data/world';
-import { QUEST } from '../story/quests';
-import { NPCS } from '../story/npcs';
+import { QUEST } from './quests';
+import { NPCS } from './npcs';
 import { resonance, titleOf, type GameState } from '../game/state';
 
 /** Turns the story's flags, conditions and commands into plain English. A flag with no entry here is still shown, by its own name. */

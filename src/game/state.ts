@@ -14,19 +14,23 @@ export interface Hero {
   face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; marks?: string; tex?: string; beard?: string;
 }
 export interface QuestSt { s: number; n: number; done?: boolean }
+/** One choice, as it was when you made it: the scene, who had just said what, what you picked, what else was open, and what came of it. */
+export interface Memory { s: string; w: string; l: string; t: string; c: number; o: number[]; lv: number; at: number; n: string[] }
 export interface GameState {
   v: number; slot: number; hero: Hero; diff: number; lv: number; xp: number; sp: number; kp: number; alloc: Record<Stat, number>; awake: string[];
   skills: Record<string, number>; load: (string | null)[]; page: number; equip: Partial<Record<Slot, Gear>>; bag: Gear[]; items: Record<string, number>; quick: string; gold: number; gilt: number;
   axes: [number, number, number, number]; voices: Record<string, number>; flags: Record<string, any>; quests: Record<string, QuestSt>; track: string;
   party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; mates: Record<string, Mate>; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
   x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
+  /** Every choice so far, every option ever tried (replays included), and when each chapter ended: level, seconds played. */
+  past: Memory[]; seen: Record<string, number[]>; ended: Record<string, [number, number]>;
 }
 export function newState(hero: Hero, slot: number, diff: number): GameState {
   const c = CLASS[hero.cls], skills: Record<string, number> = {}; c.skills.forEach(s => (skills[s] = 1));
   return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
     equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
     axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', mates: {}, found: [], opened: [], kills: {}, slain: 0, deaths: 0,
-    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {} };
+    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {}, past: [], seen: {}, ended: {} };
 }
 
 /* ---------- Progression ---------- */
@@ -87,9 +91,14 @@ const put = (k: string, v: string) => { mem[k] = v; try { localStorage.setItem(k
 export const saveGame = (s: GameState) => put(KEY + s.slot, JSON.stringify(s));
 function migrate(s: any): GameState | null { if (!s || !s.hero || !CLASS[s.hero.cls]) return null; const d = newState(s.hero, s.slot ?? 0, s.diff ?? 1); for (const k in d) if (s[k] === undefined) s[k] = (d as any)[k]; for (const v of VOICES) s.voices[v.id] ??= 0; for (const id in s.skills) if (!SKILL[id]) delete s.skills[id]; if (s.flags.clueCloak) { s.flags.clueKnot = true; delete s.flags.clueCloak; } s.load = s.load.map((i: string) => (i && SKILL[i] ? i : null)); s.v = SAVE_V; return s; }
 export const loadGame = (slot: number) => { try { return migrate(JSON.parse(get(KEY + slot) ?? 'null')); } catch { return null; } };
-export const wipeGame = (slot: number) => { delete mem[KEY + slot]; try { localStorage.removeItem(KEY + slot); } catch { /* storage unavailable */ } };
+const drop = (k: string) => { delete mem[k]; try { localStorage.removeItem(k); } catch { /* storage unavailable */ } };
+export const wipeGame = (slot: number) => { drop(KEY + slot); drop(PAST + slot); };
+/** How things stood when each chapter began. Kept beside the save, so that saving stays quick and codes stay short. */
+const PAST = 'warrior-legacy-past-';
+export const savePast = (slot: number, o: unknown) => put(PAST + slot, JSON.stringify(o));
+export const loadPast = (slot: number): any => { try { return JSON.parse(get(PAST + slot) ?? '{}') ?? {}; } catch { return {}; } };
 export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
-export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; saveGame(s); return s; } catch { return null; } }
+export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; drop(PAST + slot); saveGame(s); return s; } catch { return null; } }
 export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number; /** How solid the backing of messages is: 0 none, 1 faint, 2 solid. */ msg: number; tips: boolean }
 export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1, msg: 1, tips: true }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
 export const saveSettings = () => put('warrior-legacy-settings', JSON.stringify(settings));
