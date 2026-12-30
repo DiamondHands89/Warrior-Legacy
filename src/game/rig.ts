@@ -11,7 +11,11 @@ export interface Look {
   kind?: 'human' | 'beast' | 'wisp' | 'drake';
   skin?: number; hair?: number; hairStyle?: string; cloth?: number; cloth2?: number; metal?: number; armor?: number; helm?: string;
   cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; scale?: number; bulk?: number; fem?: boolean;
-  fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; beard?: boolean; crown?: number; eye?: number; scar?: boolean;
+  fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; /** Which beard, by name; `true` is a full one. */ beard?: boolean | string; crown?: number; eye?: number; scar?: boolean;
+  /* Physique and face; the names are in figure.ts. Whatever is missing is chosen from the other features. */
+  /** How much muscle shows, the weight over it, and how far the waist goes in. */ mus?: number; soft?: number; curve?: number;
+  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; marks?: string; /** Colour of war paint. */ paint?: number; /** Texture of the hair: straight, wavy, curly or coily. */ tex?: string;
+  /** 0 bare arms, 1 rolled to the elbow, 2 long sleeves. */ sleeve?: number;
 }
 export type BoneDef = [string, number, V3];
 const HUM: BoneDef[] = [
@@ -36,7 +40,7 @@ const HI = ix(HUM), BI = ix(BEAST), WI = ix(WISP);
 
 /* ---------- Weapons ---------- */
 export type WeaponType = 'sword' | 'greatsword' | 'daggers' | 'spear' | 'staff' | 'bow' | 'gauntlets' | 'hammer' | 'scythe';
-export interface WeaponLook { type: WeaponType; tier?: number; tint?: number; glow?: number; shield?: number }
+export interface WeaponLook { type: WeaponType; tier?: number; tint?: number; glow?: number; shield?: number; /** A gauntlet that stops at the wrist. */ short?: boolean }
 export const WLEN: Record<WeaponType, number> = { sword: 0.98, greatsword: 1.52, daggers: 0.55, spear: 1.6, staff: 1.2, bow: 0.3, gauntlets: 0.15, hammer: 1.15, scythe: 1.25 };
 
 /* ---------- Animation ---------- */
@@ -126,7 +130,7 @@ export class Rig {
   constructor(public look: Look) {
     const k = look.kind ?? 'human', B: Build | null = k === 'human' ? humanBuild(look, HUM) : null, defs = B ? B.defs : k === 'wisp' ? WISP : BEAST; this.I = k === 'human' ? HI : k === 'wisp' ? WI : BI; this.human = k === 'human';
     const make = (d: number) => { const key = JSON.stringify(look) + d; let geo = GC.get(key)!; if (!geo) { geo = B ? buildHuman(look, B, d) : k === 'wisp' ? buildWisp(look, WB) : buildBeast(look, BI, BB, d); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), k === 'human' ? 2.3 : 2.9); GC.set(key, geo); } return geo; }, geo = make(0.4); this.body = l => { const g = make(l === 2 ? 0.4 : l === 1 ? Math.min(0.7, Rig.detail) : Rig.detail); this.mesh.geometry = this.line.geometry = g; }; const bind = B ? B.W : k === 'wisp' ? WB : BB;
-    if (B) this.leg = B.leg; this.mat = toonMat(undefined, B && look.rock === undefined ? { map: sewn(look, Rig.sew), ...sewColours(look) } : undefined); this.u = this.mat.userData.u; this.mesh = new THREE.SkinnedMesh(geo, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = false;
+    if (B) this.leg = B.leg; this.mat = toonMat(undefined, B && look.rock === undefined ? { map: sewn(look, Rig.sew), ...sewColours(look), mus: Math.min(1, B.cut * 1.1) } : undefined); this.u = this.mat.userData.u; this.mesh = new THREE.SkinnedMesh(geo, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = false;
     defs.forEach(([n, p, o]) => { const b = new THREE.Bone(); b.name = n; b.position.set(...o); b.rotation.order = 'YXZ'; if (p >= 0) this.bones[p].add(b); this.bones.push(b); });
     this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); const sk = new THREE.Skeleton(this.bones, bind.map(w => new THREE.Matrix4().makeTranslation(-w[0], -w[1], -w[2]))); this.mesh.bind(sk);
     this.line = new THREE.SkinnedMesh(geo, LINE); this.line.bind(sk, this.mesh.bindMatrix); this.mesh.add(this.line); this.inks.push(this.line); for (const m of [this.mesh, this.line]) m.boundingSphere = geo.boundingSphere!.clone();
