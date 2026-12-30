@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { V3 } from '../world/geo';
-import { arrowGeo, bindOf, buildBeast, buildHuman, buildWisp, faceFrame, faceOf, humanBuild, weaponGeo, type Build } from './body';
+import { arrowGeo, bindOf, buildBeast, buildHuman, buildWisp, faceFrame, faceOf, humanBuild, markPatch, weaponGeo, type Build } from './body';
+import { Mark } from './mark';
 import { sewColours } from './body';
 import { sewn } from './cloth';
 import { LINE, toonMat } from './toon';
@@ -90,6 +91,8 @@ export const HOLD: Record<string, Pose> = {
   sit: { hp: [0, -0.55, 0], c: [0.15, 0, 0], tL: [-1.5, 0.3, 0], kL: [1.5, 0, 0], tR: [-1.5, -0.3, 0], kR: [1.4, 0, 0], aR: [-0.6, 0.2, 0], fR: [-0.8, 0, 0], aL: [-0.6, -0.2, 0], fL: [-0.8, 0, 0] },
   talk: { aR: [-0.5, 0, -0.2], fR: [-1.2, 0, 0], aL: [0.05, 0, 0.12], fL: [-0.3, 0, 0] },
   cross: { c: [-0.05, 0, 0], aR: [-0.42, 0.95, 0], fR: [-1.55, 0, 0], aL: [-0.58, -0.95, 0], fL: [-1.5, 0, 0] },
+  /** Sat down against a wall, a long time ago, with one hand flat on the stone beside them. */
+  slump: { h: [-0.12, 0, 0], hp: [0, -0.72, 0], c: [0.24, 0.05, 0.05], s: [0.12, 0, 0.03], n: [0.5, 0.28, 0.1], tL: [-2.18, -0.1, 0.12], kL: [2.02, 0, 0], tR: [-2.25, 0.1, -0.2], kR: [2.17, 0, 0], oL: [0.24, 0, 0], oR: [0.18, 0, 0], aL: [-0.42, 0, 0.98], fL: [-0.3, 0, 0], wL: [-0.35, 0, 0.55], aR: [-0.55, 0.15, -0.16], fR: [-0.55, 0, 0] },
   work: { c: [0.35, 0, 0], aR: [-1, 0, 0], fR: [-0.8, 0, 0], aL: [-0.9, 0, 0], fL: [-0.9, 0, 0] },
 };
 const BCLIPS: Record<string, Clip> = {
@@ -123,7 +126,7 @@ const spring = (s: Spring, want: number, k: number, c: number, dt: number) => { 
 export class Rig {
   /** Camera position, so far-off figures can drop their ink lines. */
   static eye = new THREE.Vector3(0, 1e6, 0); static ink = 36; static detail = 1; /** Size of the tailoring sheets. */ static sew = 1024; private leg: [number, number] = [0.43, 0.42]; /** What the free hand is up to while nothing is happening. */ private ges = ''; private gesT = 3 + Math.random() * 6; private hip = 0; private squash: Spring = { a: 0, v: 0 }; private air = false; private struck = false; /** Beyond this many metres a figure wears a lighter body and casts no shadow. */ static near = 16; /** Within this many metres, and always for the hero, a figure wears its finest body. */ static close = 5; hero = false; private lod = 2;
-  group = new THREE.Group(); mesh: THREE.SkinnedMesh; bones: THREE.Bone[] = []; mat: THREE.ShaderMaterial; u: any; private line: THREE.SkinnedMesh; private inks: THREE.Object3D[] = []; private face?: THREE.Mesh; private fr = new THREE.Vector4();
+  group = new THREE.Group(); mesh: THREE.SkinnedMesh; bones: THREE.Bone[] = []; mat: THREE.ShaderMaterial; u: any; private line: THREE.SkinnedMesh; private inks: THREE.Object3D[] = []; /** The Mantle, engraved in the right forearm. */ mark?: Mark; private face?: THREE.Mesh; private fr = new THREE.Vector4();
   I: Record<string, number>; private cur: Float32Array; private tgt: Float32Array; private rest: V3[]; human: boolean;
   private unit = 1; weapon?: THREE.Mesh; off?: THREE.Mesh; wt: WeaponType | 'none' = 'none'; scale: number; height: number;
   phase = Math.random() * 6; clip = ''; ct = 0; hold = ''; /** 0 to 1 through a wind-up; the held pose keeps coiling until the blow. */ wind = 0; private pitch = new THREE.Group(); private S: Record<string, Spring> = {}; seed = Math.random() * 10; private blinkT = 1 + Math.random() * 3; private yaw = 0; private turn = 0; private psp = 0; private acc = 0; private ik = 0; private draw = 0; private body: (level: number) => void; private string?: THREE.Line; private nock?: THREE.Mesh; private pl = 0; private rate = 12; private blinkSeed = Math.random() * 6;
@@ -135,17 +138,22 @@ export class Rig {
     this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); const sk = new THREE.Skeleton(this.bones, bind.map(w => new THREE.Matrix4().makeTranslation(-w[0], -w[1], -w[2]))); this.mesh.bind(sk);
     this.line = new THREE.SkinnedMesh(geo, LINE); this.line.bind(sk, this.mesh.bindMatrix); this.mesh.add(this.line); this.inks.push(this.line); for (const m of [this.mesh, this.line]) m.boundingSphere = geo.boundingSphere!.clone();
     const F = faceOf(look); if (F && B) { this.face = new THREE.Mesh(F.geo, toonMat({ map: F.map, fr: this.fr, u: this.u })); this.face.scale.setScalar(B.hs); this.bones[this.I.n].add(this.face); faceFrame(this.fr, 0); }
+    if (B && look.mantle !== undefined) { const P = markPatch(B, 0.092); this.mark = new Mark(P.geo, look.mantle, P.at); this.bones[this.I.fR].add(this.mark.mesh); }
     this.rest = defs.map(d => d[2]); this.cur = new Float32Array(defs.length * 3 + 5); this.tgt = new Float32Array(defs.length * 3 + 5);
     this.scale = look.scale ?? 1; this.height = (k === 'human' ? 1.85 : k === 'wisp' ? 1.7 : 1.35) * this.scale;
     this.pitch.add(this.mesh); this.unit = this.scale * (B && B.leg[0] > 0.43 ? 0.972 : 1); this.pitch.scale.setScalar(this.unit); this.group.add(this.pitch);
   }
   setWeapon(w: WeaponLook | null) {
     for (const m of [this.weapon, this.off]) if (m) { m.removeFromParent(); this.inks = this.inks.filter(q => q.parent !== m); } this.weapon = this.off = undefined; this.string = this.nock = undefined; this.wt = w?.type ?? 'none'; if (!w || !this.human) return;
-    const mk = (off: boolean, bone: string) => { const g = weaponGeo(w, off), m = new THREE.Mesh(g, WMAT), l = new THREE.Mesh(g, WLINE); m.add(l); this.inks.push(l); m.position.set(0, w.type === 'gauntlets' ? 0 : -0.06, 0); m.castShadow = true; this.bones[this.I[bone]].add(m); return m; };
+    const mk = (off: boolean, bone: string) => { const g = weaponGeo(this.mark && bone === 'wR' && w.type === 'gauntlets' ? { ...w, short: true } : w, off), m = new THREE.Mesh(g, WMAT), l = new THREE.Mesh(g, WLINE); m.add(l); this.inks.push(l); m.position.set(0, w.type === 'gauntlets' ? 0 : -0.06, 0); m.castShadow = true; this.bones[this.I[bone]].add(m); return m; };
     if (w.type === 'bow') { this.off = mk(true, 'wL'); this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.72, -0.2, 0, 0, -0.2, 0, -0.72, -0.2], 3)), STRING); this.string.frustumCulled = false; this.nock = new THREE.Mesh(arrowGeo(w.glow), WMAT); this.nock.add(new THREE.Mesh(this.nock.geometry, WLINE)); this.nock.visible = false; this.off.add(this.string, this.nock); } else { this.weapon = mk(false, 'wR'); if (w.type === 'daggers' || w.type === 'gauntlets') this.off = mk(false, 'wL'); if (w.type === 'sword' && w.shield !== undefined) { this.off = mk(true, 'wL'); this.off.position.y = 0.1; } }
   }
   /** World positions of blade base and tip, for trails. */
   tip(a: THREE.Vector3, b: THREE.Vector3) { const m = this.weapon ?? null; if (!m) { this.bones[this.I.wR ?? 0].getWorldPosition(b); a.copy(b); a.y += 0.12; return; } const L = this.wt === 'none' ? 0.3 : WLEN[this.wt as WeaponType]; m.localToWorld(a.set(0, 0, L * 0.35)); m.localToWorld(b.set(0, 0, L)); }
+  /** How brightly the Mantle burns, from 0 at rest to 1, and in what colour. */
+  surge(k: number, c?: number) { this.mark?.blaze(k, c); }
+  /** Where the Mantle is, for sparks and light. */
+  markPos(v: THREE.Vector3) { return this.mark ? this.mark.flare.getWorldPosition(v) : this.handPos(v); }
   handPos(v: THREE.Vector3) { return this.bones[this.I.wL ?? this.I.n ?? 0].getWorldPosition(v); }
   play(name: string) { this.clip = name; this.ct = 0; this.wind = 0; }
 
@@ -166,7 +174,7 @@ export class Rig {
   /** Advance animation. `sp` planar speed, `ground` false while airborne, `combat` picks guard stance, `ct` normalised clip time. */
   update(dt: number, o: { sp: number; ground: boolean; combat: boolean; vy: number; strafe?: number; back?: boolean }) {
     const T = this.tgt, n = this.bones.length * 3, t = (this.seed += dt), I = this.I, gp = this.group.position; T.fill(0);
-    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; for (const l of this.inks) l.visible = ink && gone <= 0; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { this.lod = lw; this.body(lw); } this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); if (this.weapon) this.weapon.visible = gone < 0.5; if (this.off) this.off.visible = gone < 0.5;
+    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; if (this.mark) { this.mark.update(dt, gone); this.mark.mesh.visible = gone < 0.98 && far < 1600 * Math.max(1, this.scale); } for (const l of this.inks) l.visible = ink && gone <= 0; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { this.lod = lw; this.body(lw); } this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); if (this.weapon) this.weapon.visible = gone < 0.5; if (this.off) this.off.visible = gone < 0.5;
     let dy = this.group.rotation.y - this.yaw; this.yaw += dy; dy -= Math.round(dy / 6.2832) * 6.2832; this.turn += (clamp(dy / Math.max(dt, 0.001), -7, 7) - this.turn) * damp(9, dt); this.acc += (clamp((o.sp - this.psp) / Math.max(dt, 0.001), -22, 22) - this.acc) * damp(9, dt); this.psp = o.sp;
     let rate = o.sp > 0.25 ? 24 : 11;
     if (this.human) this.humanBase(o, t, dt); else if (this.look.kind === 'wisp') { T[n + 1] = Math.sin(t * 2) * 0.12; T[I.r1 * 3 + 1] = t * 1.8; T[I.r2 * 3] = t * 2.3; } else this.beastBase(o, t, dt);
@@ -177,7 +185,7 @@ export class Rig {
     this.rate += (rate - this.rate) * (rate > this.rate ? 1 : damp(10, dt)); const k = damp(this.rate, dt), C = this.cur, wisp = this.look.kind === 'wisp';
     for (let i = 0; i < n + 3; i++) C[i] += (T[i] - C[i]) * (wisp ? 1 : k);
     C[n + 3] = T[n + 3]; C[n + 4] = T[n + 4];
-    if (this.human) { const want = o.ground && !this.look.float && (act ? !CALM.has(this.clip) && this.clip !== 'death' : this.hold ? this.hold !== 'sit' : o.sp < 1) ? 1 : 0; this.pl += (want - this.pl) * damp(18, dt); if (this.pl > 0.01) this.plant(n, act || !!this.hold); this.loose(o, t, dt); }
+    if (this.human) { const want = o.ground && !this.look.float && (act ? !CALM.has(this.clip) && this.clip !== 'death' : this.hold ? this.hold !== 'sit' && this.hold !== 'slump' : o.sp < 1) ? 1 : 0; this.pl += (want - this.pl) * damp(18, dt); if (this.pl > 0.01) this.plant(n, act || !!this.hold); this.loose(o, t, dt); }
     for (let i = 0; i < this.bones.length; i++) { const b = this.bones[i], q = i * 3; b.rotation.set(C[q], C[q + 1], C[q + 2]); }
     const b0 = this.bones[0], r = this.rest[0]; b0.position.set(r[0] + C[n], r[1] + C[n + 1], r[2] + C[n + 2]);
     this.mesh.rotation.y = C[n + 3]; const fl = C[n + 4]; this.mesh.rotation.x = fl; const hy = 0.62, tk = clamp(-C[n + 1] / 0.4), hz = 0.2 * tk, cf = Math.cos(fl), sf = Math.sin(fl); this.mesh.position.set(0, hy - hy * cf + hz * sf - 0.1 * tk, hz - hy * sf - hz * cf); if (!fl) this.mesh.position.set(0, 0, 0);
@@ -250,7 +258,7 @@ export class Rig {
     T[I.t1 * 3] = 0.45 - run * 0.4; T[I.t1 * 3 + 1] = Math.sin(t * 3) * 0.25; T[I.t2 * 3 + 1] = Math.sin(t * 3 - 0.8) * 0.35;
     if (this.look.wings !== undefined) { const fl = !o.ground || sp > 5 ? Math.sin(t * 7) * 0.75 : 0.95 + Math.sin(t * 1.4) * 0.05, fd = !o.ground || sp > 5 ? 0 : 1; T[I.gL * 3 + 2] = fl; T[I.gR * 3 + 2] = -fl; T[I.gL * 3 + 1] = fd * 0.9; T[I.gR * 3 + 1] = -fd * 0.9; T[I.gL2 * 3 + 2] = fd ? -0.3 : fl * 0.6; T[I.gR2 * 3 + 2] = -T[I.gL2 * 3 + 2]; T[I.gL2 * 3 + 1] = fd * 1.4; T[I.gR2 * 3 + 1] = -fd * 1.4; }
   }
-  dispose() { this.group.removeFromParent(); this.mat.dispose(); (this.face?.material as THREE.Material)?.dispose(); this.string?.geometry.dispose(); this.mesh.skeleton.dispose(); }
+  dispose() { this.group.removeFromParent(); this.mark?.dispose(); this.mat.dispose(); (this.face?.material as THREE.Material)?.dispose(); this.string?.geometry.dispose(); this.mesh.skeleton.dispose(); }
 }
 const WMAT = toonMat(), WLINE = LINE.clone(), STRING = new THREE.LineBasicMaterial({ color: 0xfff2d8 });
 const DOWN = new THREE.Vector3(0, -1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4();

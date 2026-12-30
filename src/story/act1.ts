@@ -129,7 +129,7 @@ maelis: Oh, that was a terrible lie. I’m going to enjoy you.
 == mantle_go
 Somewhere up ahead, something very large hears the six of them talking, and gets to its feet.
 @surge
-@toast Your Surge gauge is full. Press V, or the flame button, to let it out.
+@toast Your Surge gauge is full. Press V, or tap the mark, to let it out.
 ? flag.wardenDead -> mantle_late
 @next scrap 4
 -> end

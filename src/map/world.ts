@@ -63,6 +63,7 @@ export class PaperWorld {
   growth() { for (const id of this.s.roster) for (const q of grow(this.s, id)) this.heard.push({ k: 'note', text: `${COMP[id].name.split(' ')[0]} has grown: ${q.n}` }); }
   teleport(x: number, z: number) { this.player.pos.set(x, 0, z); for (const c of this.comps) c.pos.set(x + 1, 0, z + 1); }
   rest() { if ((this.s.items.draught ?? 0) < 3) this.s.items.draught = 3; }
+  lit = 0; keeper() { return { x: 0, z: 0, take() {} }; }
   groundAt() { return 0; } refresh() {} save() {} sfx2() {} dressHero() {} bossMet() {} tick() {}
   enterDungeon(p: Poi) {
     this.back.copy(this.player.pos); for (const f of this.fighters.slice()) if (f.kind === 'enemy') this.remove(f); const room = { x: 0, z: 0, w: 5, d: 5, kind: 'fight' }; this.dungeon = { rooms: [room, room, room], boss: room }; this.dungeonPoi = p; this.inter = []; this.teleport(0, 0);

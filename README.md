@@ -30,7 +30,7 @@ Serve the build rather than opening the file straight from disk: Chrome can drop
 | Evade | Tap Shift | Runner |
 | Lock on, switch | Tab; wheel, Z/X or a sideways flick | Eye; flick the right side |
 | Skills, swap page | 1 to 4, Q | Round buttons, arrows |
-| Surge | V when full | Flame |
+| Surge | V when full | The mark |
 | Menu, map | I, M | Menu button, minimap |
 
 Gamepads work too.

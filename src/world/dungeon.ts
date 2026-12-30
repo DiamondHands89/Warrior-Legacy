@@ -13,7 +13,7 @@ const C = 4; // metres per tile
 
 /** Seeded room-and-corridor dungeon laid out on a tile grid. */
 export class Dungeon {
-  group = new THREE.Group(); rooms: Room[] = []; tiles: Uint8Array; N = 64; ox = 0; oz = 0; torches: THREE.Vector3[] = []; start = new THREE.Vector3(); exit = new THREE.Vector3(); boss = new THREE.Vector3(); chests: THREE.Vector3[] = []; bossR = 10; theme: typeof THEME.crypt; seen = new Set<number>(); posts: { x: number; z: number; r: number }[] = [];
+  group = new THREE.Group(); rooms: Room[] = []; tiles: Uint8Array; N = 64; ox = 0; oz = 0; torches: THREE.Vector3[] = []; start = new THREE.Vector3(); exit = new THREE.Vector3(); boss = new THREE.Vector3(); chests: THREE.Vector3[] = []; bossR = 10; theme: typeof THEME.crypt; seen = new Set<number>(); posts: { x: number; z: number; r: number }[] = []; /** Things that were left lying in here. */ props: { update(dt: number): void; dispose(): void }[] = [];
   constructor(seed: number, public themeId: string, nRooms: number) {
     const r = rng(seed), N = this.N, T = (this.tiles = new Uint8Array(N * N)); this.theme = THEME[themeId];
     let cx = 32, cz = 56; const put = (i: number, j: number, w: number, d: number, kind: Room['kind']) => { const R: Room = { i, j, w, d, x: 0, z: 0, kind }; for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) T[(j + b) * N + i + a] = 1; this.rooms.push(R); return R; };
@@ -30,6 +30,8 @@ export class Dungeon {
     if (!this.rooms.some(q => q.kind === 'treasure') && this.rooms.length > 3) this.rooms[2].kind = 'treasure';
     for (const R of this.rooms) { R.x = (R.i + R.w / 2) * C; R.z = (R.j + R.d / 2) * C; } this.build(r);
   }
+  /** A place to sit against the wall of a room, looking into it: the far wall if it has one, near the middle. */
+  seat(R: Room) { let bk = 1e9, best = { x: R.x, z: R.z, a: 0 }; for (const [dx, dz, a, c] of [[0, -1, 0, 0], [-1, 0, Math.PI / 2, 2], [1, 0, -Math.PI / 2, 2], [0, 1, Math.PI, 5]]) { const n = dz ? R.w : R.d; for (let q = 0; q < n; q++) { const i = dz ? R.i + q : dx > 0 ? R.i + R.w - 1 : R.i, j = dx ? R.j + q : dz > 0 ? R.j + R.d - 1 : R.j, k = Math.abs(q - (n - 1) / 2) + c; if (k < bk && !this.open(i + dx, j + dz)) { bk = k; best = { x: (i + 0.5 + dx * 0.5) * C, z: (j + 0.5 + dz * 0.5) * C, a }; } } } return best; }
   private open(i: number, j: number) { return i >= 0 && j >= 0 && i < this.N && j < this.N && this.tiles[j * this.N + i] > 0; }
   private build(r: Rng) {
     const g = new Geo(), T = this.theme, N = this.N, H = 5.2, rough = ['cave', 'fen', 'ice'].includes(this.themeId) ? 0.55 : 0.06;
@@ -57,5 +59,5 @@ export class Dungeon {
   reach(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.3); for (let q = 1; q <= n; q++) { const t = q / n; if (!this.open(Math.floor((ax + (bx - ax) * t) / C), Math.floor((az + (bz - az) * t) / C))) return (q - 1) / n; } return 1; }
   roomAt(x: number, z: number) { const i = x / C, j = z / C; return this.rooms.findIndex(r => i >= r.i && i < r.i + r.w && j >= r.j && j < r.j + r.d); }
   drawMap(g: CanvasRenderingContext2D, px: number, pz: number, S: number, scale: number) { const N = this.N; g.fillStyle = '#c9b9a0'; const q = C * scale; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (this.tiles[j * N + i]) { const ri = this.roomAt((i + 0.5) * C, (j + 0.5) * C); if (ri >= 0 ? !this.seen.has(ri) : !this.rooms.some((R, n) => this.seen.has(n) && i >= R.i - 4 && i < R.i + R.w + 4 && j >= R.j - 4 && j < R.j + R.d + 4)) continue; g.fillStyle = ri === this.rooms.length - 1 ? '#a8402f' : ri >= 0 ? '#a89a84' : '#7d7364'; g.fillRect(S / 2 + (i * C - px) * scale, S / 2 + (j * C - pz) * scale, q + 0.5, q + 0.5); } }
-  dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.group.removeFromParent(); }
+  dispose() { for (const p of this.props) p.dispose(); this.props = []; this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.group.removeFromParent(); }
 }

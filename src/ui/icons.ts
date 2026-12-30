@@ -2,6 +2,7 @@ import { EL, type Element } from '../game/vfx';
 import type { Behaviour } from '../data/skills';
 import type { Slot } from '../data/items';
 import type { WeaponType } from '../game/rig';
+import { KNOT, threadPath } from '../data/knot';
 
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 /** One glyph per kind of technique, tinted by its element. All drawn on a 24 grid. */
@@ -18,5 +19,7 @@ const P: Record<string, string> = {
   attack: 'M4 20l3-3M6 14l4 4M9 15 20 4l-1 5-7 7', heavy: 'M5 21 13 9M9 4l9 6-2.500 4-9-6z', dodge: 'M5 19c1-7 5-9 9-9M14 10l-3-4M14 10l-4 3M17 5a2 2 0 1 1 0 .1M8 21h11', block: 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z', jump: 'M12 20V6M6 12l6-7 6 7', lock: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5', page: 'M5 9h13l-4-4M19 15H6l4 4', surge: 'M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-6 1-10', menu: 'M4 6h16M4 12h16M4 18h16', next: 'M9 5l7 7-7 7',
   weapon: 'M4 20l3-3M6 14l4 4M9 15 20 4l-1 5-7 7', head: 'M5 14V11a7 7 0 0 1 14 0v3l-2 6H7zM9 13h2M13 13h2', chest: 'M7 4l-4 4 2 4 2-1v9h10v-9l2 1 2-4-4-4-5 3z', hands: 'M7 21v-6l-3-4 2-1 2 2V4h2v6h1V3h2v7h1V5h2v9l-2 7z', legs: 'M8 3h4v10l6 4v4H7z', charm: 'M12 3v5M12 8l5 6-5 7-5-7zM9 3h6',
 };
-export const icon = (k: string) => `<svg viewBox="0 0 24 24" class="ic"><path d="${P[k] ?? ''}"/></svg>`;
+/** The Surge wears the Mantle’s own mark. */
+const KNOT_PATH = KNOT.map((_, i) => threadPath(i, 10.6)).join('');
+export const icon = (k: string) => k === 'surge' ? `<svg viewBox="0 0 24 24" class="ic knot"><g transform="translate(12 12)"><path d="${KNOT_PATH}"/></g></svg>` : `<svg viewBox="0 0 24 24" class="ic"><path d="${P[k] ?? ''}"/></svg>`;
 export const slotIcon = (s: Slot, wt?: WeaponType) => { void wt; return icon(s); };
