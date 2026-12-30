@@ -16,9 +16,10 @@ import { elC, hex, icon, skillIcon, slotIcon } from './icons';
 import { knotSvg } from '../data/knot';
 import { fresh, maker, mirror } from './maker';
 import { memories, memoryEnd } from './memories';
+import { arenaEnd, arenaPage, arenaPause, arenaTitle } from './arena';
 
-type Tab = 'hero' | 'gear' | 'skills' | 'awaken' | 'party' | 'journal' | 'memories' | 'map' | 'choir' | 'store' | 'settings';
-const TABS: [Tab, string][] = [['hero', 'Hero'], ['gear', 'Gear'], ['skills', 'Skills'], ['awaken', 'Awakening'], ['party', 'Party'], ['journal', 'Journal'], ['memories', 'Memories'], ['map', 'Map'], ['choir', 'Choir'], ['store', 'Gilt Store'], ['settings', 'Settings']];
+type Tab = 'hero' | 'gear' | 'skills' | 'awaken' | 'party' | 'journal' | 'memories' | 'map' | 'choir' | 'store' | 'arena' | 'settings';
+const TABS: [Tab, string][] = [['hero', 'Hero'], ['gear', 'Gear'], ['skills', 'Skills'], ['awaken', 'Awakening'], ['party', 'Party'], ['journal', 'Journal'], ['memories', 'Memories'], ['map', 'Map'], ['choir', 'Choir'], ['store', 'Gilt Store'], ['arena', 'Arena'], ['settings', 'Settings']];
 const pct = (v: number) => `${v > 0 ? '+' : ''}${+(v * 100).toFixed(1)}%`;
 const em = (t: string) => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
@@ -46,6 +47,9 @@ export class Ui {
   fade(f: () => void) { this.fadeE.classList.add('on'); const g = this.g; g.input.enabled = false; setTimeout(() => { f(); setTimeout(() => { this.fadeE.classList.remove('on'); if (g.mode === 'play') g.input.enabled = true; }, 160); }, 380); }
   toast(t: string) { this.g.hud.toast(t); }
   memoryEnd() { memoryEnd(this, this.g); }
+  arenaEnd() { arenaEnd(this, this.g); }
+  /** The settings page inside whatever sheet is open. */
+  settings() { this.settingsTab(false); }
 
   /* ---------- Dialogue ---------- */
   say(name: string, text: string, col: string, kind: string, pitch = 140): Promise<void> {
@@ -61,19 +65,19 @@ export class Ui {
   title() {
     const g = this.g; g.stage = null; g.mode = 'title'; g.hud.show(false); g.input.enabled = false; const saves = [0, 1, 2].map(i => loadGame(i));
     const last = saves.filter(Boolean).sort((a, b) => b!.play - a!.play)[0];
-    this.show(`<div class="ttl"><h1><span>Warrior</span><span>Legacy</span></h1><p class="tag">Nobody finds the Mantle on purpose.</p></div><div class="slots">${saves.map((s, i) => s ? `<div class="slot"><button data-do="load:${i}"><b>${esc(s.hero.name)}</b><span>${s.lv >= MAX_LV ? 'Max Level' : 'Level ' + s.lv} ${CLASS[s.hero.cls].name}, ${titleOf(s).n}</span><small>${Math.floor(s.play / 3600)}h ${Math.floor(s.play / 60) % 60}m</small></button><button class="x" data-do="${this.ctx.wipe === i ? 'wipe2' : 'wipe'}:${i}" aria-label="Delete">${this.ctx.wipe === i ? 'Delete?' : '✕'}</button></div>` : `<div class="slot empty"><button data-do="new:${i}"><b>New legacy</b><span>Empty thread</span></button></div>`).join('')}</div><div class="foot"><button data-do="opt">Settings</button><button data-do="imp">Load a save code</button></div>`, 'title', null); void last;
-    this.acts = { load: i => { audio.init(); const s = loadGame(+i); if (s) this.fade(() => { this.hide(); g.start(s); }); }, new: i => { audio.init(); this.create(+i); }, wipe: i => { this.ctx.wipe = +i; this.title(); }, wipe2: i => { wipeGame(+i); this.ctx.wipe = -1; this.title(); }, opt: () => { audio.init(); this.titleSettings(); }, imp: () => this.codeBox(saves.findIndex(s => !s)) };
+    this.show(`<div class="ttl"><h1><span>Warrior</span><span>Legacy</span></h1><p class="tag">Nobody finds the Mantle on purpose.</p></div><div class="slots">${saves.map((s, i) => s ? `<div class="slot"><button data-do="load:${i}"><b>${esc(s.hero.name)}</b><span>${s.lv >= MAX_LV ? 'Max Level' : 'Level ' + s.lv} ${CLASS[s.hero.cls].name}, ${titleOf(s).n}</span><small>${Math.floor(s.play / 3600)}h ${Math.floor(s.play / 60) % 60}m</small></button><button class="x" data-do="${this.ctx.wipe === i ? 'wipe2' : 'wipe'}:${i}" aria-label="Delete">${this.ctx.wipe === i ? 'Delete?' : '✕'}</button></div>` : `<div class="slot empty"><button data-do="new:${i}"><b>New legacy</b><span>Empty thread</span></button></div>`).join('')}</div><div class="foot"><button data-do="arena">The Arena</button><button data-do="opt">Settings</button><button data-do="imp">Load a save code</button></div>`, 'title', null); void last;
+    this.acts = { load: i => { audio.init(); const s = loadGame(+i); if (s) this.fade(() => { this.hide(); g.start(s); }); }, new: i => { audio.init(); this.create(+i); }, wipe: i => { this.ctx.wipe = +i; this.title(); }, wipe2: i => { wipeGame(+i); this.ctx.wipe = -1; this.title(); }, arena: () => { audio.init(); arenaTitle(this, g, null); }, opt: () => { audio.init(); this.titleSettings(); }, imp: () => this.codeBox(saves.findIndex(s => !s)) };
   }
   private titleSettings() { this.show(`<div class="sheet"><header><h2>Settings</h2><button class="x" data-do="back" aria-label="Close">✕</button></header><div class="body"></div></div>`, 'mid', () => this.title()); this.acts = { back: () => this.title() }; this.settingsTab(false); }
   private codeBox(slot: number) { this.show(`<div class="sheet"><header><h2>Load a save code</h2><button class="x" data-do="back" aria-label="Close">✕</button></header><div class="body"><p class="dim">Paste a code copied from Settings on another device.${slot < 0 ? ' All three slots are full. Delete one first.' : ''}</p><textarea rows="6" aria-label="Save code"></textarea><button class="go" data-do="ok" ${slot < 0 ? 'disabled' : ''}>Load</button><p class="err"></p></div></div>`, 'mid', () => this.title()); this.acts = { back: () => this.title(), ok: () => { const s = importCode((this.panel.querySelector('textarea') as HTMLTextAreaElement).value, slot); if (s) this.title(); else this.panel.querySelector('.err')!.textContent = 'That code could not be read. Check that all of it was copied.'; } }; }
   create(slot: number) { maker(this, this.g, fresh(), { slot }); }
 
   /* ---------- Main menu ---------- */
-  openMenu(tab?: Tab | string) { const g = this.g; if (g.mode !== 'play') return; if (g.inCombat && tab !== 'map') { /* the world waits for you either way */ } this.halt(); audio.play('open'); if (tab) this.tab = tab as Tab; this.menu(); }
+  openMenu(tab?: Tab | string) { const g = this.g; if (g.mode !== 'play') return; if (g.arena.on) { if (tab !== 'map') arenaPause(this, g); return; } if (g.inCombat && tab !== 'map') { /* the world waits for you either way */ } this.halt(); audio.play('open'); if (tab) this.tab = tab as Tab; this.menu(); }
   menu(tab?: Tab) { if (tab) this.tab = tab;
     const s = this.g.s, dot: Partial<Record<Tab, boolean>> = { hero: s.sp > 0, awaken: canAwaken(s) && s.gold >= awakeCost(s.awake.length), skills: SKILLS.some(k => canLearn(s, k.id)) }; this.show(`<div class="menu"><nav>${TABS.filter(t => t[0] !== 'choir' || s.flags.mantle).map(([k, n]) => `<button class="${k === this.tab ? 'on' : ''} ${dot[k] ? 'dot' : ''}" data-do="tab:${k}">${n}</button>`).join('')}</nav><button class="x close" data-do="close" aria-label="Close">✕</button><div class="purse"><span title="Gold">◉ ${fmt(s.gold)}</span><span class="gilt" title="Gilt Threads">∿ ${fmt(s.gilt)}</span></div><div class="body"></div></div>`, 'full', this.resume);
     this.acts = { tab: v => { this.tab = v as Tab; this.menu(); }, close: () => this.resume() }; this.panel.querySelector('nav .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-    ({ hero: () => this.heroTab(), gear: () => this.gearTab(), skills: () => this.skillsTab(), awaken: () => this.awakenTab(), party: () => this.partyTab(), journal: () => this.journalTab(), memories: () => memories(this, this.g), map: () => this.mapTab(), choir: () => this.choirTab(), store: () => this.storeTab(), settings: () => this.settingsTab(true) })[this.tab]();
+    ({ hero: () => this.heroTab(), gear: () => this.gearTab(), skills: () => this.skillsTab(), awaken: () => this.awakenTab(), party: () => this.partyTab(), journal: () => this.journalTab(), memories: () => memories(this, this.g), map: () => this.mapTab(), choir: () => this.choirTab(), store: () => this.storeTab(), arena: () => this.arenaTab(), settings: () => this.settingsTab(true) })[this.tab]();
   }
   put(html: string) { const y = this.body!.scrollTop; this.body!.innerHTML = html; this.body!.scrollTop = y; }
   private purse() { const p = this.panel.querySelector('.purse'); if (p) p.innerHTML = `<span>◉ ${fmt(this.g.s.gold)}</span><span class="gilt">∿ ${fmt(this.g.s.gilt)}</span>`; }
@@ -175,6 +179,9 @@ export class Ui {
     Object.assign(this.acts, { buy: (id: string) => { const s = g.s, e = STORE.find(q => q.id === id)!, cos = ['mantle', 'outfit', 'aura'].includes(e.kind); if (!cos || !s.cos.own.includes(id)) { if (s.gilt < e.cost) return; s.gilt -= e.cost; audio.play('coin'); } if (cos) { if (!s.cos.own.includes(id)) s.cos.own.push(id); (s.cos as any)[e.kind] = id; g.dressHero(); } else if (e.kind === 'gold') s.gold += e.v * this.purseOf(); else if (e.kind === 'boost') { s.boost += e.v; s.boostMul = 1; } else s.items[e.v[0]] = (s.items[e.v[0]] ?? 0) + e.v[1]; draw(); } }); draw();
   }
   private purseOf() { return Math.round(foeGold(this.g.s.lv, 12) / 10) * 10; }
+
+  /* ---------- Arena ---------- */
+  private arenaTab() { const g = this.g; const no = g.past.inside ? 'Not from inside a memory. Leave it first, and the arena will still be here.' : g.dungeon ? 'Not from down here. Walk out of this place first.' : g.inCombat ? 'Not in the middle of a fight. Finish this one first.' : ''; if (no) { this.put(`<h2>The Arena</h2><p class="dim">${no}</p>`); return; } g.save(); arenaPage(this, g, g.s, () => {}); }
 
   /* ---------- Settings ---------- */
   private settingsTab(inGame: boolean) {

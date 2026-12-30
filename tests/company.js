@@ -1,6 +1,6 @@
 // Runs inside the page. Every way trust can end, for every companion: warning, talking them round, parting quietly, and a fight that is won, lost or fled.
 window.playLoyalty = async g => {
-  const B = makeBot(g), S = g.story, s = g.s, bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, names = Object.keys(__CO).filter(id => __CO[id].steps); let n = 0;
+  const B = makeBot(g), S = g.story, s = g.s, bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, names = Object.keys(__CO).filter(id => __CO[id].steps?.length); let n = 0;
   await B.wait(1, () => 0); s.flags.mantle = true; s.lv = 30; g.refresh(); g.god = true; s.party = []; s.roster = [];
   const clear = () => { for (const f of g.fighters.slice()) if (f.team === 1) g.remove(f); }, seen = id => B.st.scenes.includes(id), fresh = () => { B.st.scenes.length = 0; };
   const setup = (id, flags = {}, others = []) => { clear(); for (const q of s.roster.slice()) S.run('leave ' + q); for (const k of Object.keys(s.flags)) if (/^(doubt|kept)_|^(ward|levy|corvane|brannoc|sera|isolde|grain|hagEnd|gentleDead|turning|sided|seraWhy|branTolley|isoList|corList)$/.test(k)) delete s.flags[k]; s.axes = [0, 0, 0, 0]; s.bonds = {}; g.teleport(-40, 540); for (const q of [id, ...others]) S.run('recruit ' + q); Object.assign(s.flags, flags); fresh(); };

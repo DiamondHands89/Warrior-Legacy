@@ -26,7 +26,7 @@ export const COMBO: Record<WeaponType | 'none', { l: Move[]; h: Move; el?: 'clas
 
 /** Something a fighter decided to do, small enough to send to another machine and complete enough to be done there in the same way. `y` is where they face, `t` whom they aim at. */
 export type Deed =
-  | { k: 'jump' } | { k: 'dodge'; y: number; b?: boolean } | { k: 'plunge'; y: number } | { k: 'surge' }
+  | { k: 'stop' } | { k: 'jump' } | { k: 'dodge'; y: number; b?: boolean } | { k: 'plunge'; y: number } | { k: 'surge' }
   | { k: 'swing'; h?: boolean; c: number; d?: boolean; y: number; l: number; p: number; t?: Fighter | null }
   | { k: 'skill'; id: string; r: number; y: number; t?: Fighter | null }
   | { k: 'drink'; id: string } | { k: 'throw'; id: string; y: number; t?: Fighter | null }
@@ -44,6 +44,7 @@ export function swing(f: Fighter, q: { h?: boolean; c: number; d?: boolean }): M
 export function perform(g: Game, f: Fighter, q: Deed) {
   const K = f.kit, me = f === g.player; if ('y' in q && !(q.k === 'dodge' && q.b)) f.yaw = q.y;
   switch (q.k) {
+    case 'stop': f.stop(); return;
     case 'jump': f.vel.y = 9.2; f.ground = false; f.blocking = false; g.sfx('jump', f.pos); return;
     case 'dodge': {
       const dir = q.y, back = !!q.b, sp = (back ? 8.5 : 12) * (1 + (K?.d.mod('spd') ?? 0) * 0.5); f.blocking = false; f.ai.perfect = false; f.dodgeT = 0; f.iframe = 0.36 * (1 + (K?.d.mod('dodge') ?? 0)); g.sfx('dodge', f.pos);

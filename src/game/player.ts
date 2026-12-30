@@ -13,7 +13,7 @@ export class PlayerCtl {
   constructor(private g: Game) {}
 
   update(dt: number) {
-    const g = this.g, f = g.player, I = g.input, K = g.kit; if (!f.alive || f.downT > 0) { I.take(); f.speed = 0; f.blocking = false; return; } K.comboT -= dt; if (K.comboT <= 0 && !f.busy) K.combo = 0;
+    const g = this.g, f = g.player, I = g.input, K = g.kit; if (!f.alive || f.downT > 0 || g.arena.still) { for (const a of I.take()) if (a === 'menu' && g.arena.on) this.onPress(a); f.speed = 0; f.blocking = false; this.buf = null; return; } K.comboT -= dt; if (K.comboT <= 0 && !f.busy) K.combo = 0;
     for (const a of I.take()) this.onPress(a);
     if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null; if (this.buf && this.can(this.buf.a)) { const a = this.buf.a; this.buf = null; this.exec(a); }
     if (I.down.has('attack') && !f.busy && !this.buf && f.ground) { this.held += dt; if (this.held > 0.1) { this.held = 0; this.exec('attack'); } } else if (!I.down.has('attack')) this.held = 0;
@@ -32,7 +32,7 @@ export class PlayerCtl {
   }
   private can(a: Act) { const f = this.g.player; if (f.stunned) return false; const act = f.act; if (!act) return true; if (a === 'dodge') return act.tag !== 'dodge' ? act.t > act.w * 0.4 || act.t < 0.12 : act.t > act.dur * 0.75; if (act.tag === 'light' && (a === 'attack' || a === 'heavy' || a[0] === 's')) return act.t > act.w + (act.dur - act.w) * 0.42; if (act.tag === 'dodge' && a === 'attack') return act.t > act.dur * 0.55; return false; }
   /** A tap of guard opens a deflect window that outlives the button press. Mashing narrows it; a good deflect resets it. It also cuts short the tail of a light attack. */
-  private tapGuard() { const f = this.g.player, a = f.act; f.tapW = f.tapT < 0.38 && !f.tapGood ? 0.45 : 1; f.tapT = 0; f.tapGood = false; if (a?.tag === 'light' && (a.t > a.w + 0.04 || a.t < a.w * 0.4)) f.stop(); }
+  private tapGuard() { const f = this.g.player, a = f.act; f.tapW = f.tapT < 0.38 && !f.tapGood ? 0.45 : 1; f.tapT = 0; f.tapGood = false; if (a?.tag === 'light' && (a.t > a.w + 0.04 || a.t < a.w * 0.4)) this.g.deed(f, { k: 'stop' }); }
   private stam(n: number) { if (spend(this.g.player, n)) return true; this.g.hud.lowStam(); return false; }
 
   private exec(a: Act) {
