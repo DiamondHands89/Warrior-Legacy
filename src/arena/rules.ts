@@ -4,7 +4,7 @@ import { COMP, VOICES } from '../data/people';
 import { HIRED } from './hired';
 import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
 import { MAX_LV, derive, foeHp, mitigate, newState, type GameState, type Hero } from '../game/state';
-import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES } from '../game/figure';
+import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES, moldOf } from '../game/figure';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
 import { clamp, has, hashStr } from '../core/util';
 
@@ -33,7 +33,7 @@ export const tidy = (v: unknown, d = 'Nobody', n = 16) => (typeof v === 'string'
 const color = (v: unknown, d: number) => int(v, 0, 0xffffff, d);
 function readHero(o: any): Hero | null {
   if (!has(CLASS, o?.cls)) return null; const h: Hero = { name: tidy(o.name), cls: o.cls, skin: color(o.skin, SKINS[4]), hair: color(o.hair, HAIRS[2]), hairStyle: one(o.hairStyle, STYLES) ?? 'short', fem: !!o.fem, build: int(o.build, 0, 2, 1), eye: color(o.eye, IRISES[0]) };
-  h.body = one(o.body, BODIES); h.face = one(o.face, FACES); h.nose = one(o.nose, NOSES); h.eyes = one(o.eyes, EYES); h.lips = one(o.lips, LIPS); h.brows = one(o.brows, BROWS); h.marks = one(o.marks, MARKS); h.tex = one(o.tex, TEXTURES); h.beard = one(o.beard, BEARDS);
+  h.body = one(o.body, BODIES); h.face = one(o.face, FACES); h.nose = one(o.nose, NOSES); h.eyes = one(o.eyes, EYES); h.lips = one(o.lips, LIPS); h.brows = one(o.brows, BROWS); h.marks = one(o.marks, MARKS); h.tex = one(o.tex, TEXTURES); h.beard = one(o.beard, BEARDS); const mold = moldOf(o.mold); if (mold) h.mold = mold;
   for (const k of ['mus', 'soft', 'curve', 'bust', 'hips', 'bulk', 'tall'] as const) if (typeof o[k] === 'number') h[k] = num(o[k], RANGE[k][0], RANGE[k][1]); if (typeof o.hlen === 'number') h.hlen = num(o.hlen, 0, 1); return h;
 }
 const SLOTS: Slot[] = ['weapon', 'head', 'chest', 'hands', 'legs', 'charm'], WT = ['sword', 'greatsword', 'daggers', 'spear', 'staff', 'bow', 'gauntlets', 'hammer', 'scythe'], EL = ['physical', 'fire', 'frost', 'storm', 'stone', 'wind', 'shadow', 'radiant', 'venom'];

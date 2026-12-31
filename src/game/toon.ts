@@ -1,3 +1,4 @@
+import { FACE_GL } from './facemap';
 import * as THREE from 'three';
 import type { V3 } from '../world/geo';
 import { BLANK } from './cloth';
@@ -12,7 +13,7 @@ export const vivid = (c: number, s = 1.3, l = 0.1) => { _c.set(c).getHSL(_h, THR
 /** What a surface is made of. It decides how the two-tone light falls on it. The last three are hair with a pattern of its own: coils, plaits and twists. */
 export const MT = { cloth: 0, skin: 1, metal: 2, hair: 3, coil: 4, plait: 5, twist: 6 } as const;
 export type Wt = [number, number][];
-export interface Pt { p: V3; c: number; w?: Wt; /** Above 0 it gives off light, below 0 it lies in a crease. */ g?: number; n?: V3; /** Place on the tailoring sheet. */ t?: [number, number] }
+export interface Pt { p: V3; c: number; w?: Wt; /** Above 0 it gives off light, below 0 it lies in a crease. */ g?: number; n?: V3; /** Place on the tailoring sheet. */ t?: [number, number]; /** Weight of the ink line here, if not that of the whole piece. */ ow?: number }
 export interface GOpt { mt?: number; ow?: number; wrapU?: boolean; wrapV?: boolean; hard?: boolean; ref?: (u: number, v: number) => V3; nfn?: (p: V3, n: THREE.Vector3) => void; flip?: boolean; /** Let colours run into each other instead of meeting at a crisp edge. */ blend?: boolean }
 /** One flat piece of a surface with its own colour. */
 export interface Tri { p: [V3, V3, V3]; c: number; g?: number }
@@ -30,7 +31,7 @@ export class Skin {
   constructor(public detail = 1) {}
 
   private emit(P: Pt[], tri: number[], N: THREE.Vector3[], o: GOpt) {
-    const mt = o.mt ?? 0, ow = o.ow ?? 1, put = (i: number, n: THREE.Vector3, l: THREE.Vector3) => { const v = P[i]; this.pos.push(...v.p); this.nor.push(n.x, n.y, n.z); this.out.push(l.x, l.y, l.z, ow); _c.set(v.c); this.col.push(_c.r, _c.g, _c.b); this.mat.push(mt, v.g ?? 0); const t = v.t ?? BLANK; this.uv.push(t[0], t[1]); const w = v.w ?? this.w0; for (let k = 0; k < 4; k++) { this.bi.push(w[k]?.[0] ?? 0); this.bw.push(w[k]?.[1] ?? 0); } };
+    const mt = o.mt ?? 0, ow = o.ow ?? 1, put = (i: number, n: THREE.Vector3, l: THREE.Vector3) => { const v = P[i]; this.pos.push(...v.p); this.nor.push(n.x, n.y, n.z); this.out.push(l.x, l.y, l.z, v.ow ?? ow); _c.set(v.c); this.col.push(_c.r, _c.g, _c.b); this.mat.push(mt, v.g ?? 0); const t = v.t ?? BLANK; this.uv.push(t[0], t[1]); const w = v.w ?? this.w0; for (let k = 0; k < 4; k++) { this.bi.push(w[k]?.[0] ?? 0); this.bw.push(w[k]?.[1] ?? 0); } };
     const base = this.pos.length / 3;
     if (!o.hard) { for (let i = 0; i < P.length; i++) { let n = N[i]; if (o.nfn) { n = N[i].clone(); o.nfn(P[i].p, n); n.normalize(); } put(i, n, N[i]); } for (const t of tri) this.idx.push(base + t); return; }
     for (let t = 0; t < tri.length; t += 3) { const [a, b, c] = [tri[t], tri[t + 1], tri[t + 2]]; _p.set(...P[a].p); _q.set(...P[b].p).sub(_p); _r.set(...P[c].p).sub(_p); const n = new THREE.Vector3().crossVectors(_q, _r); if (n.lengthSq() < 1e-14) continue; n.normalize(); const k = this.pos.length / 3; put(a, n, N[a]); put(b, n, N[b]); put(c, n, N[c]); this.idx.push(k, k + 1, k + 2); }
@@ -129,6 +130,7 @@ ${LIT}`;
 const FS = `uniform vec3 uFlash,uRim;uniform float uDis,uSee;${HEAD}
 #ifdef FACE
 uniform sampler2D uMap;uniform vec4 uFr;
+${FACE_GL}
 #endif
 #ifdef SEWN
 uniform sampler2D uSew;uniform vec3 uC2,uTr;uniform float uMus;
@@ -143,7 +145,7 @@ L=directionalLights[0].direction;
 #endif
 float mt=vM.x,nl=dot(N,L),nv=max(dot(N,V),0.);vec3 base=vC,col;float al=1.;
 #ifdef FACE
-vec4 tx=texture2D(uMap,vOp.xy*uFr.zw+uFr.xy);if(tx.a<.02)discard;base=tx.rgb;al=tx.a;nl=max(nl,.3);
+vec4 tx=face(vOp);if(tx.a<.02)discard;base=tx.rgb;al=tx.a;
 #endif
 float ink=0.,gilt=0.;
 #ifdef SEWN
@@ -155,6 +157,9 @@ if(mt<4.5){vec3 q=vOp*84.;q+=sin(q.yzx*.9+1.7)*.35;vec3 i=floor(q),o=h3(i),e=fra
 else{float k=vU.y*64.,s=fract(mt<5.5?k+abs(fract(vU.x*2.)-.5)*1.3:k+vU.x*2.),fw=fwidth(k);knit=mix(.75,smoothstep(.0,.2,s)*smoothstep(1.,.8,s),1.-smoothstep(.35,.9,fw));base*=mix(mt<5.5?.46:.62,1.1,knit);}}
 float b=smoothstep(.0,.045,nl-(hair?.16:.06));
 vec3 sh=skin?vec3(.86,.61,.60):hair?vec3(.60,.55,.76):vec3(.62,.58,.79);
+#ifdef FACE
+sh=mix(sh,vec3(.94,.86,.86),.45*step(.55,base.b));
+#endif
 if(skin)sh=mix(sh,vec3(1.,.74,.66),smoothstep(-.22,.05,nl)*(1.-b));
 col=base*mix(sh,vec3(1.),b);
 #ifndef FACE
@@ -188,7 +193,7 @@ void main(){vec3 c=vC*vC*.22+vec3(.018,.008,.014);c=mix(c*lvl(),vC*.75,clamp(vM.
 }`;
 const uni = (x: any = {}) => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...x });
 /** Two-tone character material. Per-character uniforms live in `userData.u`. */
-export function toonMat(face?: { map: THREE.Texture; fr: THREE.Vector4; u: any }, sew?: { map: THREE.Texture; c2: number; trim: number; /** How strongly muscle is drawn on bare skin. */ mus?: number }) {
+export function toonMat(face?: { map: THREE.Texture | null; fr: THREE.Vector4; u: any }, sew?: { map: THREE.Texture; c2: number; trim: number; /** How strongly muscle is drawn on bare skin. */ mus?: number }) {
   const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 }, uSee: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}), ...(sew ? { uSew: { value: sew.map }, uC2: { value: new THREE.Color(sew.c2) }, uTr: { value: new THREE.Color(sew.trim) }, uMus: { value: sew.mus ?? 1 } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(sew ? { defines: { SEWN: '' } } : {}), ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); if (sew) m.uniforms.uSew = { value: sew.map }; m.userData.u = u; return m;
 }

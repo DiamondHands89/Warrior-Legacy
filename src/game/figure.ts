@@ -26,21 +26,24 @@ export const BODY = Object.fromEntries(BODIES.map(b => [b.id, b])) as Record<str
 export const RANGE: Record<keyof Body, [number, number]> = { mus: [0, 1.5], soft: [0, 1], curve: [0, 1], bust: [0, 1], hips: [0, 1], bulk: [0.84, 1.34], tall: [0.9, 1.1] };
 
 /* ---------- Faces ---------- */
-/** `jaw` widens the jaw, `cheek` the cheekbones and `tem` the temples; `chin` is its length in metres and `sq` how square it is. */
-export interface Skull { jaw: number; cheek: number; tem: number; chin: number; sq: number }
+/** `jaw` widens the jaw, `cheek` the cheekbones and `tem` the temples; `chin` is how much longer it is, in metres, `cw` how broad, `sq` how square, and `fat` runs from hollow cheeks to full ones. */
+export interface Skull { jaw: number; cheek: number; tem: number; chin: number; cw: number; sq: number; fat: number }
 export const FACES: (Opt & Skull)[] = [
-  { id: 'oval', n: 'Oval', jaw: 0, cheek: 0, tem: 0, chin: 0.002, sq: 0 },
-  { id: 'round', n: 'Round', jaw: 0.13, cheek: 0.07, tem: 0.01, chin: -0.006, sq: 0.2 },
-  { id: 'square', n: 'Square', jaw: 0.24, cheek: 0.01, tem: 0.015, chin: 0, sq: 1 },
-  { id: 'heart', n: 'Heart', jaw: -0.16, cheek: 0.05, tem: 0.04, chin: 0.004, sq: -0.4 },
-  { id: 'long', n: 'Long', jaw: 0.01, cheek: -0.035, tem: -0.02, chin: 0.013, sq: 0.35 },
-  { id: 'diamond', n: 'Angular', jaw: -0.05, cheek: 0.09, tem: -0.035, chin: 0.005, sq: 0.1 }
+  { id: 'oval', n: 'Oval', jaw: 0, cheek: 0.01, tem: 0, chin: 0.002, cw: 0, sq: 0, fat: 0 },
+  { id: 'round', n: 'Round', jaw: 0.17, cheek: 0.07, tem: 0.01, chin: -0.009, cw: 0.35, sq: 0.1, fat: 0.95 },
+  { id: 'square', n: 'Square', jaw: 0.3, cheek: 0.01, tem: 0.015, chin: 0.001, cw: 1, sq: 1, fat: -0.1 },
+  { id: 'heart', n: 'Heart', jaw: -0.22, cheek: 0.07, tem: 0.05, chin: 0.003, cw: -0.45, sq: -0.4, fat: 0.1 },
+  { id: 'long', n: 'Long', jaw: -0.02, cheek: -0.055, tem: -0.03, chin: 0.016, cw: 0.15, sq: 0.35, fat: -0.35 },
+  { id: 'diamond', n: 'Angular', jaw: -0.1, cheek: 0.13, tem: -0.055, chin: 0.006, cw: -0.35, sq: 0.15, fat: -0.8 },
+  { id: 'broad', n: 'Broad', jaw: 0.22, cheek: 0.09, tem: 0.04, chin: -0.003, cw: 0.7, sq: 0.6, fat: 0.35 },
+  { id: 'gaunt', n: 'Gaunt', jaw: 0.02, cheek: 0.06, tem: -0.04, chin: 0.011, cw: 0.1, sq: 0.6, fat: -1.25 }
 ];
-/** `h` is how far it stands out, `w` its half-width in radians, `tip` the height of the tip and `br` the strength of the bridge. */
-export interface Nose { h: number; w: number; tip: number; br: number }
+/** All in metres but the last four: `h` is how far it stands out, `w` half the width across the nostrils, `len` how much lower the tip sits, `br` how high the bridge starts (0 to 1), `hump` the line from there to the tip (scooped to hooked), `tip` which way it points and `ball` how round the end is. */
+export interface Nose { h: number; w: number; len: number; br: number; hump: number; tip: number; ball: number }
 export const NOSES: (Opt & Nose)[] = [
-  { id: 'straight', n: 'Straight', h: 0.0158, w: 0.2, tip: 0.062, br: 1 }, { id: 'button', n: 'Button', h: 0.0125, w: 0.21, tip: 0.0655, br: 0.55 }, { id: 'broad', n: 'Broad', h: 0.0148, w: 0.33, tip: 0.061, br: 0.8 },
-  { id: 'arched', n: 'Arched', h: 0.0195, w: 0.2, tip: 0.058, br: 1.4 }, { id: 'low', n: 'Low bridge', h: 0.0118, w: 0.27, tip: 0.061, br: 0.35 }, { id: 'sharp', n: 'Sharp', h: 0.0185, w: 0.19, tip: 0.0625, br: 1.1 }
+  { id: 'straight', n: 'Straight', h: 0.0175, w: 0.0122, len: 0, br: 0.5, hump: 0, tip: 0, ball: 0.4 }, { id: 'button', n: 'Button', h: 0.0142, w: 0.0116, len: -0.0045, br: 0.22, hump: -0.55, tip: 0.6, ball: 1.1 }, { id: 'broad', n: 'Broad', h: 0.0168, w: 0.0192, len: 0.0005, br: 0.3, hump: -0.1, tip: 0, ball: 1.3 },
+  { id: 'arched', n: 'Arched', h: 0.0225, w: 0.0122, len: 0.003, br: 0.62, hump: 0.85, tip: -0.35, ball: 0.3 }, { id: 'low', n: 'Low bridge', h: 0.0128, w: 0.0152, len: 0, br: 0.06, hump: -0.35, tip: 0.1, ball: 0.9 }, { id: 'sharp', n: 'Sharp', h: 0.0215, w: 0.0098, len: 0.001, br: 0.6, hump: 0, tip: 0.1, ball: 0 },
+  { id: 'hooked', n: 'Hooked', h: 0.0248, w: 0.0138, len: 0.005, br: 0.6, hump: 1.2, tip: -0.9, ball: 0.4 }, { id: 'snub', n: 'Upturned', h: 0.0168, w: 0.0126, len: -0.0055, br: 0.3, hump: -1, tip: 1.15, ball: 0.6 }
 ];
 /** Width, height, tilt of the outer corner in pixels, roundness of the lid, iris size, and how heavy the fold above it is. */
 export interface Eyes { w: number; h: number; tilt: number; rd: number; iris: number; fold: number }
@@ -48,10 +51,26 @@ export const EYES: (Opt & Eyes)[] = [
   { id: 'almond', n: 'Almond', w: 1, h: 1, tilt: 1, rd: 2.3, iris: 1, fold: 1 }, { id: 'round', n: 'Round', w: 0.97, h: 1.17, tilt: -1, rd: 2.7, iris: 1.08, fold: 1 }, { id: 'narrow', n: 'Narrow', w: 1.08, h: 0.68, tilt: 4, rd: 2.1, iris: 0.92, fold: 0 },
   { id: 'hooded', n: 'Hooded', w: 1.03, h: 0.8, tilt: -1, rd: 3, iris: 0.98, fold: 2 }, { id: 'sharp', n: 'Upturned', w: 1.05, h: 0.9, tilt: 10, rd: 1.9, iris: 0.95, fold: 1 }, { id: 'gentle', n: 'Downturned', w: 1, h: 0.96, tilt: -9, rd: 2.4, iris: 1.05, fold: 1 }
 ];
-export const LIPS: (Opt & { k: number })[] = [{ id: 'thin', n: 'Thin', k: 0 }, { id: 'even', n: 'Even', k: 0.5 }, { id: 'full', n: 'Full', k: 1 }];
+/** Half the width of the mouth, how tall the upper and the lower lip are, all in metres; then the bow of the upper lip and which way the corners go. */
+export interface Lips { w: number; up: number; lo: number; bow: number; cor: number }
+export const LIPS: (Opt & Lips)[] = [
+  { id: 'thin', n: 'Thin', w: 0.0178, up: 0.0026, lo: 0.0038, bow: 0.4, cor: 0 }, { id: 'even', n: 'Even', w: 0.0178, up: 0.0056, lo: 0.0076, bow: 0.8, cor: 0 }, { id: 'full', n: 'Full', w: 0.0196, up: 0.0098, lo: 0.0128, bow: 0.7, cor: 0 },
+  { id: 'bow', n: 'Bow', w: 0.0146, up: 0.0088, lo: 0.0092, bow: 1.9, cor: 0.4 }, { id: 'pout', n: 'Pout', w: 0.0152, up: 0.0066, lo: 0.0138, bow: 0.8, cor: -0.5 }, { id: 'wide', n: 'Wide', w: 0.0252, up: 0.0048, lo: 0.0074, bow: 0.5, cor: 0.5 }
+];
 /** Thickness, arch, and how far the inner end drops. */
 export const BROWS: (Opt & { th: number; arch: number; drop: number })[] = [{ id: 'soft', n: 'Soft', th: 0.8, arch: 1, drop: 0 }, { id: 'straight', n: 'Straight', th: 1.05, arch: 0.15, drop: 0 }, { id: 'arched', n: 'Arched', th: 0.85, arch: 2, drop: -1 }, { id: 'thick', n: 'Heavy', th: 1.6, arch: 0.7, drop: 1 }, { id: 'stern', n: 'Stern', th: 1.2, arch: 0.6, drop: 6 }];
 export const MARKS: Opt[] = [{ id: 'none', n: 'None' }, { id: 'freckles', n: 'Freckles' }, { id: 'mole', n: 'Beauty mark' }, { id: 'scar', n: 'Cheek scar' }, { id: 'eyescar', n: 'Scar over the eye' }, { id: 'lipscar', n: 'Split lip' }, { id: 'vitiligo', n: 'Vitiligo' }, { id: 'paint', n: 'War paint' }, { id: 'lines', n: 'Years' }];
+
+/** Single parts of a face, moved away from the chosen shape. Each runs from −1 to 1 and rests at 0. */
+export type Mold = Partial<Record<MoldKey, number>>;
+export type MoldKey = 'jaw' | 'chin' | 'cw' | 'bone' | 'fat' | 'nl' | 'nw' | 'nh' | 'nb' | 'nt' | 'mw' | 'mu' | 'ml' | 'mc' | 'my' | 'es' | 'eg' | 'et' | 'bh' | 'bw';
+export const MOLD: Record<'face' | 'eyes' | 'brows' | 'nose' | 'lips', [MoldKey, string][]> = {
+  face: [['jaw', 'Jaw width'], ['chin', 'Chin length'], ['cw', 'Chin width'], ['bone', 'Cheekbones'], ['fat', 'Full cheeks']], eyes: [['es', 'Size'], ['eg', 'Distance'], ['et', 'Tilt']], brows: [['bh', 'Height'], ['bw', 'Weight']],
+  nose: [['nl', 'Length'], ['nw', 'Width'], ['nh', 'Depth'], ['nb', 'Bridge'], ['nt', 'Upturned']], lips: [['mw', 'Width'], ['mu', 'Upper lip'], ['ml', 'Lower lip'], ['mc', 'Corners'], ['my', 'Height']]
+};
+export const MOLDS = Object.values(MOLD).flat().map(m => m[0]);
+/** Keeps what is a number, in range, and not at rest. */
+export const moldOf = (o: any): Mold | undefined => { const m: Mold = {}; let any = false; if (o && typeof o === 'object') for (const k of MOLDS) if (typeof o[k] === 'number' && Number.isFinite(o[k]) && Math.abs(o[k]) > 0.004) { m[k] = Math.round(clamp(o[k], -1, 1) * 100) / 100; any = true; } return any ? m : undefined; };
 
 /* ---------- Hair ---------- */
 export const TEXTURES: Opt[] = [{ id: 'straight', n: 'Straight' }, { id: 'wavy', n: 'Wavy' }, { id: 'curly', n: 'Curly' }, { id: 'coily', n: 'Coily' }];
@@ -97,13 +116,19 @@ function parts(L: Look) {
 export const traits = (L: Look) => Object.fromEntries(Object.entries(parts(L)).map(([k, v]) => [k, v.id])) as Record<'face' | 'nose' | 'eyes' | 'lips' | 'brows', string>;
 /** The same face as numbers, for the mesh builder and the painter. */
 export function features(L: Look) {
-  const P = parts(L), F = P.face, kid = (L.scale ?? 1) < 0.8, fem = !!L.fem || kid, s = L.soft ?? 0;
-  return { skull: { jaw: (fem ? -0.075 : 0.19) + F.jaw * (fem ? 0.75 : 1) + s * 0.1, cheek: F.cheek + s * 0.05, tem: F.tem, chin: F.chin - (kid ? 0.003 : 0), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) } as Skull, nose: P.nose as Nose, eyes: P.eyes as Eyes, lips: P.lips.k, brows: P.brows };
+  const P = parts(L), F = P.face, N = P.nose, Q = P.lips, E = P.eyes, B = P.brows, kid = (L.scale ?? 1) < 0.8, fem = !!L.fem || kid, s = L.soft ?? 0, m = (k: MoldKey, up: number, down = up) => { const v = L.mold?.[k] ?? 0; return v * (v > 0 ? up : down) * (kid ? 0.5 : 1); }, small = kid ? 0.62 : fem ? 0.93 : 1.06;
+  return {
+    skull: { jaw: (fem ? -0.075 : 0.17) + F.jaw * (fem ? 0.8 : 1) + s * 0.1 + m('jaw', 0.3, 0.26), cheek: F.cheek + s * 0.04 + m('bone', 0.13, 0.1), tem: F.tem, chin: F.chin * (fem ? 0.85 : 1) - (kid ? 0.003 : 0) + m('chin', 0.016, 0.011), cw: F.cw * (fem ? 0.75 : 1) + (fem ? -0.15 : 0.3) + m('cw', 1.1), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) + m('jaw', 0.25), fat: F.fat + s * 0.5 + m('fat', 1.5) } as Skull,
+    nose: { h: clamp(N.h + m('nh', 0.012, 0.008), 0.0055, 0.034) * small, w: clamp(N.w + m('nw', 0.0085, 0.0048), 0.0066, 0.0255) * (kid ? 0.8 : fem ? 0.94 : 1.06), len: N.len * (kid ? 0.6 : 1) + m('nl', 0.0088, 0.0085), br: clamp(N.br + m('nb', 0.2, 0.3), 0.02, 0.8), hump: N.hump + m('nb', 1.4, 1), tip: N.tip + m('nt', 1.2), ball: N.ball } as Nose,
+    eyes: { ...E, w: E.w * (1 + m('es', 0.24, 0.2)), h: E.h * (1 + m('es', 0.3, 0.24)), iris: E.iris * (1 + m('es', 0.16, 0.12)), tilt: E.tilt + m('et', 13), gap: m('eg', 9, 8) } as Eyes & { gap: number },
+    lips: { w: clamp(Q.w + m('mw', 0.0095, 0.007), 0.0095, 0.034) * (kid ? 0.72 : fem ? 0.95 : 1.06), up: Math.max(0.0012, Q.up * (1 + m('mu', 0, 0.8)) + m('mu', 0.0068, 0)) * (kid ? 0.6 : fem ? 1.04 : 0.92), lo: Math.max(0.0018, Q.lo * (1 + m('ml', 0, 0.75)) + m('ml', 0.0078, 0)) * (kid ? 0.6 : fem ? 1.04 : 0.94), bow: Q.bow, cor: Q.cor + m('mc', 1.5), y: m('my', 0.0055, 0.0055) } as Lips & { y: number },
+    brows: { ...B, th: B.th * (1 + m('bw', 1, 0.6)), up: m('bh', 9, 9) }
+  };
 }
 /** A hero without their clothes on the list: skin, build, face and hair. Older saves only knew three builds. */
 export function person(h: Hero): Look {
   const B = BODY[h.body ?? ['lean', 'athletic', 'muscular'][h.build] ?? 'athletic'] ?? BODY.athletic;
-  return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, hlen: h.hlen, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bust: h.bust ?? (h.curve === undefined ? B.bust : full(h.curve)), hips: h.hips ?? (h.curve === undefined ? B.hips : full(h.curve)), bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, marks: h.marks, tex: h.tex, beard: h.beard };
+  return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, hlen: h.hlen, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bust: h.bust ?? (h.curve === undefined ? B.bust : full(h.curve)), hips: h.hips ?? (h.curve === undefined ? B.hips : full(h.curve)), bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, mold: h.mold, marks: h.marks, tex: h.tex, beard: h.beard };
 }
 /** How far down the arm each path wears its sleeves: 0 none, 1 to the elbow, 2 to the wrist. */
 export const SLEEVE: Record<string, number> = { vanguard: 1, duelist: 2, fist: 0, strider: 0, caller: 2, reaver: 0 };
@@ -114,8 +139,10 @@ export function anybody(r: () => number, o: { kid?: number; elder?: number } = {
   const of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], fem = r() < 0.5, kid = r() < (o.kid ?? 0), old = !kid && r() < (o.elder ?? 0.15), B = of(BODIES.filter(b => b.id !== (fem ? 'mighty' : 'full') || r() < 0.4)), skin = of(SKINS), deep = SKINS.indexOf(skin) > 6;
   // Every texture turns up everywhere, but coils are likelier with deep skin and straight hair with pale, as they are among people.
   const tex = r() < 0.45 ? (deep ? 'coily' : 'straight') : of(TEXTURES).id, style = of(STYLES.filter(s => (tex === 'coily' ? s.k !== 'loose' || s.id === 'long' || s.id === 'bob' : s.k !== 'afro' && s.k !== 'locs' || r() < 0.12) && (fem || kid ? !['bald', 'thin', 'crop'].includes(s.id) : !['twin', 'buns', 'puffs', 'waist'].includes(s.id)))).id;
-  return { ...(kid ? { scale: 0.62 + r() * 0.12 } : built(B.id, { scale: (fem ? 0.97 : 1) * (0.96 + r() * 0.08) })), fem, skin, hair: old ? of([0x8a8884, 0xc8c4bc, 0xe8e4ea]) : of(HAIRS.slice(0, deep ? 5 : 10)), hairStyle: style, tex, eye: of(IRISES.slice(0, 7)), face: kid ? 'round' : of(FACES).id, nose: kid ? 'button' : of(NOSES).id, eyes: kid ? 'round' : of(EYES).id, lips: of(LIPS).id, brows: kid ? 'soft' : of(BROWS).id, marks: old ? 'lines' : r() < 0.25 ? of(MARKS.slice(1, 7)).id : 'none', beard: fem || kid || r() < 0.4 ? undefined : of(BEARDS.slice(1)).id };
+  return { ...(kid ? { scale: 0.62 + r() * 0.12 } : built(B.id, { scale: (fem ? 0.97 : 1) * (0.96 + r() * 0.08) })), fem, skin, hair: old ? of([0x8a8884, 0xc8c4bc, 0xe8e4ea]) : of(HAIRS.slice(0, deep ? 5 : 10)), hairStyle: style, tex, eye: of(IRISES.slice(0, 7)), face: kid ? 'round' : of(FACES).id, nose: kid ? 'button' : of(NOSES).id, eyes: kid ? 'round' : of(EYES).id, lips: of(LIPS).id, brows: kid ? 'soft' : of(BROWS).id, marks: old ? 'lines' : r() < 0.25 ? of(MARKS.slice(1, 7)).id : 'none', beard: fem || kid || r() < 0.4 ? undefined : of(BEARDS.slice(1)).id, mold: quirks(r) };
 }
+/** The small differences that make a face somebody's. */
+const quirks = (r: () => number): Mold => { const m: Mold = {}; for (const k of MOLDS) if (r() < 0.5) m[k] = Math.round((r() + r() - 1) * 70) / 100; return m; };
 /** What people wear, by kind of village. */
 const WEAR: Record<string, { c: number[]; c2: number[]; sleeve: number[]; robe: number; armor: number; cape: number }> = {
   farm: { c: [0x7d6a48, 0x5a7a8a, 0x8a5a3a, 0x6a7a4a, 0x9a8a5a], c2: [0x4a3a28, 0xc9b898, 0x6a5238], sleeve: [0, 1, 1, 2], robe: 0.15, armor: 0, cape: 0 }, town: { c: [0x8a2f34, 0x3a4a5a, 0x6a4a7a, 0xb08a3a, 0x4a6a5a, 0x8a9ab0], c2: [0xd8d0c0, 0x3a342c, 0xc9b070], sleeve: [0, 1, 2, 2], robe: 0.25, armor: 0.35, cape: 0.1 },
@@ -129,5 +156,5 @@ export function villager(style: string, r: () => number): Look { const W = WEAR[
 export function stranger(L: Look, seed: number): Look {
   if ((L.kind ?? 'human') !== 'human' || L.rock !== undefined || L.hollow || L.float || L.mantle !== undefined) return L;
   const v = ((seed % 5) + 5) % 5; if (!v) return L; const r = rng(hashStr(JSON.stringify([L.cloth, L.cloth2, L.helm, v]))), of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], fem = L.helm === 'great' ? L.fem : r() < 0.45, B = of(BODIES.filter(b => (fem ? b.id !== 'mighty' : b.id !== 'full'))), big = L.bulk ?? 1;
-  return { ...L, fem, mus: B.mus, soft: B.soft, curve: B.curve, bust: B.bust, hips: B.hips, bulk: clamp(big * (0.5 + B.bulk * 0.5), 0.86, 1.4), scale: (L.scale ?? 1) * (fem ? 0.98 : 1) * (0.5 + B.tall * 0.5), skin: of(SKINS), hair: of(HAIRS.slice(0, 11)), hairStyle: of(STYLES.filter(s => (fem ? s.id !== 'bald' && s.id !== 'thin' : true) && s.id !== 'waist' && s.id !== 'bigafro')).id, tex: of(TEXTURES).id, beard: fem || r() < 0.45 ? undefined : of(BEARDS.slice(1)).id };
+  return { ...L, fem, mus: B.mus, soft: B.soft, curve: B.curve, bust: B.bust, hips: B.hips, bulk: clamp(big * (0.5 + B.bulk * 0.5), 0.86, 1.4), scale: (L.scale ?? 1) * (fem ? 0.98 : 1) * (0.5 + B.tall * 0.5), skin: of(SKINS), hair: of(HAIRS.slice(0, 11)), hairStyle: of(STYLES.filter(s => (fem ? s.id !== 'bald' && s.id !== 'thin' : true) && s.id !== 'waist' && s.id !== 'bigafro')).id, tex: of(TEXTURES).id, beard: fem || r() < 0.45 ? undefined : of(BEARDS.slice(1)).id, mold: quirks(r) };
 }

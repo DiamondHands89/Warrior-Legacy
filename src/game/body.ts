@@ -7,7 +7,6 @@ import { golem, post } from './golem';
 import { head } from './head';
 import { physique } from './figure';
 import type { BoneDef, Look, WeaponLook } from './rig';
-export { faceFrame, faceOf } from './head';
 
 /* ---------- Proportions ---------- */
 export interface Build { defs: BoneDef[]; I: Record<string, number>; /** Where the bones really are. */ W: V3[]; /** Where they are on the drawing board, before the legs are lengthened. */ D: V3[]; leg: [number, number]; hs: number; b: number; sx: number; ph: ReturnType<typeof physique>; /** Size of the muscles, how sharply they are cut, and the thickness of the arms. */ big: number; cut: number; ab: number }
