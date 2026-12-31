@@ -62,6 +62,8 @@ export class Env {
     this.wx = this.makeWx(q.wx); this.group.add(this.wx);
   }
 
+  /** Leaves out part of the grass, for a machine that is short of breath. */
+  thin(k: number) { (this.grass.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.round(this.q.grass * k); }
   private makeGrass(t: Terrain, count: number) {
     const g = new THREE.InstancedBufferGeometry(), v: number[] = [];
     // Three crossed blades per tuft.

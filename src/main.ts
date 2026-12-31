@@ -32,7 +32,7 @@ async function main() {
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!audio.ready) audio.init(); }, { passive: true, capture: true });
   // A fight against somebody on another device does not stop when this page goes out of sight. The computer steps in until it is back, for as long as the device lets the page think at all.
   let away: ReturnType<typeof setInterval> | undefined, handed = false; const W = g.arena, blind = (on: boolean) => { clearInterval(away); g.blind = on; if (!on) { if (handed) W.auto = false; handed = false; return; } handed = !W.auto; W.auto = true; let at = performance.now(); away = setInterval(() => { if (!W.online) { blind(false); return; } const n = performance.now(); for (let d = Math.min(1.5, (n - at) / 1000); d > 0.001; d -= 1 / 30) g.frame(Math.min(d, 1 / 30)); at = n; }, 100); };
-  document.addEventListener('visibilitychange', () => { audio.hush(document.hidden); if (W.online || g.blind) blind(document.hidden && W.online && W.phase !== 'done'); if (document.hidden && g.mode === 'play') { if (W.on && !W.online) g.ui.openMenu(); else g.save(); } }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
+  document.addEventListener('visibilitychange', () => { g.stale = 2; audio.hush(document.hidden); if (W.online || g.blind) blind(document.hidden && W.online && W.phase !== 'done'); if (document.hidden && g.mode === 'play') { if (W.on && !W.online) g.ui.openMenu(); else g.save(); } }); addEventListener('pagehide', () => { if (g.s && g.mode !== 'title') g.save(); });
   setTimeout(() => boot.classList.add('gone'), 200); setTimeout(() => boot.remove(), 1200);
 }
 void main();

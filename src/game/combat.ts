@@ -23,7 +23,7 @@ const STAT: Partial<Record<Element, (t: Fighter, d: number, s: Fighter) => void>
 
 /** A bright tail so that an incoming shot can be seen from the moment it leaves the bow. */
 const SG = new THREE.ConeGeometry(0.09, 2.6, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5), SM = new Map<Element, THREE.MeshBasicMaterial>();
-const streak = (el: Element, size: number) => { let m = SM.get(el); if (!m) { m = new THREE.MeshBasicMaterial({ color: el === 'physical' ? 0xff9a5a : EL[el].c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); SM.set(el, m); } const q = new THREE.Mesh(SG, m); q.scale.set(1 / size, 1 / size, 1 / size); return q; };
+export const streak = (el: Element, size: number) => { let m = SM.get(el); if (!m) { m = new THREE.MeshBasicMaterial({ color: el === 'physical' ? 0xff9a5a : EL[el].c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); SM.set(el, m); } const q = new THREE.Mesh(SG, m); q.scale.set(1 / size, 1 / size, 1 / size); return q; };
 
 /** Ground that is about to be a bad place to stand, or already is one (`stay`). Heroes the computer moves keep an eye on these; people have the marks on the floor. */
 export interface Danger { x: number; z: number; r: number; t: number; team: number; stay: boolean }

@@ -37,6 +37,7 @@ const FXF: Record<string, string> = {
   zone: `void main(){vec2 q=(vU-.5)*2.;float d=length(q),an=atan(q.y,q.x);float k=n(q*4.+vec2(uT*.4,-uT*.3))*.6+n(q*9.-uT*.5)*.4;float a=smoothstep(1.,.9,d)*(.16+smoothstep(.45,.75,k)*.5)+smoothstep(.9,.96,d)*smoothstep(1.,.98,d)*.9+smoothstep(.6,.62,d)*smoothstep(.66,.64,d)*step(.4,fract(an*2.55-uT*.1))*.5;a*=uA*smoothstep(0.,.08,uP)*(1.-smoothstep(.88,1.,uP));vec3 c=mix(uC,uH,k*.6);`,
 };
 
+const WHITE = new THREE.Color(1, 1, 1), glow = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
 export class Vfx {
   group = new THREE.Group(); private max: number; private n = 0;
   private d: Float32Array; // px py pz vx vy vz life max s0 s1 rot rv grav drag r g b alpha
@@ -44,7 +45,7 @@ export class Vfx {
   private fx: FxM[] = []; private pools: Record<string, THREE.Mesh[]> = {}; private geos: Record<string, THREE.BufferGeometry>;
   ground: (x: number, z: number) => number = () => 0; shake = 0; time = 0; cam = new THREE.Vector3();
   lights: { l: THREE.PointLight; t: number; d: number; i: number }[] = [];
-  private bolts: { m: THREE.Mesh; t: number; d: number }[] = [];
+  private bolts: { m: THREE.Mesh; t: number; d: number }[] = []; /** Materials are handed on, never thrown away: the graphics chip would have to learn them again for the next bolt. */ private spare: THREE.MeshBasicMaterial[] = [];
   constructor(max: number, nLights: number) {
     this.max = max; this.d = new Float32Array(max * Vfx.S);
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -64,7 +65,7 @@ export class Vfx {
         }` })); m.frustumCulled = false; m.renderOrder = 8; this.group.add(m);
     const arc = new THREE.RingGeometry(0.42, 1, 32, 3, 0, Math.PI), pu = arc.attributes.uv as THREE.BufferAttribute, pp = arc.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pu.count; i++) { const x = pp.getX(i), y = pp.getY(i); pu.setXY(i, Math.atan2(y, x) / Math.PI, (Math.hypot(x, y) - 0.42) / 0.58); } arc.rotateX(Math.PI / 2);
     this.geos = { arc, ring: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), beam: new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), pillar: new THREE.CylinderGeometry(1, 0.8, 1, 18, 1, true).translate(0, 0.5, 0), shell: new THREE.SphereGeometry(1, 22, 14), orb: new THREE.IcosahedronGeometry(1, 2) };
-    for (let i = 0; i < nLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); this.group.add(l); this.lights.push({ l, t: 1, d: 1, i: 0 }); }
+    for (let i = 0; i < nLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); l.position.y = -500; this.group.add(l); this.lights.push({ l, t: 1, d: 1, i: 0 }); }
   }
   /** Emit a burst of particles. */
   p(x: number, y: number, z: number, o: POpt) {
@@ -87,7 +88,8 @@ export class Vfx {
     this.ring(e, x, y, z, r); this.light(E.c, x, y + 1.2, z, 30, 0.45); this.quake(r * 0.05, x, z);
   }
   quake(a: number, x: number, z: number) { const d = Math.hypot(this.cam.x - x, this.cam.z - z); this.shake = Math.min(0.9, Math.max(this.shake, a * clamp(1.3 - d / 40))); }
-  light(c: number, x: number, y: number, z: number, i: number, d: number) { let b = this.lights[0]; if (!b) return; for (const l of this.lights) if (l.t / l.d > b.t / b.d) b = l; b.l.color.set(c); b.l.position.set(x, y, z); b.t = 0; b.d = d; b.i = i; }
+  /** How many of the lamps burn somewhere else, as torches. There is only ever one set: a chip has to learn every surface again when their number changes. */ lent = 0;
+  light(c: number, x: number, y: number, z: number, i: number, d: number) { const L = this.lights.slice(this.lent); let b = L[0]; if (!b) return; for (const l of L) if (l.t / l.d > b.t / b.d) b = l; b.l.color.set(c); b.l.position.set(x, y, z); b.t = 0; b.d = d; b.i = i; }
 
   private mesh(kind: string, dur: number, col: number, hot: number, alpha: number, f?: FxM['f'], solid = 0) {
     const pool = this.pools[kind] ??= []; let m = pool.pop();
@@ -112,7 +114,7 @@ export class Vfx {
 
   bolt(e: Element, a: THREE.Vector3, b: THREE.Vector3, w = 0.12, dur = 0.22, forks = 2) {
     const E = EL[e], pts: number[] = [], idx: number[] = [], seg = 10; const strand = (A: THREE.Vector3, B: THREE.Vector3, wd: number, j: number) => { const base = pts.length / 3; _a.subVectors(B, A); const L = _a.length(); _b.subVectors(this.cam, A).cross(_a).normalize(); for (let i = 0; i <= seg; i++) { const t = i / seg, k = Math.sin(t * Math.PI) * j * L; _d.copy(A).addScaledVector(_a, t); _d.x += rand(-k, k); _d.y += rand(-k, k); _d.z += rand(-k, k); const ww = wd * (1 - t * 0.5); pts.push(_d.x - _b.x * ww, _d.y - _b.y * ww, _d.z - _b.z * ww, _d.x + _b.x * ww, _d.y + _b.y * ww, _d.z + _b.z * ww); if (i < seg) { const q = base + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } if (forks && j > 0.03 && Math.random() < 0.18 && i > 2 && i < 8) { const c = _d.clone(), d2 = c.clone().add(new THREE.Vector3(rand(-1, 1), rand(-1, 0.4), rand(-1, 1)).multiplyScalar(L * 0.28)); const sa = _a.clone(), sb = _b.clone(); strand(c, d2, wd * 0.5, 0.02); _a.copy(sa); _b.copy(sb); } } };
-    strand(a, b, w, 0.06); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: _c.set(E.c).lerp(new THREE.Color(1, 1, 1), 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.renderOrder = 8; this.group.add(m); this.bolts.push({ m, t: 0, d: dur }); this.p(b.x, b.y, b.z, { n: 6, c: E.hot, shape: 1, sp: 7, size: 0.3, life: 0.25 });
+    strand(a, b, w, 0.06); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); const mt = this.spare.pop() ?? glow(); mt.color.set(E.c).lerp(WHITE, 0.55); mt.opacity = 1; const m = new THREE.Mesh(g, mt); m.frustumCulled = false; m.renderOrder = 8; this.group.add(m); this.bolts.push({ m, t: 0, d: dur }); this.p(b.x, b.y, b.z, { n: 6, c: E.hot, shape: 1, sp: 7, size: 0.3, life: 0.25 });
   }
   /** Solid spikes that erupt and crumble. */
   spikes(e: Element, x: number, z: number, r: number, n: number, h: number, dur = 1.1) { const key = e === 'frost' ? 'sf' : e === 'shadow' ? 'ss' : e === 'venom' ? 'sv' : e === 'fire' ? 'sr' : 'st'; for (let i = 0; i < n; i++) { const a = i * 2.4 + Math.random(), d = Math.sqrt(i / n) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, y = this.ground(px, pz), hh = h * rand(0.55, 1.15) * (1 - d / (r + 0.01) * 0.35); const m = (this.pools[key] ??= []).pop() ?? this.spike(key); m.position.set(px, y - 0.1, pz); m.rotation.set(Math.sin(a) * 0.35 * (d / (r + 0.1)), Math.random() * 6, -Math.cos(a) * 0.35 * (d / (r + 0.1))); m.visible = true; this.group.add(m); const w = rand(0.22, 0.42) * (0.6 + h * 0.16); this.fx.push({ m, t: -i * 0.012, d: dur, pool: key, f: k => { const s = k < 0 ? 0.001 : k < 0.12 ? 1 - Math.pow(1 - k / 0.12, 3) : k > 0.75 ? 1 - (k - 0.75) * 4 : 1; m.scale.set(w * Math.max(s, 0.001), Math.max(hh * s, 0.001), w * Math.max(s, 0.001)); } }); } }
@@ -127,10 +129,12 @@ export class Vfx {
     }
     this.geo.instanceCount = this.n; for (const k in this.A) { this.A[k].clearUpdateRanges(); this.A[k].addUpdateRange(0, this.n * 4); this.A[k].needsUpdate = true; }
     for (let j = this.fx.length - 1; j >= 0; j--) { const o = this.fx[j]; o.t += dt; const k = o.t / o.d; if (k >= 1) { o.m.removeFromParent(); this.pools[o.pool].push(o.m); this.fx.splice(j, 1); continue; } const u = (o.m.material as any).uniforms; if (u) { u.uP.value = Math.max(0, k); u.uT.value += dt; } o.f?.(k, o.m, dt); }
-    for (let j = this.bolts.length - 1; j >= 0; j--) { const o = this.bolts[j]; o.t += dt; if (o.t >= o.d) { o.m.removeFromParent(); o.m.geometry.dispose(); (o.m.material as THREE.Material).dispose(); this.bolts.splice(j, 1); } else { (o.m.material as THREE.MeshBasicMaterial).opacity = (1 - o.t / o.d) * (Math.random() < 0.2 ? 0.4 : 1); } }
-    for (const l of this.lights) { l.t += dt; l.l.intensity = l.i * Math.max(0, 1 - l.t / l.d); }
+    for (let j = this.bolts.length - 1; j >= 0; j--) { const o = this.bolts[j]; o.t += dt; if (o.t >= o.d) { o.m.removeFromParent(); o.m.geometry.dispose(); this.spare.push(o.m.material as THREE.MeshBasicMaterial); this.bolts.splice(j, 1); } else { (o.m.material as THREE.MeshBasicMaterial).opacity = (1 - o.t / o.d) * (Math.random() < 0.2 ? 0.4 : 1); } }
+    for (let j = this.lent; j < this.lights.length; j++) { const l = this.lights[j]; l.t += dt; l.l.intensity = l.i * Math.max(0, 1 - l.t / l.d); }
   }
   clear() { for (const o of this.fx) o.t = o.d; this.n = 0; }
+  /** One of everything that can fly, burn or flash, to be shown to the graphics chip before it matters. */
+  samples() { const G = new THREE.Group(), all: THREE.Object3D[] = Object.keys(FXF).map(k => { const o = this.mesh(k, 1, 0, 0, 0); this.fx.pop(); this.pools[k].push(o.m); return o.m; }); const m = glow(); this.spare.push(m); all.push(new THREE.Mesh(this.geos.shell, m), new THREE.Mesh(new THREE.PlaneGeometry(1, 1).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12), 3)), TRAIL), shotMesh('arrow', 'fire'), this.spike('st')); G.add(...all); return G; }
 }
 const SPM = paintMat({ rim: true });
 
@@ -155,11 +159,12 @@ export function shotMesh(shape: string, e: Element) {
 }
 
 /* ---------- Weapon ribbon ---------- */
+const TRAIL = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
 const RN = 12, RS = 4, RV = (RN - 1) * RS + 1;
 /** A blade trail: raw blade positions, smoothed into a crescent that thins toward its tail. */
 export class Ribbon {
   m: THREE.Mesh; private pts: THREE.Vector3[] = []; on = 0; col = new THREE.Color(1, 1, 1); private p: THREE.BufferAttribute; private c: THREE.BufferAttribute; private n = 0;
-  constructor() { const g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', this.p = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); g.setAttribute('color', this.c = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); for (let i = 0; i < RV - 1; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx); for (let i = 0; i < RN * 2; i++) this.pts.push(new THREE.Vector3()); this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; }
+  constructor() { const g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', this.p = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); g.setAttribute('color', this.c = new THREE.BufferAttribute(new Float32Array(RV * 6), 3)); for (let i = 0; i < RV - 1; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx); for (let i = 0; i < RN * 2; i++) this.pts.push(new THREE.Vector3()); this.m = new THREE.Mesh(g, TRAIL); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; }
   update(dt: number, a: THREE.Vector3, b: THREE.Vector3, active: boolean) {
     const P = this.pts; if (active && this.on <= 0) { this.n = 1; for (let i = 0; i < RN; i++) { P[i * 2].copy(a); P[i * 2 + 1].copy(b); } }
     this.on = active ? 1 : Math.max(0, this.on - dt * 6.5); this.m.visible = this.on > 0; if (!this.m.visible) return;

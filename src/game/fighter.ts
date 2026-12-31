@@ -18,8 +18,8 @@ export class Fighter {
   st: Partial<Record<Status, { t: number; d: number; src?: Fighter }>> = {}; chillN = 0; poise = 0; poiseMax = 20; iframe = 0; blocking = false; blockT = 9; /** Seconds since guard was last tapped, how full its deflect window is, and how long an open deflect keeps catching shots. */ tapT = 9; tapW = 1; tapGood = true; flowT = 0; dodgeT = 9; shield = 0; shieldT = 0; buffs: Buff[] = []; cds: Record<string, number> = {}; target: Fighter | null = null; alive = true; deadT = 0; freeze = 0; flash = 0 as number; flashC = new THREE.Color(1, 1, 1); counter = 0; counterM = 0; counterR = 3;
   def?: EnemyDef; comp?: Companion; name = ''; team = 0; home = new THREE.Vector3(); ai: any = {}; tag = ''; speed = 0; moveDir = new THREE.Vector3(); combatT = 0; ribbon?: Ribbon; stepT = 0; phase = 1; hurtShow = 0; wl: WeaponLook | null; drops = true; npc?: any; mul = { hp: 1, atk: 1 }; downT = 0; strafe = 0; back = false; hpLag = 1; elite = false;
   /** A hero's own numbers and Surge. */ kit?: Kit; /** Whom a companion follows. */ lead: Fighter | null = null; /** What the machines in a shared fight call this fighter, or −1 outside of one. */ id = -1; /** Belongs to another machine, which decides where it is and what happens to it. */ far = false;
-  constructor(public g: Game, public kind: 'player' | 'hero' | 'comp' | 'enemy' | 'npc', look: Look, weapon: WeaponLook | null, trail = true) {
-    this.rig = new Rig(look); this.wl = weapon; this.rig.setWeapon(weapon); if (trail && kind !== 'npc') { this.ribbon = new Ribbon(); if (weapon?.glow) this.ribbon.col.set(weapon.glow); }
+  constructor(public g: Game, public kind: 'player' | 'hero' | 'comp' | 'enemy' | 'npc', look: Look, weapon: WeaponLook | null, trail = true, later = false) {
+    this.rig = new Rig(look, later); this.wl = weapon; this.rig.setWeapon(weapon); if (trail && kind !== 'npc') { this.ribbon = new Ribbon(); if (weapon?.glow) this.ribbon.col.set(weapon.glow); }
   }
   get chest() { return _c.copy(this.pos).setY(this.pos.y + this.rig.height * 0.58); }
   get boss() { return !!this.def?.boss || this.tag === 'dboss'; }
@@ -65,7 +65,7 @@ export class Fighter {
   private shakeRig() { this.rig.group.position.x = this.pos.x + (Math.random() - 0.5) * 0.07; this.rig.group.position.z = this.pos.z + (Math.random() - 0.5) * 0.07; }
   /** Hold the wind-up pose until just before the blow, so attacks can be read. */
   private clipTime(a: Action) { const c = CLIPS[a.clip]; if (!c || a.w <= 0) return clamp(a.t / a.dur); if (a.clip === 'roll' || a.clip === 'dash' || a.clip === 'stagger' || a.clip === 'chan' || a.clip === 'death') return clamp(a.t / a.dur); const k0 = c[0][0], k1 = c[1]?.[0] ?? 0.5, s = Math.min(0.15, a.w * 0.5), t = a.t; if (t < a.w - s) return Math.min(1, t / ((a.w - s) * 0.75)) * k0; if (t < a.w) return k0 + ((t - a.w + s) / s) * (k1 - k0); return k1 + ((t - a.w) / Math.max(0.01, a.dur - a.w)) * (1 - k1); }
-  dispose() { this.rig.dispose(); if (this.ribbon) { this.ribbon.m.removeFromParent(); this.ribbon.m.geometry.dispose(); (this.ribbon.m.material as THREE.Material).dispose(); } }
+  dispose() { this.rig.dispose(); if (this.ribbon) { this.ribbon.m.removeFromParent(); this.ribbon.m.geometry.dispose(); } }
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export type { Attack }; export { EL };

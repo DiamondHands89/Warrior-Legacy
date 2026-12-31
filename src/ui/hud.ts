@@ -32,10 +32,10 @@ export class Hud {
       <div class="boss"><div class="bn"></div><div class="bar"><i class="lag"></i><i class="fl"></i></div><div class="po"><i></i></div></div>
       <div class="msgs"><div class="banner"><h2></h2><p></p></div><div class="lvup"><h2></h2><p></p></div><div class="hint"></div><div class="toasts"></div></div><div class="act"><p></p><h1></h1></div><div class="call"><h1></h1><p></p></div>
       <div class="round"><span class="pa"></span><b></b><span class="pb2"></span><em></em></div>
-      <div class="feed"></div><div class="skn"></div>
+      <div class="feed"></div><div class="skn"></div><div class="rate"></div>
       <button class="prompt"><kbd>E</kbd><span></span></button>
       <div class="belt"></div><div class="pad"></div><div class="stick"><i></i></div>`;
-    for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'pad', 'stick', 'vig', 'call', 'round']) this.e[k] = this.root.querySelector('.' + k)!;
+    for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'pad', 'stick', 'vig', 'call', 'round', 'rate']) this.e[k] = this.root.querySelector('.' + k)!;
     this.cv = this.root.querySelector('.ov')!; this.c = this.cv.getContext('2d')!; this.mm = this.root.querySelector('.mini canvas')!; this.mc = this.mm.getContext('2d')!;
     const tap = (el: HTMLElement, f: () => void) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); };
     tap(this.e.prompt, () => this.g.input.press('interact')); tap(this.root.querySelector('.mb')!, () => { if (this.g.mode === 'play') this.g.ui.openMenu(); }); tap(this.mm, () => { if (this.g.mode === 'play') this.g.ui.openMenu('map'); });
@@ -83,7 +83,11 @@ export class Hud {
   private set(k: string, val: string, f: () => void) { if (this.prev[k] !== val) { this.prev[k] = val; f(); } }
 
   /* ---------- Every frame ---------- */
+  /** Nothing is written over the world at the moment. */ private clean = false; private rateT = 0;
+  /** How many pictures a second, how big they are and what draws them: what to send along when the game feels slow. */
+  private rate(dt: number) { this.rateT -= dt; if (this.rateT > 0) return; this.rateT = 0.5; const g = this.g, c = g.renderer.domElement; this.set('fps', settings.fps ? `${Math.round(g.pace.fps)} a second · ${c.width} × ${c.height} · ${['low', 'medium', 'high'][g.qi]}${g.pace.step ? `, eased ${g.pace.step}` : ''} · ${g.chip.name || 'unnamed graphics'}` : '', () => { this.e.rate.textContent = this.prev.fps; }); }
   draw(dt: number) {
+    this.rate(dt);
     const g = this.g, s = g.s, p = g.player, c = this.c, e = this.e; if (!s || !p) return; this.runBanner(dt); this.lockA += dt; if (this.hintT > 0) { this.hintT -= dt; this.set('ht', this.hintT <= 0 ? '' : this.hintT < 5 ? 'on low' : 'on', () => { e.hint.className = 'hint ' + this.prev.ht; }); if (this.hintT <= 0) this.hintO = null; }
     const hp = clamp(p.hp / p.maxHp); this.hpLag += (hp - this.hpLag) * damp(hp < this.hpLag ? 2.2 : 12, dt); const B = this.root;
     this.set('hp', hp.toFixed(3), () => { (B.querySelector('.plate .hp .fl') as HTMLElement).style.transform = `scaleX(${hp})`; B.querySelector('.plate .hp em')!.textContent = `${fmt(Math.max(0, p.hp))}`; e.plate.classList.toggle('crit', hp < 0.28); }); this.set('hl', this.hpLag.toFixed(3), () => { (B.querySelector('.plate .hp .lag') as HTMLElement).style.transform = `scaleX(${this.hpLag})`; });
@@ -99,7 +103,7 @@ export class Hud {
     const sp = touch && g.mode === 'play' ? g.input.stickPos : null; this.set('sk', sp ? `${sp.x | 0},${sp.y | 0},${sp.dx.toFixed(2)},${sp.dy.toFixed(2)}` : '', () => { e.stick.classList.toggle('on', !!sp); if (sp) { e.stick.style.transform = `translate(${sp.x}px,${sp.y}px)`; (e.stick.firstElementChild as HTMLElement).style.transform = `translate(${sp.dx * 44}px,${sp.dy * 44}px)`; } });
 
     /* World overlay */
-    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); if (g.mode === 'dialog') { this.nums.length = 0; return; } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (this.clean && g.mode === 'dialog') return; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); this.clean = g.mode === 'dialog'; if (this.clean) { this.nums.length = 0; return; } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const f of g.fighters) { if (f.kind === 'player' || !f.alive || !f.rig.group.visible) continue; const d = f.distP(p.pos.x, p.pos.z); if (f.npc?.folk) continue; if (f.kind === 'npc') { if (d < 13) { const q = this.proj(f.pos.x, f.pos.y + f.rig.height + 0.35, f.pos.z); if (q) this.text(f.name, q[0], q[1], `600 13px "Alegreya Sans"`, this.wants(f) ? '#ffb46a' : '#e9dfcf', clamp((13 - d) / 4)); if (q && this.wants(f)) this.text('!', q[0], q[1] - 17, `700 20px "Grenze Gotisch"`, '#ff6a4a', clamp((13 - d) / 4)); } else if (d < 60 && this.wants(f)) { const q = this.proj(f.pos.x, f.pos.y + f.rig.height + 0.7, f.pos.z); if (q) this.text('!', q[0], q[1], `700 20px "Grenze Gotisch"`, '#ff6a4a', 0.9); } continue; }
       const foe = f.team !== p.team && f.team !== 2; if (f.kind === 'hero' && !foe) { const q = this.proj(f.pos.x, f.pos.y + f.rig.height + 0.34, f.pos.z); if (q) { this.text(f.downT > 0 ? `${f.name} is down` : f.name, q[0], q[1] - 9, `600 12px "Alegreya Sans"`, f.downT > 0 ? '#ff8a70' : '#9fe0d2', 1); if (!(f.downT > 0)) { c.fillStyle = 'rgba(12,8,8,.7)'; c.fillRect(q[0] - 27, q[1] - 1, 54, 5); c.fillStyle = '#6fc9b8'; c.fillRect(q[0] - 26, q[1], 52 * clamp(f.hp / f.maxHp), 3); } } }
       if (foe && !f.boss && f !== this.bossF && !(f.downT > 0) && (f.hurtShow > 0 || g.lock === f || (f.target && d < 14))) { const q = this.proj(f.pos.x, f.pos.y + f.rig.height + 0.32, f.pos.z); if (!q) continue; const W = f.elite ? 74 : 52, x = q[0] - W / 2, y = q[1]; c.fillStyle = 'rgba(12,8,8,.7)'; c.fillRect(x - 1, y - 1, W + 2, 6); c.fillStyle = '#f0d9b8'; c.fillRect(x, y, W * clamp(f.hpLag), 4); c.fillStyle = '#d8412f'; c.fillRect(x, y, W * clamp(f.hp / f.maxHp), 4); if (f.poise > 1) { c.fillStyle = '#ffd070'; c.fillRect(x, y + 5, W * clamp(f.poise / f.poiseMax), 1.5); } if (g.lock === f || f.elite || f.kit) this.text(g.arena.rule?.even ? f.name : `${f.name}  ${f.lv}`, q[0], y - 9, `600 12px "Alegreya Sans"`, f.lv > s.lv + 12 ? '#ff8a70' : '#e9dfcf', 1); } }
