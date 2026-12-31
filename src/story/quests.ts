@@ -1,4 +1,4 @@
-export interface Goal { t: 'kill' | 'goto' | 'item' | 'camp' | 'dungeon' | 'enter' | 'region' | 'dig'; id?: string; n?: number; r?: number; at?: string | [number, number] }
+export interface Goal { t: 'kill' | 'goto' | 'item' | 'camp' | 'dungeon' | 'enter' | 'region' | 'dig' | 'count'; id?: string; n?: number; r?: number; at?: string | [number, number] }
 export interface Stage {
   text: string; goal?: Goal;
   /** Map marker, when it differs from the goal. A place id, an npc id or coordinates. */
@@ -8,9 +8,13 @@ export interface Stage {
   on?: string[]; then?: string[];
   /** After a defeat, go back to this stage. */
   retry?: { to?: number };
+  /** Something to walk up to, and the scene it starts. */
+  spot?: { at: [number, number]; label: string; scene: string; r?: number };
+  /** This step is passed over when this holds as it begins. */
+  skip?: string;
   hint?: { kb: string; touch: string };
 }
-export interface Quest { id: string; name: string; lv: number; main?: boolean; desc: string; stages: Stage[]; reward: { xp?: number; gold?: number; items?: [string, number][]; gear?: string; gilt?: number; skill?: string } }
+export interface Quest { id: string; name: string; lv: number; /** A land and how far up its range, such as `cinder.3`. The level then depends on the order of your roads, and gold is a share of what is fair there. */ land?: string; main?: boolean; desc: string; stages: Stage[]; reward: { xp?: number; gold?: number; items?: [string, number][]; gear?: string; gilt?: number; skill?: string } }
 
 /** `reward.xp` is counted in levels, so a quest stays worth doing whenever you reach it. */
 export const QUESTS: Quest[] = [
@@ -21,7 +25,7 @@ export const QUESTS: Quest[] = [
     { text: 'Dig where the iron shows', goal: { t: 'dig', n: 3 }, hint: { kb: 'Click to attack, F or right mouse to block, Shift to evade, Tab to lock on.', touch: 'Lock on with the eye button. Swipe the right side to change target.' } },
     { text: 'Find a way out of the dark', hint: { kb: 'Keys 1 to 4 are your skills. Block at the last instant to parry.', touch: 'The four round buttons are skills. Tap the shield at the last instant to parry.' } },
     { text: 'Get past the Warden', goal: { t: 'kill', id: 'warden' }, then: ['flag wardenDead', 'gear gravegift'], hint: { kb: 'A white glint can be parried. A red glint must be evaded.', touch: 'A white glint can be parried. A red glint must be evaded.' } },
-    { text: 'Go home to Hollowmere', goal: { t: 'goto', at: [-14, 668], r: 30 }, then: ['start levy'] },
+    { text: 'Go home to Hollowmere', goal: { t: 'goto', at: [-14, 668], r: 30 }, then: ['start levy', 'scene pas_home'] },
   ] },
   { id: 'levy', name: 'The Levy', lv: 5, main: true, desc: 'The Iron Concord has come to collect what it says it’s owed. If it can’t have the money, it’ll take five people instead.', reward: { xp: 2, gold: 80, gilt: 10 }, stages: [
     { text: 'See who is shouting in the square', mark: 'corvane_npc', auto: { scene: 'levy', near: [2, 676], r: 15, npc: 'corvane_npc' } },
@@ -49,8 +53,108 @@ export const QUESTS: Quest[] = [
     { text: 'Face Aldric the Unthroned (level 48)', mark: 'sunkenkeep', goal: { t: 'kill', id: 'aldric' }, then: ['flag aldricDone', 'scene aldric_end'], on: ['toast The Keep is dangerous. Bounties, side quests and hidden places will ready you.'] },
     { text: 'Leave the Keep', mark: 'sunkenkeep' },
   ] },
-  { id: 'roads', name: 'Three Roads Out', lv: 60, main: true, desc: 'The Kiln, the Tidebound and the Stormspine all want the Mantle, and High Marshal Thorne wants whoever it’s attached to. Act Two is still being written, but every region, dungeon and field boss is already open.', reward: { xp: 1 }, stages: [
-    { text: 'Explore: Fen west, Cinder east, Vale north (Act Two to come)', goal: { t: 'region', id: 'never' } },
+  { id: 'three', name: 'Three Strangers', lv: 16, desc: 'There are three odd people hanging about in Marrowgate, from three places that can’t stand each other. Each of them needs something small, and none of them can pay you for it.', reward: { xp: 2, gold: 200, gilt: 10 }, stages: [
+    { text: 'Hear out the three strangers in Marrowgate', mark: [60, 412], goal: { t: 'count', id: 'stranger', n: 3 }, then: ['scene str_end'] },
+  ] },
+
+  /* ---------- Act Two ---------- */
+  { id: 'roads', name: 'Three Roads Out', lv: 60, main: true, desc: 'The Kiln, the Tidebound and the monks of the Stormspine all want to see you before High Marshal Thorne does. You can go to them in any order. The first will be the easiest, and whichever you leave until last will be the hardest, whoever it is.', reward: { xp: 3, gold: 2000, gilt: 20 }, stages: [
+    { text: 'Collect your post from Reeve Halloran', mark: 'halloran' },
+    { text: 'Answer the three letters, in any order: Kilnrest to the east, Veilhold to the north-west, Highperch to the north-east', goal: { t: 'count', id: 'road', n: 3 } },
+    { text: 'Sit down at Halloran’s table in Marrowgate', mark: 'halloran' },
+  ] },
+  { id: 'kiln', name: 'The Oldest Fire', lv: 60, land: 'cinder.5', main: true, desc: 'The Ashen Kiln has one thing that could stop an army, and it’s asleep under a hill. The young ones want to wake it, and the old ones would sooner you didn’t.', reward: { xp: 2, gold: 1.2, gilt: 20 }, stages: [
+    { text: 'Hear what Forge-Aunt Sabela has to say', mark: 'sabela' },
+    { text: 'Get through to the Unbanked at Clinker Camp', goal: { t: 'camp', id: 'raiders' }, then: ['scene kiln_camp'] },
+    { text: 'Go down to the Oldest Fire, under the Slag Forge', goal: { t: 'dungeon', id: 'slagforge' }, then: ['scene kiln_fire'] },
+    { text: 'Tell Sabela what the fire said', mark: 'sabela' },
+  ] },
+  { id: 'veil', name: 'Four Hundred and Six', lv: 60, land: 'frost.5', main: true, desc: 'There are four hundred and six people under the frozen wave. Their best diver went down to see how they were, and he hasn’t come back up.', reward: { xp: 2, gold: 1.2, gilt: 20 }, stages: [
+    { text: 'Hear what Speaker Ysolt has to say', mark: 'ysolt' },
+    { text: 'Find the diver’s rope on the Glass Shore', spot: { at: [-690, -400], label: 'Pull up the rope', scene: 'veil_rope', r: 5 } },
+    { text: 'Move the White Hunger off the other hole', mark: 'whitehunger', goal: { t: 'kill', id: 'whitehunger' }, then: ['scene veil_hunger'] },
+    { text: 'Go down the rope, and walk under the wave', spot: { at: [-552, -574], label: 'Go down the rope', scene: 'veil_under', r: 6 } },
+    { text: 'Tell Speaker Ysolt what’s under there', mark: 'ysolt' },
+  ] },
+  { id: 'perch', name: 'The Last Bell', lv: 60, land: 'storm.5', main: true, desc: 'The last bell in the Hall could break every lie for a hundred miles. It hasn’t had a tongue for thirty years, because a drake flew off with it.', reward: { xp: 2, gold: 1.2, gilt: 20 }, stages: [
+    { text: 'Hear what Brother Tam has to say', mark: 'tam' },
+    { text: 'Get past the masters of the Broken Dojo', goal: { t: 'camp', id: 'adepts' }, then: ['scene perch_dojo'] },
+    { text: 'Take the bell’s tongue back from Skarn', mark: 'skarn', goal: { t: 'kill', id: 'skarn' }, then: ['scene perch_tongue'] },
+    { text: 'Sill would like you to see something, from the wrong side of a cliff', spot: { at: [570, -518], label: 'Climb round to Sill’s ledge', scene: 'perch_cliff', r: 6 } },
+    { text: 'Take the tongue back to Brother Tam', mark: 'tam' },
+  ] },
+  { id: 'parley', name: 'Three Clans, One Table', lv: 445, main: true, desc: 'Fire, ice or a bell. Any one of them would stop the army on the Vale road, and any one of them would finish one of the other two clans. They’d like you to be the one who says it.', reward: { xp: 3, gold: 90000, gilt: 40 }, stages: [
+    { text: 'Decide what stops the army', mark: 'halloran' },
+    { text: 'Win the word of the Kiln: talk to Sabela', mark: 'par_sabela', goal: { t: 'kill', id: 'champ_kiln' }, skip: 'flag.word_kiln', retry: {}, then: ['scene champ_kiln_won'] },
+    { text: 'Win the word of the Tidebound: talk to Ysolt', mark: 'par_ysolt', goal: { t: 'kill', id: 'champ_veil' }, skip: 'flag.word_veil', retry: {}, then: ['scene champ_veil_won'] },
+    { text: 'Win the word of the monks: talk to Brother Tam', mark: 'par_tam', goal: { t: 'kill', id: 'champ_perch' }, skip: 'flag.word_perch', retry: {}, then: ['scene champ_perch_won'] },
+    { text: 'Tell Halloran that all three have agreed', mark: 'halloran' },
+    { text: 'Meet the Concord on the Vale road', mark: [8, 158], auto: { scene: 'road_start', near: [8, 158], r: 26 } },
+    { text: 'Hold the Vale road', goal: { t: 'kill', id: 'vale', n: 6 }, retry: { to: 5 }, then: ['scene road_two'] },
+    { text: 'Beat General Ostler, First Hand of the Concord', goal: { t: 'kill', id: 'ostler' }, retry: { to: 5 }, then: ['scene road_end'] },
+  ] },
+
+  /* ---------- Act Three ---------- */
+  { id: 'fen', name: 'The Man with the Helmet', lv: 460, land: 'fen.4', main: true, desc: 'You were found in a field, inside a helmet. Maeve’s been growing a geranium in it ever since, and there’s writing on the inside.', reward: { xp: 2, gold: 1, gilt: 20 }, stages: [
+    { text: 'Go home to Maeve', mark: 'maeve' },
+    { text: 'Ask Eel-Mother Dunla about the helmet', mark: 'dunla' },
+    { text: 'Get past the Mire Mother', mark: 'miremother', goal: { t: 'kill', id: 'miremother' }, then: ['scene fen_mire'] },
+    { text: 'Find out what he did in the Drowned Chapel', goal: { t: 'dungeon', id: 'drownedchapel' }, then: ['scene fen_font'] },
+    { text: 'Decide what happens to the Mantle', spot: { at: [-756, 318], label: 'Go back to the stone bowl', scene: 'fen_font', r: 6 } },
+  ] },
+  { id: 'dead', name: 'They Would Like It Back', lv: 510, land: 'fen.7', main: true, desc: 'You kept the Mantle. The dead of the Fen have followed it once before, and they know the way to Maeve’s kitchen.', reward: { xp: 2, gold: 2, gilt: 30 }, stages: [
+    { text: 'Get home to Hollowmere before they do', mark: [0, 676], auto: { scene: 'dead_home', near: [0, 676], r: 46 } },
+    { text: 'Hold the south pasture', goal: { t: 'kill', id: 'deadwave', n: 6 }, retry: { to: 0 }, then: ['scene dead_two'] },
+    { text: 'Stop the man with the kind face', goal: { t: 'kill', id: 'anders' }, retry: { to: 0 }, then: ['scene dead_end'] },
+  ] },
+  { id: 'bare', name: 'Only You', lv: 500, land: 'fen.7', main: true, desc: 'You put the Mantle down. There’s no Choir and no Surge now, and you left it on a wet stone with the door open.', reward: { xp: 2, gold: 2, gilt: 30 }, stages: [
+    { text: 'Go back to Stiltmarsh', mark: [-446, 404], auto: { scene: 'bare_column', near: [-446, 404], r: 34 } },
+    { text: 'Drive the column out of Stiltmarsh, with your own two hands', goal: { t: 'kill', id: 'barewave', n: 5 }, retry: { to: 0 }, then: ['scene bare_after'] },
+    { text: 'Get home for supper before you do', mark: [3, 684], auto: { scene: 'bare_table', near: [3, 690], r: 30, npc: 'maeve' } },
+    { text: 'Beat yourself', goal: { t: 'kill', id: 'echo_self' }, retry: { to: 2 }, then: ['scene bare_two'] },
+    { text: 'Follow yourself to the Broken Shields', mark: [-120, 612], auto: { scene: 'bare_shields', near: [-120, 612], r: 20 } },
+    { text: 'Beat yourself again', goal: { t: 'kill', id: 'echo_self' }, retry: { to: 4 }, then: ['scene bare_three'] },
+    { text: 'One last time', goal: { t: 'kill', id: 'echo_self' }, retry: { to: 4 }, then: ['scene bare_won'] },
+  ] },
+  { id: 'thorne', name: 'The Man Who Went for Milk', lv: 560, main: true, desc: 'High Marshal Cassivar Thorne is on the north road, by himself. Act Four is still being written. Until then, every land, dungeon, raid and old friend is there for you to find.', reward: { xp: 1 }, stages: [
+    { text: 'Act Four is to come. Look up old friends, and get ready', goal: { t: 'region', id: 'never' } },
+  ] },
+
+  /* ---------- People you parted from ---------- */
+  { id: 'backbrannoc', name: 'Somebody Else’s Gate', lv: 460, desc: 'Brannoc’s been seen outside Hollowmere, mending a gate that nobody asked him to mend. He keeps looking up the road.', reward: { xp: 1 }, stages: [
+    { text: 'Talk to Brannoc, outside Hollowmere', mark: 'bak_brannoc' },
+  ] },
+  { id: 'backsera', name: 'A Row of Apple Cores', lv: 460, desc: 'Somebody’s sitting on a wall outside Hollowmere, leaving apple cores. She says that she isn’t waiting for anybody.', reward: { xp: 1 }, stages: [
+    { text: 'Talk to Sera, outside Hollowmere', mark: 'bak_sera' },
+  ] },
+  { id: 'backisolde', name: 'No Longer Needed', lv: 460, desc: 'Isolde’s come to Hollowmere with a packed bag and a notebook. She’d like it noted that she hasn’t assumed anything.', reward: { xp: 1 }, stages: [
+    { text: 'Talk to Isolde, outside Hollowmere', mark: 'bak_isolde' },
+  ] },
+  { id: 'backcorvane', name: 'Of Some Use', lv: 460, desc: 'Corvane’s standing at the exact point on the Hollowmere road where a person would stop to look at their map.', reward: { xp: 1 }, stages: [
+    { text: 'Talk to Corvane, outside Hollowmere', mark: 'bak_corvane' },
+  ] },
+  { id: 'backeskil', name: 'A Man with a Bucket', lv: 460, desc: 'There’s a man by the road outside Hollowmere with his face in a bucket. He says that it’s for joy.', reward: { xp: 1 }, stages: [
+    { text: 'Talk to Eskil, outside Hollowmere', mark: 'bak_eskil' },
+  ] },
+  { id: 'warbrannoc', name: 'The Fifth Door', lv: 480, desc: 'You sent Brannoc back to it, or you left him no other way to stop you. He’s come to finish it himself.', reward: { xp: 2, gold: 20000, gilt: 20 }, stages: [
+    { text: 'Brannoc has found you', auto: { scene: 'war_brannoc' } },
+    { text: 'Beat Brannoc', goal: { t: 'kill', id: 'war_brannoc' }, retry: { to: 0 }, then: ['scene war_brannoc_beaten'] },
+  ] },
+  { id: 'warsera', name: 'Everybody She Knows', lv: 480, desc: 'Sera’s had plenty of time to think about you, and she’s good at making friends.', reward: { xp: 2, gold: 20000, gilt: 20 }, stages: [
+    { text: 'Sera has found you', auto: { scene: 'war_sera' } },
+    { text: 'Beat Sera', goal: { t: 'kill', id: 'war_sera' }, retry: { to: 0 }, then: ['scene war_sera_beaten'] },
+  ] },
+  { id: 'warisolde', name: 'They Said That They’d Come Along', lv: 480, desc: 'Isolde’s come for you in the dark, and she’s brought the names.', reward: { xp: 2, gold: 20000, gilt: 20 }, stages: [
+    { text: 'Isolde has found you', auto: { scene: 'war_isolde' } },
+    { text: 'Beat Isolde', goal: { t: 'kill', id: 'war_isolde' }, retry: { to: 0 }, then: ['scene war_isolde_beaten'] },
+  ] },
+  { id: 'warcorvane', name: 'In the Matter of You', lv: 480, desc: 'Corvane’s come with a flag of truce, a folding table and forty pages.', reward: { xp: 2, gold: 20000, gilt: 20 }, stages: [
+    { text: 'Corvane has found you', auto: { scene: 'war_corvane' } },
+    { text: 'Beat Corvane', goal: { t: 'kill', id: 'war_corvane' }, retry: { to: 0 }, then: ['scene war_corvane_beaten'] },
+  ] },
+  { id: 'wareskil', name: 'Forty-One Weeks', lv: 480, desc: 'There’s a face in every puddle on the road, and it’s the same face.', reward: { xp: 2, gold: 20000, gilt: 20 }, stages: [
+    { text: 'Eskil has found you', auto: { scene: 'war_eskil' } },
+    { text: 'Beat Eskil', goal: { t: 'kill', id: 'war_eskil' }, retry: { to: 0 }, then: ['scene war_eskil_beaten'] },
   ] },
 
   /* ---------- Side stories ---------- */
@@ -107,5 +211,9 @@ export const QUESTS: Quest[] = [
   { id: 'foecorvane', name: 'A Private Matter', lv: 56, desc: 'Captain Hest has challenged you, in writing and in triplicate. It has nothing to do with the Concord.', reward: { xp: 3, gold: 1800, gilt: 15 }, stages: [
     { text: 'Meet Corvane on the Keep road, east of Marrowgate', mark: [150, 478], auto: { scene: 'foe_corvane_meet', near: [150, 478], r: 13, npc: 'foe_corvane' } }, { text: 'Defeat Corvane', goal: { t: 'kill', id: 'foe_corvane' }, retry: { to: 0 } }, { text: 'Decide what happens to Corvane', auto: { scene: 'foe_corvane_beaten' } },
   ] },
+];
+/** Places to walk up to that belong to no step of a quest. */
+export const LOOKS: { id: string; at: [number, number]; when: string; label: string; scene: string; r?: number }[] = [
+  { id: 'echo', at: [-120, 604], when: 'flag.echoWaits&!flag.echoFight', label: 'Sit down next to yourself', scene: 'echo_again', r: 5 }
 ];
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q])) as Record<string, Quest>;

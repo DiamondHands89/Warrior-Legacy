@@ -1,3 +1,5 @@
+import { ARCS } from './story/past';
+import { store } from './game/fitting';
 import './ui/style.css';
 import { Game } from './game/game';
 import { audio } from './core/audio';
@@ -25,7 +27,7 @@ async function main() {
   if (kind === 'r') { net.post(code); bar.parentElement!.hidden = true; const say = () => { msg.textContent = net.waiting() ? 'Your answer is here. Now go back to the page with your invitation: it is waiting for this, and has to be open.' : 'Handed over. Go back to the page with your invitation. You can close this one.'; }; say(); setInterval(say, 700); return; }
   audio.vol.sfx = settings.sfx; audio.vol.music = settings.music; audio.vol.talk = settings.talk; audio.loud = settings.loud;
   let g: Game; try { g = new Game(document.getElementById('gl') as HTMLCanvasElement); } catch (e) { console.error(e); msg.textContent = 'This game needs WebGL 2, and this browser will not start it. Try a recent Chrome, Safari, Firefox or Edge.'; return; }
-  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp, __arena: rules, __raid: { ...raids, ...clan }, __net: { ...net, Room }, __audio: audio }); g.shakeOn = settings.shake;
+  (window as any).__game = g; Object.assign(window, { __poi: POI, __mk: makeGear, __cls: CLASS, __SK: SKILL, __QS: QUESTS, __EN: ENEMY, __CO: COMP, __CLIPS: CLIPS, __rank: rankUp, __arena: rules, __raid: { ...raids, ...clan }, __net: { ...net, Room }, __audio: audio, __fit: store, __ARCS: ARCS.map(a => a.id) }); g.shakeOn = settings.shake;
   await g.load(async (f, t) => { bar.style.transform = `scaleX(${f})`; msg.textContent = t; await wait(); }); g.ui.title(); if (kind === 'j') g.ui.invited(code);
   // A screen shows pictures at an even pace, but the clock that reports them wobbles by a millisecond or two, and movement would wobble with it. Small wobbles are ironed out; a picture that really came late still counts in full.
   let last = performance.now(), even = 1 / 60, owed = 0; const loop = (t: number) => { requestAnimationFrame(loop); const dt = (t - last) / 1000; last = t; if (dt <= 0) return; const late = Math.abs(dt - even) > even * 0.4; even += (dt - even) * 0.1; if (late) { owed = 0; g.frame(dt); return; } owed += dt - even; const fix = Math.max(-0.001, Math.min(0.001, owed * 0.1)); owed -= fix; g.frame(even + fix); }; requestAnimationFrame(loop);

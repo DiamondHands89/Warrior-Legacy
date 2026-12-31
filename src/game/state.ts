@@ -44,7 +44,7 @@ export interface Derived { stat: Record<Stat, number>; hp: number; ki: number; s
 export let extraMods: () => Mods[] = () => [];
 export const setExtraMods = (f: () => Mods[]) => { extraMods = f; };
 export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls].tree; return s.awake.map((id, i) => t[i].find(a => a.id === id)!).filter(Boolean); }
-export const resonance = (s: GameState) => { if (!s.flags.mantle) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
+export const resonance = (s: GameState) => { if (!s.flags.mantle && !s.flags.bare) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
 export function derive(s: GameState, extra: Mods[] = extraMods()): Derived {
   const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
   for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); for (const m of mateMods(s)) add(m); let armor = 0, watk = 10;
@@ -79,7 +79,7 @@ export function rankUp(s: GameState, id: string) { const r = s.skills[id]; if (!
 
 /* ---------- Who you are becoming ---------- */
 export function titleOf(s: GameState) {
-  const a = s.axes, len = Math.hypot(...a); if (!s.flags.mantle) return { n: 'Nobody', d: 'So far.' }; if (len < 9) return { n: 'Unwritten', d: 'The Choir is still making up its mind about you.' };
+  const a = s.axes, len = Math.hypot(...a); if (!s.flags.mantle && !s.flags.bare) return { n: 'Nobody', d: 'So far.' }; if (len < 9) return { n: 'Unwritten', d: 'The Choir is still making up its mind about you.' };
   let best = TITLES[0], bs = -9; for (const t of TITLES) { const l = Math.hypot(...t.v); const d = (a[0] * t.v[0] + a[1] * t.v[1] + a[2] * t.v[2] + a[3] * t.v[3]) / (l * len); if (d > bs) { bs = d; best = t; } } return best;
 }
 export function shift(s: GameState, ax: number, n: number) { s.axes[ax] = clamp(s.axes[ax] + n, -100, 100); const v: [number, number, number, number] = [0, 0, 0, 0]; v[ax] = n; if (s.flags.mantle) for (const q of VOICES) { const d = q.v[ax] * n; if (d > 0) s.voices[q.id] = clamp(s.voices[q.id] + d * 0.35, 0, 100); } }

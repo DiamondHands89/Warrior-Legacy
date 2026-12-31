@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, fbm, lerp, noise, ridged, smooth } from '../core/util';
-import { POIS, REGIONS, ROADS } from '../data/world';
+import { POIS, REGIONS, ROADS, SIGHTS } from '../data/world';
 
 export const N = 480, CELL = 4, HALF = (N * CELL) / 2, V = N + 1;
 const CH = 24, NCH = N / CH;
@@ -55,6 +55,7 @@ export class Terrain {
       const y = Math.max(this.height(p.x, p.z), p.data?.style === 'fen' ? 2.2 : 3.4);
       this.stamp(p.x, p.z, p.flat, p.flat * 1.8 + 10, () => y);
     }
+    for (const q of SIGHTS) if (q.flat) { const y = Math.max(this.height(q.x, q.z), 2); this.stamp(q.x, q.z, q.flat, q.flat * 1.8 + 6, () => y); }
     // Roads: resample, relax heights along the path, then carve.
     const nr = new Float32Array(V * V).fill(1e9);
     for (const line of ROADS) {

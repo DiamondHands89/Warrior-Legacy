@@ -6,6 +6,7 @@ import { COMP, type Companion } from '../data/people';
 import { POI, POIS, type Poi } from '../data/world';
 import { NPCS, type Npc } from '../story/npcs';
 import { clamp } from '../core/util';
+import { poiFloor, poiLv } from '../game/lands';
 import type { Game } from '../game/game';
 
 const nil = () => {};
@@ -35,7 +36,8 @@ export class PaperWorld {
   input = { unlock: nil, enabled: true }; vfx = { shake: 0, boom: nil, pillar: nil, el: nil, p: nil, ring: nil }; terrain = { height: () => 0 };
   hud = { toast: (t: string) => this.note(t), loot: nil, hint: nil, track: nil, dialog: nil, bark: nil, slots: nil, bossF: null, banner: (a: string, b = '') => { if (b === 'Has left you') this.note(`${a} has left you`); }, quest: nil, act: (title: string, sub: string) => this.heard.push({ k: 'act', title, sub }) };
   ui = {
-    say: (who: string, text: string, color: string, kind: string) => { this.heard.push({ k: 'say', who, text, color, kind }); return Promise.resolve(); },
+    chapter: (title: string, sub: string) => { this.heard.push({ k: 'act', title, sub }); },
+    say: (who: string, text: string, color: string, kind: string) => { this.heard.push({ k: 'say', who, text, color, kind: kind.replace(/ ?tale$/, '') || 'narr' }); return Promise.resolve(); },
     choose: () => new Promise<number>(res => { this.ask = i => { this.ask = null; res(i); }; }),
     endTalk: nil, shop: () => this.note('The shop opens here'), openMenu: nil, bounty: () => this.note('The bounty board opens here')
   };
@@ -63,11 +65,11 @@ export class PaperWorld {
   growth() { for (const id of this.s.roster) for (const q of grow(this.s, id)) this.heard.push({ k: 'note', text: `${COMP[id].name.split(' ')[0]} has grown: ${q.n}` }); }
   teleport(x: number, z: number) { this.player.pos.set(x, 0, z); for (const c of this.comps) c.pos.set(x + 1, 0, z + 1); }
   rest() { if ((this.s.items.draught ?? 0) < 3) this.s.items.draught = 3; }
-  lit = 0; keeper() { return { x: 0, z: 0, take() {} }; }
+  lit = 0; telling = 0; heroLook() { return {}; } heroWeapon() { return null; } scaleComp() {} keeper() { return { x: 0, z: 0, take() {} }; }
   groundAt() { return 0; } refresh() {} save() {} sfx2() {} dressHero() {} bossMet() {} tick() {}
   enterDungeon(p: Poi) {
     this.back.copy(this.player.pos); for (const f of this.fighters.slice()) if (f.kind === 'enemy') this.remove(f); const room = { x: 0, z: 0, w: 5, d: 5, kind: 'fight' }; this.dungeon = { rooms: [room, room, room], boss: room }; this.dungeonPoi = p; this.inter = []; this.teleport(0, 0);
-    const lv = Math.max(p.data.lv, this.s.lv * 0.6), set = DUNGEON_MOBS[p.data.theme]; if (!this.story.dungeonBoss(p, room as any, lv)) { const f = this.spawn(set.boss, 0, 0, lv + 8, { boss: true, name: set.name }); f.tag = 'dboss'; }
+    const lv = Math.max(poiLv(this.s, p), poiFloor(this.s, p, 0.6)), set = DUNGEON_MOBS[p.data.theme]; if (!this.story.dungeonBoss(p, room as any, lv)) { const f = this.spawn(set.boss, 0, 0, lv + 8, { boss: true, name: set.name }); f.tag = 'dboss'; }
     for (const f of this.fighters) if (f.kind === 'enemy') f.ai.wait = true; if (!this.s.found.includes(p.id)) this.s.found.push(p.id); this.story.event('enter', p.id);
   }
   leaveDungeon(now = false) { if (!this.dungeon) return; const p = this.dungeonPoi!; this.dungeon = null; this.dungeonPoi = null; this.inter = []; for (const f of this.fighters.slice()) if (f.kind === 'enemy') this.remove(f); this.teleport(this.back.x, this.back.z + 1.5); if (!now) this.story.event('leave', p.id); }

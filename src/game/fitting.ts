@@ -13,7 +13,7 @@ import type { Cloth } from './tailor.worker';
 interface Body { geo: THREE.BufferGeometry; size: number; at: number; worn: number }
 const have = new Map<string, Body>(), want = new Map<string, { look: Look; d: number; /** Pixels across, for a face. */ size: number; at: number; sent: boolean }>(); let clock = 0, room = 0, wall = 0, mute = false, busy = 0, hand: Worker | null | undefined;
 /** How much memory bodies may take together, in bytes. */
-export const store = { limit: 160e6, /** And faces. */ faces: 60e6, get painted() { return wall; }, get used() { return room; }, get count() { return have.size; }, get waiting() { return want.size; }, get alone() { return hand === null; } };
+export const store = { limit: 160e6, /** And faces. */ faces: 60e6, get painted() { return wall; }, get used() { return room; }, get count() { return have.size; }, get waiting() { return want.size; }, get blank() { return [...want.values()].filter(w => w.size).length; }, get alone() { return hand === null; } };
 
 const keep = (key: string, geo: THREE.BufferGeometry, look: Look) => {
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), (look.kind ?? 'human') === 'human' ? 2.3 : 2.9); let size = geo.index!.array.byteLength; for (const n in geo.attributes) size += geo.attributes[n].array.byteLength; const b: Body = { geo, size, at: clock, worn: 0 }; have.set(key, b); room += size; want.delete(key);
@@ -34,7 +34,8 @@ export function wear(old: string, key: string) { const a = have.get(old), b = ha
 /** Once per picture. */
 export function fit() {
   clock++; if (!want.size) return; if (hand === undefined) start();
-  for (const [key, w] of want) { if (w.sent) continue; if (clock - w.at > 90) { want.delete(key); continue; } if (hand && !(w.size && mute)) { if (busy > 1) return; busy++; w.sent = true; hand.postMessage({ key, look: w.look, d: w.d, size: w.size }); } else { if (w.size) paint(key, w.look, w.size); else keep(key, cut(w.look, w.d), w.look); return; } }
+  /* Faces first: a coat can be a little coarse for a moment, and nobody should be without a face. */
+  for (const face of [true, false]) for (const [key, w] of want) { if (w.sent || !w.size === face) continue; if (clock - w.at > 90) { want.delete(key); continue; } if (hand && !(w.size && mute)) { if (busy > 1) return; busy++; w.sent = true; hand.postMessage({ key, look: w.look, d: w.d, size: w.size }); } else { if (w.size) paint(key, w.look, w.size); else keep(key, cut(w.look, w.d), w.look); return; } }
 }
 
 /* ---------- Faces ---------- */

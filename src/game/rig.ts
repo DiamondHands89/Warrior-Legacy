@@ -51,6 +51,10 @@ export class Rig {
   private unit = 1; weapon?: THREE.Mesh; off?: THREE.Mesh; wt: WeaponType | 'none' = 'none'; scale: number; height: number;
   /** How far the arms are held off wide hips. */ private clear = 0;
   phase = Math.random() * 6; clip = ''; ct = 0; hold = ''; /** 0 to 1 through a wind-up; the held pose keeps coiling until the blow. */ wind = 0; private pitch = new THREE.Group(); private S: Record<string, Spring> = {}; seed = Math.random() * 10; private blinkT = 1 + Math.random() * 3; private turn = 0; private psp = 0; private acc = 0; private ik = 0; private draw = 0; private body: (level: number) => boolean; private want: (level: number) => [THREE.BufferGeometry | null, string]; /** The body this figure has on. */ private worn = ''; private string?: THREE.Line; private nock?: THREE.Mesh; private pl = 0; private blinkSeed = Math.random() * 6;
+  /** Sitting for a picture: the face is painted at once, because the picture is taken only once. */
+  posed = false;
+  /** Whether everything that should be seen of the face is there. */
+  get faced() { return !this.face || !!this.paint; }
   constructor(public look: Look, later = false) {
     const k = look.kind ?? 'human', B: Build | null = k === 'human' ? humanBuild(look, HUM) : null, defs = B ? B.defs : k === 'wisp' ? WISP : BEAST; this.I = k === 'human' ? HI : k === 'wisp' ? WI : BI; this.human = k === 'human';
     /* Somebody far away may be seen a moment late. Everybody else is dressed at once, if only roughly. */
@@ -131,8 +135,8 @@ export class Rig {
   }
   /** Puts the right face on: a fine one close by, a plain one further off. Until it is painted, whatever there was stays. */
   private mien(near: boolean) {
-    const m = this.face!; m.visible = near && !!this.paint; if (!near) return; const px = (this.hero || this.lod === 0) && !this.draft ? Rig.face[1] : Rig.face[0]; if (px === this.px) return;
-    const f = mien(this.fk, this.look, px, this.hero); if (!f) { if (!this.paint && px !== Rig.face[0]) mien(this.fk, this.look, Rig.face[0], false); return; } if (this.paint) this.paint.worn--; f.worn++; this.paint = f; this.px = px; m.geometry = f.geo; (m.material as THREE.ShaderMaterial).uniforms.uMap.value = f.map; this.fr.z = f.top; m.visible = true;
+    const m = this.face!; m.visible = near && !!this.paint; if (!near) return; const px = (this.hero || this.lod === 0) && !this.draft && !this.posed ? Rig.face[1] : Rig.face[0]; if (px === this.px) return;
+    const f = mien(this.fk, this.look, px, this.hero || this.posed); if (!f) { if (!this.paint && px !== Rig.face[0]) mien(this.fk, this.look, Rig.face[0], false); return; } if (this.paint) this.paint.worn--; f.worn++; this.paint = f; this.px = px; m.geometry = f.geo; (m.material as THREE.ShaderMaterial).uniforms.uMap.value = f.map; this.fr.z = f.top; m.visible = true;
   }
   /** Hands that go with what is being said: one gesture grows into the next, never twice the same in a row. */
   private talk(t: number, dt: number) {

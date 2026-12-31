@@ -1,5 +1,10 @@
 import { ACT1 } from './act1';
+import { PASSAGES } from './passages';
+import { ACT2 } from './act2';
+import { ACT3 } from './act3';
 import { SIDE } from './side';
+import { ESKIL } from './eskil';
 import { COMPANY } from './company';
 import { FOES } from './foes';
-export const SCENES = ACT1 + '\n' + SIDE + '\n' + COMPANY + '\n' + FOES;
+import { RETURNS } from './returns';
+export const SCENES = [ACT1, PASSAGES, ACT2, ACT3, SIDE, ESKIL, COMPANY, FOES, RETURNS].join('\n');

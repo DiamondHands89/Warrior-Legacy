@@ -2,7 +2,7 @@ import type { Fighter } from './fighter';
 import type { Game } from './game';
 import type { Opt, PastHook } from './story';
 import { loadPast, savePast, type GameState, type Memory } from './state';
-import { ARC, ASIDE, arcOf, asNow, isDone, rebuild, slim, tell, traces, type Moment } from '../story/past';
+import { ARC, ARCS, ASIDE, WHOLE, arcOf, arcOfQuest, asNow, isDone, questsOf, rebuild, slim, tell, traces, type Moment } from '../story/past';
 import { changes, snap, type Snap } from '../story/words';
 import { QUEST } from '../story/quests';
 import { uniqueGear } from '../data/items';
@@ -23,7 +23,7 @@ export class Past implements PastHook {
   /** Called before the first line of a scene. Says no to scenes that have no part in the chapter being lived again. */
   begin(sc: string, npc: Fighter | null) {
     const s = this.g.s, a = arcOf(sc, this.S), i = this.inside; if (i) { if (!ARC[a] || a === i.arc) return true; if (npc && !i.over) this.g.hud.toast('That has no part in this memory'); return false; }
-    if (!ARC[a] || ASIDE.includes(sc) || isDone(s, a) || this.moments()[a]) return true; this.g.stamp(); this.moments()[a] = { st: slim(s), sc, npc: npc?.npc?.id }; savePast(s.slot, this.kept); return true;
+    if (!ARC[a] || WHOLE.includes(a) || ASIDE.includes(sc) || isDone(s, a) || this.moments()[a]) return true; this.g.stamp(); this.moments()[a] = { st: slim(s), sc, npc: npc?.npc?.id }; savePast(s.slot, this.kept); return true;
   }
   heard(name: string, t: string) { this.said = [name, t]; }
   chose(sc: string, ok: Opt[], c: Opt, t: string) {
@@ -35,7 +35,7 @@ export class Past implements PastHook {
     s.past = s.past.filter(q => q.s !== m.s || q.c !== m.c); s.past.push(m); if (s.past.length > 400) s.past.shift(); const e = (s.seen[m.s] ??= []); if (!e.includes(m.c)) e.push(m.c);
   }
   finished(id: string) {
-    const s = this.g.s, a = this.open?.a, r = QUEST[id].reward; if (ARC[id]) s.ended[id] ??= [s.lv, Math.round(s.play)];
+    const s = this.g.s, a = this.open?.a, r = QUEST[id].reward, c = arcOfQuest(id); if (c) s.ended[c] ??= [s.lv, Math.round(s.play)];
     // The reward for a finished quest is not something a choice led to.
     if (a) { a.gold += r.gold ?? 0; a.gilt += r.gilt ?? 0; if (r.gear) a.bag.push(uniqueGear(r.gear).name); if (r.skill) a.skills.push(r.skill); }
   }
@@ -47,8 +47,8 @@ export class Past implements PastHook {
   then(arc: string) { return this.moments()[arc]?.st.lv ?? 0; }
   /** Opens a finished chapter again, as strong as you were or as strong as you are. */
   replay(arc: string, now: boolean) {
-    const g = this.g, home = g.s, had = this.moments()[arc]; if (!ARC[arc] || !isDone(home, arc) || this.inside) return; g.save();
-    let m: Moment = had ?? rebuild(home, arc, this.S); m = now || !had ? asNow(m, home) : { ...m, st: JSON.parse(JSON.stringify(m.st)) }; m.st.slot = home.slot; m.st.past = []; m.st.seen = {}; m.st.ended = {}; m.st.track = m.st.quests[arc] ? arc : '';
+    const g = this.g, home = g.s, had = this.moments()[arc]; if (!ARC[arc] || WHOLE.includes(arc) || !isDone(home, arc) || this.inside) return; g.save();
+    let m: Moment = had ?? rebuild(home, arc, this.S); m = now || !had ? asNow(m, home) : { ...m, st: JSON.parse(JSON.stringify(m.st)) }; m.st.slot = home.slot; m.st.past = []; m.st.seen = {}; m.st.ended = {}; m.st.track = questsOf(arc).find(q => m.st.quests[q]) ?? '';
     g.ui.fade(() => {
       g.ui.hide(); g.hud.dialog(false); g.start(m.st); this.inside = { arc, name: ARC[arc].t, now: now || !had, home, over: false, t: 0, told: false }; g.hud.memory(true); g.hud.banner('A memory', this.inside.name);
       const f = m.npc ? g.npcs.find(n => n.npc.id === m.npc) ?? null : null; if (f && (!had || f.distP(g.player.pos.x, g.player.pos.z) > 6)) g.teleport(f.pos.x + Math.sin(f.yaw) * 2.2, f.pos.z + Math.cos(f.yaw) * 2.2); if (f) g.player.yaw = Math.atan2(f.pos.x - g.player.pos.x, f.pos.z - g.player.pos.z);
@@ -64,7 +64,7 @@ export class Past implements PastHook {
   }
   /** The memory becomes a legacy of its own in an empty slot, and the old one stays as it was. */
   keep(slot: number) {
-    const g = this.g, i = this.inside; if (!i) return; const s = g.s, old = loadPast(i.home.slot) as Record<string, Moment>, own = new Set(s.past.map(m => m.s)), arcs = new Set(Object.keys(s.quests).filter(q => s.quests[q].done && q !== i.arc));
+    const g = this.g, i = this.inside; if (!i) return; const s = g.s, old = loadPast(i.home.slot) as Record<string, Moment>, own = new Set(s.past.map(m => m.s)), arcs = new Set(ARCS.map(a => a.id).filter(a => isDone(s, a) && a !== i.arc));
     s.past = [...i.home.past.filter(m => !own.has(m.s) && (!ARC[arcOf(m.s, this.S)] || arcs.has(arcOf(m.s, this.S)))), ...s.past]; for (const q of arcs) if (i.home.ended[q]) s.ended[q] ??= i.home.ended[q];
     s.slot = slot; this.inside = null; this.kept = Object.fromEntries(Object.entries(old).filter(([k]) => arcs.has(k) || k === i.arc)); savePast(slot, this.kept); g.hud.memory(false); g.save();
   }

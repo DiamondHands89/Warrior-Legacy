@@ -34,6 +34,7 @@ S('shatter', 'Lakebreaker', 'frost', 'melee', 'cleave', 55, 24, 8, 3, { r: 3.6, 
 S('shardfan', 'Broken Window', 'frost', 'ranged', 'bolt', 80, 24, 7, 0.62, { n: 9, spread: 0.9, sp: 30, shape: 'shard' }, 'Nine slivers of ice in a wide spray. Brutal at arm’s length.');
 S('blizzard', 'The White Hour', 'frost', 'ranged', 'zone', 160, 40, 18, 0.5, { r: 6.5, dur: 6, ticks: 12, storm: true }, 'A storm no wider than a village square settles on your target and refuses to leave.');
 S('glacier', 'Glacier Ward', 'frost', 'support', 'buff', 100, 28, 22, 0, { dur: 12, shield: 0.3, mods: { def: 0.25 } }, 'A shell of old blue ice absorbs damage equal to 30% of your health and hardens your guard.', 'tome');
+S('coldcomfort', 'Cold Comfort', 'frost', 'support', 'buff', 120, 26, 17, 0, { dur: 8, heal: 0.24, shield: 0.1, party: true }, 'A cold hand on a hot forehead. Restores 24% of health to you and your companions, and leaves a thin coat of ice that soaks up damage equal to 10% of your health.', 'tome');
 S('absolute', 'Stillness of the Tidebound', 'frost', 'ranged', 'strike', 440, 58, 24, 6, { n: 1, r: 6, spread: 0, style: 'spikes', h: 7 }, 'The word they used to stop the sea. Spoken at a person, it is worse.', 'relic');
 // ---- Storm
 S('spark', 'Static Needle', 'storm', 'ranged', 'chain', 1, 13, 3, 1.25, { n: 3, jump: 8 }, 'A thread of lightning that leaps to two more enemies before it remembers the ground.');

@@ -78,11 +78,17 @@ Everything is generated in code; there are no model or animation files.
 
 Messages are see-through and keep to the edges, so that a tutorial never covers the fight it explains.
 
-## Story plan (not written, open to change)
+## Story
+
+Written: the Prologue, Act One, Act Two and Act Three, with a narrated passage between each part and the next. These rules came from the author's answers on the story map:
+
+- **Act Two:** Cinder, Frost and Storm in any order. The first is the easiest and the third the hardest, whichever they are, and none of them follows the player's level. Helping one clan costs another: fire costs the monks their storms, ice costs the Kiln its fires, and the bell breaks the wave. All three can be won, the hard way, by somebody who earned it in Act One. Eskil, a Tidebound diver, can join.
+- **Act Three:** the Weeping Fen, and what the last bearer carried in his helmet. The Mantle can be laid down. Everything else carries on without it, only the Surge is gone, and it can be won back in a fight or never. Companions who left come back as friends, come to kill you, or are hidden somewhere in the world, depending on how you parted.
+- Cassivar Thorne is not seen before Act Four.
+
+### Not written, open to change
 
 The open questions, with options, are in `src/map/plan.ts` and can be answered on the story map. Answers and notes are kept with the published map (collections `answers` and `notes`). Read them before writing the next part.
 
-- **Act Two:** Cinder, Frost and Storm in any order. Each clan wants the Mantle for a different reason.
-- **Act Three:** the Weeping Fen, and what the last bearer carried out in his helmet.
 - **Act Four:** Ironhold and High Marshal Cassivar Thorne.
 - **Act Five:** the Loom.

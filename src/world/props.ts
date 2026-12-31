@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, P, paintMat, type V3 } from './geo';
 import { Terrain } from './terrain';
 import { fbm, hashStr, rand, rng, type Rng } from '../core/util';
-import { POIS, type Poi } from '../data/world';
+import { POIS, SIGHTS, type Poi, type Sight } from '../data/world';
 
 /* ---------- Foliage and rock kinds ---------- */
 function blob(g: Geo, c: number, top: number, p: V3, s: V3, r = 0) { g.add(P.ico(1), c, p, s, [0, r, 0], { jit: 0.35, top }); }
@@ -64,7 +64,7 @@ export class Props {
       const tree = !['rock', 'ruin', 'basalt', 'icespire'].includes(kind);
       if (dens < (tree ? -0.06 : -0.35) && n > 2) continue;
       if (y < (kind === 'willow' || kind === 'shroom' ? 0.7 : 1.7) || this.t.slope(x, z) > (tree ? 0.7 : 1.1) || this.t.onRoad(x, z) > 0.02) continue;
-      if (POIS.some(p => Math.hypot(p.x - x, p.z - z) < (p.flat || p.r) + 6)) continue;
+      if (POIS.some(p => Math.hypot(p.x - x, p.z - z) < (p.flat || p.r) + 6) || SIGHTS.some(q => Math.hypot(q.x - x, q.z - z) < (q.flat ?? 3) + 3)) continue;
       const K = KINDS[kind]; L.push({ k: kind, x, y: y - 0.15, z, s: rand(K.s[0], K.s[1], () => sr), r: rr * 6.28 });
     }
     this.cells.set(key, L); return L;
@@ -140,6 +140,7 @@ export class Settlements {
       else if (p.id === 'loomspire') continue;
       const m = new THREE.Mesh(g.build(), SMAT); m.castShadow = true; m.receiveShadow = true; this.group.add(m); this.meshes.push({ m, x: p.x, z: p.z, r: p.r });
     }
+    for (const q of SIGHTS) { const g = new Geo(); this.sight(g, q, rng(hashStr(q.id)), t.height(q.x, q.z)); const m = new THREE.Mesh(g.build(), SMAT); m.castShadow = m.receiveShadow = true; this.group.add(m); this.meshes.push({ m, x: q.x, z: q.z, r: 12 }); }
     this.loom();
   }
   private at(g: Geo, x: number, y: number, z: number, a: number) { g.base.makeRotationY(a).setPosition(x, y, z); }
@@ -166,6 +167,20 @@ export class Settlements {
     // Walls or fences
     if (st === 'town' || st === 'iron') { const H = st === 'iron' ? 6 : 4, R = F * 1.06, seg = 44; for (let i = 0; i < seg; i++) { const a = i / seg * 6.283, x = p.x + Math.cos(a) * R, z = p.z + Math.sin(a) * R; if (this.nearRoad(x, z, 6)) continue; g.add(P.box(), S.stone, [x, y + H / 2 - 0.6, z], [R * 6.283 / seg + 0.4, H, 1.3], [0, -a + 1.571, 0], { ao: 0.4 }); g.add(P.box(), S.wood, [x, y + H - 0.4, z], [R * 6.283 / seg + 0.4, 0.4, 1.7], [0, -a + 1.571, 0]); this.boxes.push({ x, z, hw: R * 3.1416 / seg + 0.2, hd: 0.8, a: -a + 1.571 }); if (i % 6 === 0) { g.add(P.cyl(0.92, 8), S.stone, [x, y + H * 0.7, z], [1.9, H * 1.6, 1.9]); g.add(P.cone(8), S.roof, [x, y + H * 1.5 + 1.4, z], [2.4, 2.8, 2.4]); } } }
     else for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, R = F * 1.08, x = p.x + Math.cos(a) * R, z = p.z + Math.sin(a) * R; if (this.nearRoad(x, z, 5) || r() < 0.12) continue; const hy = this.t.height(x, z); g.add(P.box(), S.wood, [x, hy + 0.8, z], [R * 0.15, 0.13, 0.1], [0, -a + 1.571, (r() - 0.5) * 0.1]); g.add(P.box(), S.wood, [x, hy + 0.45, z], [R * 0.15, 0.13, 0.1], [0, -a + 1.571, (r() - 0.5) * 0.1]); g.add(P.box(), S.wood, [x, hy + 0.5, z], [0.18, 1.4, 0.18]); }
+  }
+  /** The small places in `SIGHTS`: a house on its own, one up a tree, a hole in the ice, a garden that nobody visits. */
+  private sight(g: Geo, q: Sight, r: Rng, y: number) {
+    const at = (x: number, z: number) => [q.x + x * Math.cos(q.a) + z * Math.sin(q.a), q.z - x * Math.sin(q.a) + z * Math.cos(q.a)] as const, solid = (x: number, z: number, R: number) => { const [a, b] = at(x, z); this.circles.push({ x: a, z: b, r: R }); }; this.at(g, q.x, y, q.z, q.a);
+    if (q.kind === 'house') { const w = q.style === 'iron' ? 9 : 6.6, d = 6.4; house(g, STYLE[q.style!], q.style!, w, d, 3.3, r); this.boxes.push({ x: q.x, z: q.z, hw: w / 2 + 0.2, hd: d / 2 + 0.2, a: q.a }); /* A door that somebody has taken trouble over. */ if (q.style === 'farm') { g.add(P.box(), 0x9a3b2a, [0, 1.42, d / 2 + 0.16], [1.3, 2.14, 0.08]); for (const h of [0.8, 2]) g.add(P.box(), 0xd8b060, [-0.42, h, d / 2 + 0.22], [0.4, 0.09, 0.05]); g.add(P.box(), 0x8a6a4a, [2.6, 0.5, d / 2 + 1.6], [2, 0.12, 0.7]); for (const s of [-0.8, 0.8]) g.add(P.box(), 0x6a4c33, [2.6 + s, 0.22, d / 2 + 1.6], [0.12, 0.46, 0.5]); solid(2.6, d / 2 + 1.6, 0.9); } else for (let i = 0; i < 6; i++) { const X = -3 + (i % 3) * 1.5, Z = d / 2 + 5.4 + Math.floor(i / 3) * 1.7; g.add(P.box(), 0x8a6a4a, [X, 0.55, Z], [1, 0.08, 0.55]); g.add(P.box(), 0x6a4c33, [X, 0.28, Z], [0.8, 0.5, 0.1]); g.add(P.box(), 0x7a5a3e, [X, 0.32, Z + 0.7], [0.8, 0.08, 0.3]); solid(X, Z, 0.55); } }
+    else if (q.kind === 'treehouse') { g.add(P.cyl(0.72, 9), 0x5a4432, [0, 4, 0], [1.5, 9, 1.5], [0, 0, 0], { jit: 0.12, ao: 0.3 }); for (let i = 0; i < 5; i++) { const a = i * 1.257; g.add(P.cyl(0.4, 5), 0x5a4432, [Math.cos(a) * 1.6, 0.3, Math.sin(a) * 1.6], [0.5, 2.4, 0.5], [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15]); g.add(P.cyl(0.45, 5), 0x5a4432, [Math.cos(a + 0.5) * 2, 9, Math.sin(a + 0.5) * 2], [0.5, 4.6, 0.5], [Math.sin(a + 0.5) * 0.8, 0, -Math.cos(a + 0.5) * 0.8]); }
+      for (let i = 0; i < 9; i++) { const a = i * 0.7 + r(), d = i ? 2.4 + r() * 2.4 : 0; g.add(P.ico(1), [0x4f7038, 0x5d7f3f, 0x46632f][i % 3], [Math.cos(a) * d, 11.4 + r() * 2.2, Math.sin(a) * d], [2.7, 2, 2.7], [r(), r() * 3, 0], { jit: 0.35, top: 0x8aa85a }); }
+      g.add(P.box(), 0x7a5c40, [0, 6.6, 1.2], [4.2, 0.2, 4.2]); g.add(P.box(), 0xb09a70, [0, 7.7, 1.5], [2.4, 2, 2.2]); g.add(P.prism(), 0xa5804a, [0, 8.7, 1.5], [3.1, 1.2, 2.8]); g.add(P.box(), 0x4a3626, [0.4, 7.4, 2.64], [0.7, 1.4, 0.08]); g.add(P.box(), 0xffb65a, [-0.6, 7.8, 2.64], [0.5, 0.5, 0.08], [0, 0, 0], { glow: 0.9 }); for (let i = 0; i < 15; i++) g.add(P.box(), 0x8a6a4a, [-1.4, 0.4 + i * 0.44, 3], [0.62, 0.07, 0.09]); for (const s of [-0.3, 0.3]) g.add(P.box(), 0x6a4c33, [-1.4 + s, 3.4, 3], [0.07, 6.6, 0.07]);
+      g.add(P.box(), 0xd8ccb0, [4.4, 2.2, 2], [0.03, 0.03, 6]); g.add(P.box(), 0x6a4c33, [4.4, 1.2, 5], [0.1, 2.4, 0.1]); g.add(P.box(), 0x6a4c33, [4.4, 1.2, -1], [0.1, 2.4, 0.1]); [0xe8e2d4, 0xb8483a, 0xe8e2d4, 0x6a8a9c].forEach((c, i) => g.add(P.box(), c, [4.4, 1.75, 0 + i * 1.2], [0.05, 0.85, 0.7], [0, 0, (r() - 0.5) * 0.16])); solid(0, 0, 1.7); }
+    else if (q.kind === 'hole') { g.add(P.cyl(1, 22), 0xe8f2f8, [0, 0.05, 0], [2.1, 0.16, 2.1]); g.add(P.cyl(1, 22), 0x0c2c3e, [0, 0.14, 0], [1.6, 0.03, 1.6]); g.add(P.tor(0.05, 24), 0x9adfff, [0, 0.16, 0], [1.6, 1.6, 1.6], [1.5708, 0, 0], { glow: 0.6 }); if (q.id === 'readinghole') { g.add(P.box(), 0x7a5a3e, [2.6, 0.5, 0], [0.55, 0.08, 0.55]); g.add(P.box(), 0x7a5a3e, [2.85, 0.9, 0], [0.07, 0.8, 0.55]); for (const a of [-0.22, 0.22]) for (const b of [-0.22, 0.22]) g.add(P.box(), 0x6a4c33, [2.6 + a, 0.25, b], [0.06, 0.5, 0.06]); g.add(P.box(), 0xf4ecd8, [2.6, 0.56, 0], [0.3, 0.02, 0.22], [0, 0.3, 0]); solid(2.6, 0, 0.4); }
+      if (q.id !== 'bighole') { g.add(P.cyl(0.9, 5), 0x59402f, [-2.3, 1.3, -0.5], [0.07, 2.6, 0.07]); g.add(P.box(), 0x3f8aa8, [-1.75, 2.2, -0.5], [1.05, 0.62, 0.03]); g.add(P.ico(1), 0xf0e2b0, [-1.8, 2.2, -0.47], [0.28, 0.15, 0.03]); g.add(P.cone(3), 0xf0e2b0, [-2.12, 2.2, -0.47], [0.13, 0.2, 0.03], [0, 0, -1.57]); g.add(P.cyl(1, 6), 0xd8b070, [-1.4, 0.24, -0.3], [0.04, 2, 0.04], [0, 0, 1.45]); } }
+    else if (q.kind === 'garden') { for (let i = 0; i < 11; i++) { const X = -2.6 + (i % 4) * 1.7 + (i > 7 ? 0.8 : 0), Z = -3.6 + Math.floor(i / 4) * 1.7; g.add(P.box(), 0x3a2f26, [X, 0.08, Z], [1, 0.16, 1.2], [0, 0, 0], { jit: 0.04 }); g.add(P.box(), 0x9a958a, [X, 0.36, Z - 0.6], [0.5, 0.6, 0.1], [(r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2]); for (let k = 0; k < 5; k++) { const a = X - 0.34 + (k % 3) * 0.34, b = Z - 0.2 + Math.floor(k / 3) * 0.4; g.add(P.box(), 0x4a6a3a, [a, 0.3, b], [0.03, 0.4, 0.03]); g.add(P.ico(0), 0x1a1520, [a, 0.54, b], 0.1, [k, k, 0], { top: 0x4a3a60 }); } } for (let i = 0; i < 18; i++) { if (i === 8 || i === 9) continue; const e = i < 10; g.add(P.box(), 0x59503f, [e ? -4 + i * 0.9 : i < 14 ? -4 : 4.2, 0.4, e ? 1.4 : -4.2 + ((i - 10) % 4) * 1.6], [0.12, 0.8, 0.12]); } }
+    else { g.add(P.cyl(0.8, 9), 0x8d8a80, [0, 0.45, 0], [0.7, 0.9, 0.7], [0, 0, 0], { jit: 0.06 }); g.add(P.cyl(1, 14), 0x9a978c, [0, 1, 0], [1.3, 0.35, 1.3], [0, 0, 0], { jit: 0.04 }); g.add(P.cyl(1, 14), 0x2a4a48, [0, 1.17, 0], [1.05, 0.03, 1.05]); g.add(P.tor(0.04, 18), 0xe2503c, [0, 1.2, 0], [0.5, 0.5, 0.5], [1.5708, 0, 0], { glow: 1.1 }); solid(0, 0, 1.4); }
+    g.base.identity();
   }
   private nearRoad(x: number, z: number, d: number) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (this.t.onRoad(x + i * d * 0.7, z + j * d * 0.7) > 0.05) return true; return false; }
   private waystone(g: Geo, p: Poi, y: number) {

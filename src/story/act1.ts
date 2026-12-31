@@ -253,7 +253,7 @@ The lamp flickers and leans over sideways. Outside, every dog in Hollowmere stop
 @time 0.93
 @finish levy
 @start night
--> end
+-> pas_night
 
 == night_start
 @time 0.93
@@ -350,7 +350,7 @@ sill: You see? Sometimes you can just let people leave, and nothing terrible hap
 maeve: Marrowgate’s a day’s walk north, if you don’t dawdle. I’ve packed you some bread. If anybody tells you how good it is, don’t trust them.
 @item meal 2
 @act Act One | The Quiet Ward
--> end
+-> pas_road
 
 == purse_cut
 Marrowgate smells of salt and horses, and of something sweet that’s being used to cover up something else.
@@ -427,7 +427,7 @@ dray: You only had to count to one, you know.
 == sera_done
 @finish road
 @start ward
--> end
+-> pas_ward
 
 == morrow_meet
 morrow_npc: You’re tracking mud across my floor. Never mind. I assume you’re here about the arm. Everybody who has come in today has wanted to talk to me about somebody’s arm.
@@ -617,7 +617,7 @@ sera: So you did ask about the good room. I heard about it from my hiding place.
 aldric: Is that him? Has he come back?
 It isn’t one of your six, and it isn’t coming from your arm. It’s coming from somewhere far to the east, underground, through a great deal of stone.
 oressa: Oh, Aldric. You poor man. Are you still down there?
--> end
+-> pas_keep
 
 == isolde_waits
 isolde_npc: I’m still here frightening the visitors, and I’m getting rather good at it. Did you want me along after all?
@@ -803,7 +803,7 @@ And in Ironhold, a man who used to have a best friend reads a report twice, fold
 @start roads
 @gilt 30 Act One complete
 @save
--> end
+-> pas_act2
 
 == tip_awaken
 ithe: You have reached level twenty-five. There is a sort of doorway in people at about that point, and most of them walk past it without noticing. You are standing in yours.

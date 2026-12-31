@@ -56,7 +56,7 @@ export function compThink(g: Game, f: Fighter, dt: number) {
   f.combatT = 5; const D = f.dist(t); A.cd = (A.cd ?? 0.5) - dt; turn(f, t.pos.x, t.pos.z, dt, 9); const danger = t.act?.armor && t.act.t < t.act.w && t.target === f;
   if (danger && Math.random() < dt * 5) { g.deed(f, { k: 'roll', y: f.yaw + (Math.random() < 0.5 ? 1.57 : -1.57) }); return; }
   if (A.cd <= 0) {
-    const bond = p.kit?.s.bonds[c.id] ?? 0; let use = ''; for (const s of (A.skills ?? c.skills) as string[]) { if ((f.cds[s] ?? 0) > 0) continue; const k = SKILL[s]; if (s === 'mend') { if (Math.min(p.hp / p.maxHp, f.hp / f.maxHp) < 0.55) use = s; continue; } if (k.type === 'support') { if (f.hp < f.maxHp * 0.6) use = s; continue; } if (D < (k.type === 'melee' ? 5 : 15) && Math.random() < 0.55) use = use || s; }
+    const bond = p.kit?.s.bonds[c.id] ?? 0; let use = ''; for (const s of (A.skills ?? c.skills) as string[]) { if ((f.cds[s] ?? 0) > 0) continue; const k = SKILL[s]; if (k.p.heal && k.p.party) { if (Math.min(p.hp / p.maxHp, f.hp / f.maxHp) < 0.55) use = s; continue; } if (k.type === 'support') { if (f.hp < f.maxHp * 0.6) use = s; continue; } if (D < (k.type === 'melee' ? 5 : 15) && Math.random() < 0.55) use = use || s; }
     if (use) { const k = SKILL[use]; f.cds[use] = (k.cd * 1.7 * (bond >= 60 ? 0.85 : 1)) / (A.craft ?? 1); g.deed(f, { k: 'skill', id: use, r: A.rank ?? 1, y: f.yaw, t }); A.cd = rand(1.1, 2); if (Math.random() < 0.22) g.bark(f, 'fight'); return; }
     const rg = c.role === 'ranged' || c.role === 'healer'; if (rg ? D < 16 : D < 2.4) { if (rg) g.deed(f, { k: 'shoot', el: c.role === 'healer' ? 'shadow' : 'physical', y: f.yaw, t }); else g.deed(f, { k: 'cut', n: (A.n = ((A.n ?? 0) + 1) % 3), y: f.yaw }); A.cd = rand(0.35, 0.9); return; }
   }

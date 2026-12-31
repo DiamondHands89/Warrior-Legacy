@@ -1,11 +1,15 @@
 # To do later
 
 ## Story questions, for the author to decide
-- Who joins fifth.
-- The order of the road.
-- Which changes to the world come first.
+Act Four waits for a look at Acts Two and Three, and for these:
+- What Thorne wants when he gets to you, and whether he can be forgiven.
+- What he has been saving grain for.
+- Whether the game ever says who your parents were.
+- What the other you does next, if you left the Mantle there.
+- Who takes the sixth place.
+- How many endings there are, and which changes to the world come first.
 
-The questions with their options are in `src/map/plan.ts` and can be answered on the story map. Acts Two to Five wait for these answers.
+The questions with their options are in `src/map/plan.ts` and can be answered on the story map.
 
 ## Only real devices can show
 - Two or more people on different networks. Everything between players has been tested between separate browsers on one computer.

@@ -96,6 +96,15 @@ export const POIS: Poi[] = [
 ];
 export const POI = Object.fromEntries(POIS.map(p => [p.id, p])) as Record<string, Poi>;
 
+/** Small places that no map marks. The ground is levelled under those that have a `flat`. */
+export interface Sight { id: string; kind: 'house' | 'treehouse' | 'hole' | 'garden' | 'bowl'; x: number; z: number; a: number; flat?: number; style?: string }
+export const SIGHTS: Sight[] = [
+  { id: 'resthouse', kind: 'house', x: 176, z: 470, a: 0.9, flat: 9, style: 'farm' }, { id: 'schoolroom', kind: 'house', x: -300, z: 130, a: 1.5, flat: 11, style: 'iron' }, { id: 'bigtree', kind: 'treehouse', x: -176, z: 446, a: 0.8, flat: 5 },
+  { id: 'rope', kind: 'hole', x: -690, z: -400, a: 0.4, flat: 6 }, { id: 'bighole', kind: 'hole', x: -552, z: -574, a: 2.2 }, { id: 'readinghole', kind: 'hole', x: -726, z: -372, a: 1.2, flat: 6 }, { id: 'pettifer', kind: 'garden', x: -612, z: 222, a: 0.6, flat: 7 }, { id: 'font', kind: 'bowl', x: -756, z: 318, a: 0 }
+];
+/** Where the companions who went away for good have ended up: who, the nearest place with a name, where they stand and which way they face. */
+export const HIDDEN: [string, string, number, number, number][] = [['brannoc', 'sunkenkeep', 181, 477, 0.9], ['sera', 'deserters', -172, 450.5, 0.8], ['isolde', 'witchring', -611, 225, 0.6], ['corvane', 'warcamp', -293, 131, 1.5], ['eskil', 'glasstomb', -724.4, -370.4, 1.2]];
+
 export const ROADS: [number, number][][] = [
   [[0, 690], [18, 600], [60, 510], [62, 430], [60, 370], [40, 270], [10, 160], [0, 60], [0, -60]],
   [[0, 690], [-50, 640], [-110, 606]],

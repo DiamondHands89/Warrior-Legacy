@@ -48,9 +48,16 @@ export const UNIQUES: Record<string, Omit<Gear, 'uid' | 'up'>> = {
   whitefang: G('White Hunger’s Teeth', 'weapon', 580, 5, { frost: 0.4, ls: 0.05, crit: 0.12, aspd: 0.12 }, 'Two of them were loose. You are welcome to the rest.', 'daggers', 'frost'),
   skarnbow: G('Skarn’s Sinew', 'weapon', 760, 5, { storm: 0.45, ranged: 0.35, critd: 0.5 }, 'Drawing it feels like the second before lightning.', 'bow', 'storm'),
   colossushelm: G('Helm of the Unthreaded Colossus', 'head', 420, 4, { def: 0.35, hp: 0.25, poise: 0.5 }, 'Far too large, until you put it on.'),
+  kilnband: G('Great-Grandmother’s Oven Gloves', 'hands', 140, 4, { fire: 0.35, melee: 0.15, hp: 0.12 }, 'Woven out of something that used to be a mountain. They smell of toast.', undefined, 'fire'),
+  tidecoat: G('The Second-Best Diving Coat', 'chest', 140, 4, { frost: 0.3, def: 0.25, hp: 0.18 }, 'It has never once been dry. It does not seem to hold it against anybody.', undefined, 'frost'),
+  belltongue: G('A Splinter of the Last Bell', 'charm', 140, 4, { storm: 0.35, crit: 0.1, ki: 0.2 }, 'It hums when people lie. It hums rather a lot.', undefined, 'storm'),
+  ostlerseal: G('The First Hand’s Spectacles', 'head', 450, 4, { crit: 0.14, critd: 0.4, parry: 0.3 }, 'Every order for thirty years was read through these. The lenses are quite clean.'),
+  flowerpot: G('A Perfectly Good Flower Pot', 'head', 455, 5, { def: 0.35, hp: 0.25, sregen: 0.3, xp: 0.1 }, 'There is still some earth in the seams. It has had milk in it, and a geranium, and you.'),
+  ownhands: G('Your Own Two Hands', 'hands', 560, 5, { dmg: 0.25, aspd: 0.12, parry: 0.4, hp: 0.15 }, 'Nobody is holding them up any more. They seem to be managing.'),
   spoon: G('Goodwife Tarrow’s Ladle', 'weapon', 10, 5, { support: 0.5, gold: 0.2, break: 0.5, xp: 0.2 }, 'Three generations of discipline. The balance is, frankly, superb.', 'hammer'),
 };
-export const uniqueGear = (id: string): Gear => ({ ...JSON.parse(JSON.stringify(UNIQUES[id])), uid: nextUid(), up: 0 });
+/** `ilv` is for things that are as strong as whoever was carrying them. */
+export const uniqueGear = (id: string, ilv?: number): Gear => { const g = { ...JSON.parse(JSON.stringify(UNIQUES[id])), uid: nextUid(), up: 0 }; if (ilv) g.ilv = Math.round(ilv); return g; };
 export const gearPrice = (g: Gear) => Math.round((30 + g.ilv * 9) * [1, 1.8, 3.4, 7, 16, 34][g.rar] * (g.slot === 'weapon' ? 1.3 : 1));
 export const upCost = (g: Gear) => ({ gold: Math.round((40 + g.ilv * 7) * (1 + g.up * 0.6)), ore: 1 + Math.floor(g.up / 2) + Math.floor(g.ilv / 120) });
 export const MAX_UP = 15;
