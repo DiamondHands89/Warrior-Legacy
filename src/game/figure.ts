@@ -9,21 +9,21 @@ import { clamp, hashStr, rng } from '../core/util';
 export interface Opt { id: string; n: string }
 
 /* ---------- Physique ---------- */
-/** `mus` is how much muscle shows, `soft` the weight over it, `curve` how far the figure goes in at the waist and, on a feminine one, how full it is at the chest, the hips, the seat and the thighs, `bulk` the size of the frame and `tall` the height. */
-export interface Body { mus: number; soft: number; curve: number; bulk: number; tall: number }
+/** `mus` is how much muscle shows, `soft` the weight over it, `curve` how far the figure goes in at the waist, `bulk` the size of the frame and `tall` the height. Two more belong to feminine figures alone: `bust` is how full the chest is, and `hips` the hips, the seat and the thighs. */
+export interface Body { mus: number; soft: number; curve: number; bust: number; hips: number; bulk: number; tall: number }
 export const BODIES: (Opt & Body)[] = [
-  { id: 'slender', n: 'Slender', mus: 0.25, soft: 0, curve: 0.4, bulk: 0.88, tall: 1 },
-  { id: 'lean', n: 'Lean', mus: 0.6, soft: 0, curve: 0.5, bulk: 0.95, tall: 1 },
-  { id: 'athletic', n: 'Athletic', mus: 0.9, soft: 0, curve: 0.6, bulk: 1.04, tall: 1 },
-  { id: 'muscular', n: 'Muscular', mus: 1.15, soft: 0, curve: 0.75, bulk: 1.14, tall: 1.02 },
-  { id: 'mighty', n: 'Mighty', mus: 1.4, soft: 0.05, curve: 0.8, bulk: 1.28, tall: 1.05 },
-  { id: 'stocky', n: 'Stocky', mus: 0.8, soft: 0.4, curve: 0.3, bulk: 1.18, tall: 0.94 },
-  { id: 'full', n: 'Full', mus: 0.35, soft: 0.45, curve: 1, bulk: 1.05, tall: 1 },
-  { id: 'heavy', n: 'Heavy', mus: 0.45, soft: 1, curve: 0.35, bulk: 1.2, tall: 1 }
+  { id: 'slender', n: 'Slender', mus: 0.25, soft: 0, curve: 0.4, bust: 0.32, hips: 0.34, bulk: 0.88, tall: 1 },
+  { id: 'lean', n: 'Lean', mus: 0.6, soft: 0, curve: 0.5, bust: 0.42, hips: 0.42, bulk: 0.95, tall: 1 },
+  { id: 'athletic', n: 'Athletic', mus: 0.9, soft: 0, curve: 0.6, bust: 0.5, hips: 0.5, bulk: 1.04, tall: 1 },
+  { id: 'muscular', n: 'Muscular', mus: 1.15, soft: 0, curve: 0.75, bust: 0.5, hips: 0.55, bulk: 1.14, tall: 1.02 },
+  { id: 'mighty', n: 'Mighty', mus: 1.4, soft: 0.05, curve: 0.8, bust: 0.48, hips: 0.56, bulk: 1.28, tall: 1.05 },
+  { id: 'stocky', n: 'Stocky', mus: 0.8, soft: 0.4, curve: 0.3, bust: 0.5, hips: 0.5, bulk: 1.18, tall: 0.94 },
+  { id: 'full', n: 'Full', mus: 0.35, soft: 0.45, curve: 1, bust: 0.78, hips: 0.8, bulk: 1.05, tall: 1 },
+  { id: 'heavy', n: 'Heavy', mus: 0.45, soft: 1, curve: 0.35, bust: 0.66, hips: 0.66, bulk: 1.2, tall: 1 }
 ];
 export const BODY = Object.fromEntries(BODIES.map(b => [b.id, b])) as Record<string, Opt & Body>;
 /** How far each part of a physique can be pushed by hand. */
-export const RANGE: Record<keyof Body, [number, number]> = { mus: [0, 1.5], soft: [0, 1], curve: [0, 1], bulk: [0.84, 1.34], tall: [0.9, 1.1] };
+export const RANGE: Record<keyof Body, [number, number]> = { mus: [0, 1.5], soft: [0, 1], curve: [0, 1], bust: [0, 1], hips: [0, 1], bulk: [0.84, 1.34], tall: [0.9, 1.1] };
 
 /* ---------- Faces ---------- */
 /** `jaw` widens the jaw, `cheek` the cheekbones and `tem` the temples; `chin` is its length in metres and `sq` how square it is. */
@@ -66,6 +66,15 @@ export const STYLES: (Opt & { k: HairKind; tex?: boolean })[] = [
   { id: 'locs', n: 'Shoulder locs', k: 'locs' }, { id: 'longlocs', n: 'Long locs', k: 'locs' }, { id: 'shortlocs', n: 'Short locs', k: 'locs' }, { id: 'lochalf', n: 'Half-up locs', k: 'locs' }, { id: 'loctail', n: 'Loc tail', k: 'locs' }, { id: 'locbun', n: 'Loc bun', k: 'locs' }, { id: 'freeform', n: 'Freeform locs', k: 'locs' }, { id: 'locfade', n: 'Locs and fade', k: 'locs' },
   { id: 'braid', n: 'One braid', k: 'braids' }, { id: 'twobraids', n: 'Two braids', k: 'braids' }, { id: 'crown', n: 'Crown braid', k: 'braids' }, { id: 'box', n: 'Box braids', k: 'braids' }, { id: 'boxbun', n: 'Box braid bun', k: 'braids' }, { id: 'rows', n: 'Cornrows', k: 'braids' }, { id: 'rowtail', n: 'Cornrows to a tail', k: 'braids' }, { id: 'raider', n: 'Raider’s braids', k: 'braids' }
 ];
+/** What the hair slider changes on each style: its name, then how short and how long it gets, where 1 is the style as it was drawn. A bald head has none. */
+const SPAN: Record<HairKind, [string, number, number]> = { loose: ['Length', 0.5, 1.6], short: ['Length', 0.5, 2.1], tied: ['Length', 0.4, 1.6], afro: ['Size', 0.7, 1.4], locs: ['Length', 0.5, 1.75], braids: ['Length', 0.45, 1.4] }, OWN: Record<string, [string, number, number] | null> = {
+  waist: ['Length', 0.5, 1.22], mane: ['Length', 0.6, 1.45], bob: ['Length', 0.6, 2], crop: ['Length', 0.4, 2.6], waves: ['Length', 0.5, 1.8], mohawk: ['Height', 0.5, 1.6], thin: ['Length', 0.5, 2.4], bald: null, bun: ['Size', 0.65, 1.5], topknot: ['Size', 0.65, 1.7], buns: ['Size', 0.65, 1.55],
+  coils: ['Size', 0.6, 2], puff: ['Size', 0.6, 1.5], puffs: ['Size', 0.6, 1.45], hightop: ['Height', 0.4, 2], frohawk: ['Size', 0.65, 1.5], twists: ['Length', 0.55, 2.2], bantu: ['Size', 0.7, 1.35], longlocs: ['Length', 0.5, 1.4], shortlocs: ['Length', 0.55, 2], locbun: ['Size', 0.7, 1.45], locfade: ['Length', 0.55, 1.9],
+  crown: ['Size', 0.7, 1.4], boxbun: ['Size', 0.7, 1.45], rows: ['Length', 0.3, 3], twobraids: ['Length', 0.45, 1.3]
+};
+export const hairSpan = (id: string) => (id in OWN ? OWN[id] : SPAN[STYLE[id]?.k ?? 'short']);
+/** How much longer or bigger than drawn somebody wears a style. The slider runs from 0 to 1 and rests in the middle. */
+export const hairLength = (id: string, v = 0.5) => { const q = hairSpan(id); return !q ? 1 : v < 0.5 ? q[1] + (1 - q[1]) * v * 2 : 1 + (q[2] - 1) * (v * 2 - 1); };
 export const STYLE = Object.fromEntries(STYLES.map(s => [s.id, s])) as Record<string, (typeof STYLES)[number]>;
 export const BEARDS: Opt[] = [{ id: 'none', n: 'None' }, { id: 'stubble', n: 'Stubble' }, { id: 'moustache', n: 'Moustache' }, { id: 'handlebar', n: 'Handlebar' }, { id: 'goatee', n: 'Goatee' }, { id: 'circle', n: 'Circle beard' }, { id: 'chops', n: 'Sideburns' }, { id: 'boxed', n: 'Short beard' }, { id: 'full', n: 'Full beard' }, { id: 'long', n: 'Long beard' }, { id: 'plaited', n: 'Braided beard' }];
 
@@ -76,7 +85,9 @@ export const IRISES = [0x4a2c1a, 0x7a4a22, 0xb8782a, 0x4a9a5a, 0x3a7ac8, 0x6a8a9
 
 /** The numbers behind a look, with sensible values for anybody who does not name them. */
 /** Children have no physique of their own: they are built straight up and down, whatever the look says. */
-export function physique(L: Look) { const kid = (L.scale ?? 1) < 0.8, fem = !!L.fem, b = L.bulk ?? 1; return { kid, fem, b, m: kid ? 0 : L.mus ?? (L.hollow ? 0.45 : fem ? 0.45 : 0.72) + (b - 1) * 1.2, s: L.soft ?? 0, c: kid ? 0.5 : L.curve ?? 0.5 }; }
+/** Looks and saves from before the chest and the hips had numbers of their own only say how far the waist goes in. The rest follows from that. */
+const full = (curve = 0.5) => 0.15 + Math.min(1.1, curve) * 0.5;
+export function physique(L: Look) { const kid = (L.scale ?? 1) < 0.8, fem = !!L.fem, b = L.bulk ?? 1; return { kid, fem, b, m: kid ? 0 : L.mus ?? (L.hollow ? 0.45 : fem ? 0.45 : 0.72) + (b - 1) * 1.2, s: L.soft ?? 0, c: kid ? 0.5 : L.curve ?? 0.5, u: kid || !fem ? 0 : L.bust ?? full(L.curve), h: kid || !fem ? 0 : L.hips ?? full(L.curve) }; }
 const pick = <T extends Opt>(list: T[], id: string | undefined, r: () => number): T => list.find(o => o.id === id) ?? list[Math.floor(r() * list.length)];
 /** Which face it is. Whatever a look leaves out is chosen from its other features, so the same person always has the same face. */
 function parts(L: Look) {
@@ -87,17 +98,17 @@ export const traits = (L: Look) => Object.fromEntries(Object.entries(parts(L)).m
 /** The same face as numbers, for the mesh builder and the painter. */
 export function features(L: Look) {
   const P = parts(L), F = P.face, kid = (L.scale ?? 1) < 0.8, fem = !!L.fem || kid, s = L.soft ?? 0;
-  return { skull: { jaw: (fem ? -0.06 : 0.14) + F.jaw * (fem ? 0.75 : 1) + s * 0.1, cheek: F.cheek + s * 0.05, tem: F.tem, chin: F.chin - (kid ? 0.003 : 0), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) } as Skull, nose: P.nose as Nose, eyes: P.eyes as Eyes, lips: P.lips.k, brows: P.brows };
+  return { skull: { jaw: (fem ? -0.075 : 0.19) + F.jaw * (fem ? 0.75 : 1) + s * 0.1, cheek: F.cheek + s * 0.05, tem: F.tem, chin: F.chin - (kid ? 0.003 : 0), sq: F.sq * (fem ? 0.5 : 1) + (fem ? 0 : 0.25) } as Skull, nose: P.nose as Nose, eyes: P.eyes as Eyes, lips: P.lips.k, brows: P.brows };
 }
 /** A hero without their clothes on the list: skin, build, face and hair. Older saves only knew three builds. */
 export function person(h: Hero): Look {
   const B = BODY[h.body ?? ['lean', 'athletic', 'muscular'][h.build] ?? 'athletic'] ?? BODY.athletic;
-  return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, marks: h.marks, tex: h.tex, beard: h.beard };
+  return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, hlen: h.hlen, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bust: h.bust ?? (h.curve === undefined ? B.bust : full(h.curve)), hips: h.hips ?? (h.curve === undefined ? B.hips : full(h.curve)), bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, marks: h.marks, tex: h.tex, beard: h.beard };
 }
 /** How far down the arm each path wears its sleeves: 0 none, 1 to the elbow, 2 to the wrist. */
 export const SLEEVE: Record<string, number> = { vanguard: 1, duelist: 2, fist: 0, strider: 0, caller: 2, reaver: 0 };
 /** A look with a physique from the list. Anything the look names itself wins. */
-export const built = (id: string, L: Look): Look => { const { mus, soft, curve, bulk, tall } = BODY[id]; return { mus, soft, curve, bulk, ...L, scale: (L.scale ?? 1) * tall }; };
+export const built = (id: string, L: Look): Look => { const { mus, soft, curve, bust, hips, bulk, tall } = BODY[id]; return { mus, soft, curve, bust, hips, bulk, ...L, scale: (L.scale ?? 1) * tall }; };
 /** Somebody nobody has written down: any build, face, hair and age. */
 export function anybody(r: () => number, o: { kid?: number; elder?: number } = {}): Look {
   const of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], fem = r() < 0.5, kid = r() < (o.kid ?? 0), old = !kid && r() < (o.elder ?? 0.15), B = of(BODIES.filter(b => b.id !== (fem ? 'mighty' : 'full') || r() < 0.4)), skin = of(SKINS), deep = SKINS.indexOf(skin) > 6;
@@ -118,5 +129,5 @@ export function villager(style: string, r: () => number): Look { const W = WEAR[
 export function stranger(L: Look, seed: number): Look {
   if ((L.kind ?? 'human') !== 'human' || L.rock !== undefined || L.hollow || L.float || L.mantle !== undefined) return L;
   const v = ((seed % 5) + 5) % 5; if (!v) return L; const r = rng(hashStr(JSON.stringify([L.cloth, L.cloth2, L.helm, v]))), of = <T,>(a: T[]) => a[Math.floor(r() * a.length)], fem = L.helm === 'great' ? L.fem : r() < 0.45, B = of(BODIES.filter(b => (fem ? b.id !== 'mighty' : b.id !== 'full'))), big = L.bulk ?? 1;
-  return { ...L, fem, mus: B.mus, soft: B.soft, curve: B.curve, bulk: clamp(big * (0.5 + B.bulk * 0.5), 0.86, 1.4), scale: (L.scale ?? 1) * (fem ? 0.98 : 1) * (0.5 + B.tall * 0.5), skin: of(SKINS), hair: of(HAIRS.slice(0, 11)), hairStyle: of(STYLES.filter(s => (fem ? s.id !== 'bald' && s.id !== 'thin' : true) && s.id !== 'waist' && s.id !== 'bigafro')).id, tex: of(TEXTURES).id, beard: fem || r() < 0.45 ? undefined : of(BEARDS.slice(1)).id };
+  return { ...L, fem, mus: B.mus, soft: B.soft, curve: B.curve, bust: B.bust, hips: B.hips, bulk: clamp(big * (0.5 + B.bulk * 0.5), 0.86, 1.4), scale: (L.scale ?? 1) * (fem ? 0.98 : 1) * (0.5 + B.tall * 0.5), skin: of(SKINS), hair: of(HAIRS.slice(0, 11)), hairStyle: of(STYLES.filter(s => (fem ? s.id !== 'bald' && s.id !== 'thin' : true) && s.id !== 'waist' && s.id !== 'bigafro')).id, tex: of(TEXTURES).id, beard: fem || r() < 0.45 ? undefined : of(BEARDS.slice(1)).id };
 }

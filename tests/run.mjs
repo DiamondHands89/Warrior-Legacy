@@ -4,11 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { close, compare, record, whole } from './paper.mjs';
+import { close, compare, record, third, whole } from './paper.mjs';
 import mapPage, { view } from './map.js';
 const root = fileURLToPath(new URL('..', import.meta.url)), sh = (...a) => new Promise(r => spawn(process.execPath, a, { cwd: root, stdio: 'inherit' }).on('exit', r));
 if (await sh('tests/data.mjs')) process.exit(1);
-try { console.log('story map: ' + await whole()); } catch (e) { console.log('story map: ' + e.message); process.exit(1); }
+try { console.log('story map: ' + await whole()); console.log('Sera’s third: ' + await third()); } catch (e) { console.log('story map: ' + e.message); process.exit(1); }
 if (!existsSync(root + 'dist/index.html')) { console.log('No build found. Run npm run build first.'); process.exit(1); }
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('Playwright is not installed, so the browser tests were NOT run.'); process.exit(1); }
 const html = readFileSync(root + 'dist/index.html'), chart = existsSync(root + 'dist-map/index.html') ? readFileSync(root + 'dist-map/index.html') : '', srv = createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(q.url === '/map' ? chart : html); }); await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`;

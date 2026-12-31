@@ -34,7 +34,7 @@ const color = (v: unknown, d: number) => int(v, 0, 0xffffff, d);
 function readHero(o: any): Hero | null {
   if (!has(CLASS, o?.cls)) return null; const h: Hero = { name: tidy(o.name), cls: o.cls, skin: color(o.skin, SKINS[4]), hair: color(o.hair, HAIRS[2]), hairStyle: one(o.hairStyle, STYLES) ?? 'short', fem: !!o.fem, build: int(o.build, 0, 2, 1), eye: color(o.eye, IRISES[0]) };
   h.body = one(o.body, BODIES); h.face = one(o.face, FACES); h.nose = one(o.nose, NOSES); h.eyes = one(o.eyes, EYES); h.lips = one(o.lips, LIPS); h.brows = one(o.brows, BROWS); h.marks = one(o.marks, MARKS); h.tex = one(o.tex, TEXTURES); h.beard = one(o.beard, BEARDS);
-  for (const k of ['mus', 'soft', 'curve', 'bulk', 'tall'] as const) if (typeof o[k] === 'number') h[k] = num(o[k], RANGE[k][0], RANGE[k][1]); return h;
+  for (const k of ['mus', 'soft', 'curve', 'bust', 'hips', 'bulk', 'tall'] as const) if (typeof o[k] === 'number') h[k] = num(o[k], RANGE[k][0], RANGE[k][1]); if (typeof o.hlen === 'number') h.hlen = num(o.hlen, 0, 1); return h;
 }
 const SLOTS: Slot[] = ['weapon', 'head', 'chest', 'hands', 'legs', 'charm'], WT = ['sword', 'greatsword', 'daggers', 'spear', 'staff', 'bow', 'gauntlets', 'hammer', 'scythe'], EL = ['physical', 'fire', 'frost', 'storm', 'stone', 'wind', 'shadow', 'radiant', 'venom'];
 function readGear(o: any, slot: Slot): Gear | undefined {

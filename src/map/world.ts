@@ -1,6 +1,6 @@
 import { Story } from '../game/story';
 import { foeGold, foeXp, gainXp, type GameState } from '../game/state';
-import { grow, mate, teach, trust, trustOf } from '../game/company';
+import { ahead, grow, mate, teach, trust, trustOf, yours } from '../game/company';
 import { DUNGEON_MOBS, ENEMY, type EnemyDef } from '../data/enemies';
 import { COMP, type Companion } from '../data/people';
 import { POI, POIS, type Poi } from '../data/world';
@@ -77,7 +77,7 @@ export class PaperWorld {
   /** The same rewards and the same trust as the game gives for a fight. Loot is left out. */
   private kill(f: Pawn) {
     if (!f.alive) return; f.alive = false; f.hp = 0; const s = this.s, d = f.def!, mul = f.boss ? (d.boss ? 14 : 7) : d.elite ? 3.2 : Math.max(0.6, d.hp); s.kills[d.id] = (s.kills[d.id] ?? 0) + 1; s.slain++;
-    if (f.drops) { const got = foeXp(f.lv, mul * clamp(1 + (f.lv - s.lv) * 0.012, 0.25, 1.8)); this.xp(got); teach(s, got); if (f.boss) for (const id of s.party) trust(s, id, 3, 'You won a hard fight together'); else for (const id of s.party) if (mate(s, id).fights % 14 === 0 && trustOf(s, id) < 45) trust(s, id, 1, 'You have fought side by side'); this.growth(); s.gold += foeGold(f.lv, mul); }
+    if (f.drops) { const left = yours(s), got = Math.round(foeXp(f.lv, mul * clamp(1 + (f.lv - s.lv) * 0.012, 0.25, 1.8)) * left); this.xp(got); teach(s, got); if (f.boss) for (const id of s.party) trust(s, id, 3, 'You won a hard fight together'); else for (const id of s.party) if (mate(s, id).fights % 14 === 0 && trustOf(s, id) < 45) trust(s, id, 1, 'You have fought side by side'); this.growth(); s.gold += Math.round(foeGold(f.lv, mul) * left); }
     this.story.event('kill', d.id, f.ai.quest); if (f.tag === 'dboss' && this.dungeonPoi) { const p = this.dungeonPoi; s.flags['clear_' + p.id] = (s.flags['clear_' + p.id] ?? 0) + 1; this.story.event('dungeon', p.id); }
     const bp = POIS.find(p => p.kind === 'boss' && p.data.boss === d.id); if (bp && f.ai.camp === bp.id) s.flags['felled_' + d.id] = true; if (!f.ai.yield) this.remove(f);
   }
@@ -88,6 +88,6 @@ export class PaperWorld {
   /** Side work between chapters, told in one line: levels, and the trust that comes from fighting side by side. */
   pass(lv: number) {
     const s = this.s, n = (lv - s.lv) * 3; if (n <= 0) return; for (const id of s.party) { const m = mate(s, id), was = m.fights; m.fights += n; for (let k = Math.floor(was / 14); k < Math.floor(m.fights / 14); k++) if (trustOf(s, id) < 45) trust(s, id, 1, 'You have fought side by side'); }
-    s.sp += (lv - s.lv) * 3; s.kp += lv - s.lv; s.lv = lv; s.xp = 0; for (const id of s.roster) { const m = mate(s, id), to = Math.max(m.lv, lv - (s.party.includes(id) ? 1 : 4)); m.pts[m.focus] += to - m.lv; m.lv = to; } for (let i = 0; i < 6; i++) this.growth(); this.story.event('level', String(lv));
+    s.sp += (lv - s.lv) * 3; s.kp += lv - s.lv; s.lv = lv; s.xp = 0; for (const id of s.roster) { const m = mate(s, id), to = Math.max(m.lv, lv - (s.party.includes(id) ? 1 : 4) + ahead(s, id)); m.pts[m.focus] += to - m.lv; m.lv = to; } for (let i = 0; i < 6; i++) this.growth(); this.story.event('level', String(lv));
   }
 }

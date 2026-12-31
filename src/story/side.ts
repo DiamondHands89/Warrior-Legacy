@@ -566,7 +566,8 @@ sera: What? I wasn’t doing anything. Why, what does it look like I was doing?
 * “Wait for me at the next waystone.” :: bench sera -> sera_wait2
 * “Nothing.” -> end
 == sera_cold
-sera: I’m only here for the money, and you don’t pay me. I’ll let you work out for yourself how close I am to leaving.
+[if !flag.share=third] sera: I’m only here for the money, and you don’t pay me. I’ll let you work out for yourself how close I am to leaving.
+[if flag.share=third] sera: I’m only here for my third, and lately it hasn’t felt like enough. I’ll let you work out for yourself how close I am to leaving.
 * “I’d be sorry if you went.” :: truth 3 ; bond sera 6 -> end
 * “Then go.” :: mercy -3 ; leave sera ; flag sera gone -> end
 == sera_t1

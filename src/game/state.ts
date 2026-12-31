@@ -10,8 +10,8 @@ export const SAVE_V = 1;
 export interface Hero {
   name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; /** Kept for saves from before `body`: 0 lean, 1 solid, 2 heavy. */ build: number; eye?: number;
   /** A physique from `BODIES`, then whatever was set by hand on top of it. */
-  body?: string; mus?: number; soft?: number; curve?: number; bulk?: number; tall?: number;
-  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; marks?: string; tex?: string; beard?: string;
+  body?: string; mus?: number; soft?: number; curve?: number; bust?: number; hips?: number; bulk?: number; tall?: number;
+  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; marks?: string; tex?: string; hlen?: number; beard?: string;
 }
 export interface QuestSt { s: number; n: number; done?: boolean }
 /** One choice, as it was when you made it: the scene, who had just said what, what you picked, what else was open, and what came of it. */

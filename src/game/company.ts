@@ -17,11 +17,22 @@ export function mate(s: GameState, id: string): Mate {
   if (s.mates[id]) return s.mates[id]; const c = COMP[id], lv = Math.max(c.joins, s.lv - 2), focus: Focus = c.role === 'tank' ? 'guard' : c.role === 'healer' ? 'craft' : 'strike';
   const pts = { strike: 0, guard: 0, craft: 0 }; pts[focus] = lv; return (s.mates[id] = { lv, xp: 0, focus, pts, steps: 0, fights: 0, since: 0, log: [] });
 }
-/** Everyone learns from a fight they were in, and a little from the stories told about it at camp. They trail you slightly, and never pass you unless they joined ahead. */
+/** What somebody has bargained for: the part of every fight's rewards they keep while they walk beside you, how much faster they learn for it, and how far ahead of you that can take them. */
+export interface Deal { id: string; cut: number; learn: number }
+export const DEALS: Deal[] = [{ id: 'sera', cut: 1 / 3, learn: 1.6 }];
+const struck = (s: GameState, id: string) => (id === 'sera' && s.flags.share === 'third' ? DEALS.find(d => d.id === id) : undefined);
+/** The deal that counts in a fight now, if any: whoever made it has to be there. */
+export const dealOf = (s: GameState, id: string) => (s.party.includes(id) ? struck(s, id) : undefined);
+export const dealt = (s: GameState): Deal | undefined => s.party.map(id => dealOf(s, id)).find(d => d);
+/** What is left for you of a fight's rewards. */
+export const yours = (s: GameState) => 1 - (dealt(s)?.cut ?? 0);
+/** How many levels ahead of you somebody may get. */
+export const ahead = (s: GameState, id: string) => (dealOf(s, id) ? 2 + Math.floor(s.lv * 0.04) : 0);
+/** Everyone learns from a fight they were in, and a little from the stories told about it at camp. They trail you slightly, and never pass you unless they joined ahead or are paid to. `n` is what is left for you. */
 export function teach(s: GameState, n: number): { id: string; lv: number }[] {
   const up: { id: string; lv: number }[] = [];
-  for (const id of s.roster) { const m = mate(s, id), here = s.party.includes(id), gap = s.lv - m.lv, k = (here ? 0.6 : 0.3) * clamp(1 + gap / (3 + s.lv * 0.04), 0.15, 5); m.xp += Math.round(n * k); if (here) m.fights++;
-    const was = m.lv; while (m.xp >= need(m.lv)) { if (m.lv >= Math.max(s.lv, COMP[id].joins)) { m.xp = Math.min(m.xp, need(m.lv) - 1); break; } m.xp -= need(m.lv); m.lv++; m.pts[m.focus]++; } if (m.lv > was) up.push({ id, lv: m.lv }); }
+  for (const id of s.roster) { const m = mate(s, id), here = s.party.includes(id), D = dealOf(s, id), top = s.lv + ahead(s, id), gap = top - m.lv, k = (here ? 0.6 : 0.3) * (D ? D.learn / (1 - D.cut) : 1) * clamp(1 + gap / (3 + s.lv * 0.04), 0.15, 5); m.xp += Math.round(n * k); if (here) m.fights++;
+    const was = m.lv; while (m.xp >= need(m.lv)) { if (m.lv >= Math.max(top, COMP[id].joins)) { m.xp = Math.min(m.xp, need(m.lv) - 1); break; } m.xp -= need(m.lv); m.lv++; m.pts[m.focus]++; } if (m.lv > was) up.push({ id, lv: m.lv }); }
   return up;
 }
 /** Foes you must beat together before each stage, counted from the one before. Growth is meant to be slow, whatever level they join at. */

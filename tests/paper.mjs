@@ -11,6 +11,18 @@ export async function whole() {
   for (const id in C.S) for (const l of C.S[id]) for (const c of l.k === 'cmd' ? [l.c] : l.k === 'opt' ? l.fx : []) { const [w, k, ...v] = c.split(/\s+/); if (w === 'flag' && !quietFlag(k) && !flagText(k, v.length ? v.join(' ') : true)) bad.push(`no plain words for flag ${k} ${v.join(' ')}`); }
   if (bad.length) throw Error(bad.slice(0, 12).join('; ')); return `${data.nodes.length} boxes, ${data.edges.length} links, ${A.runs} runs`;
 }
+/** Sera's third: both ways of asking her along, and all three answers. */
+export async function third() {
+  const L = await load(), { Run } = await L('/src/map/sim.ts'), C = await L('/src/game/company.ts'), bad = [], ends = new Set();
+  for (const ask of [1, 'brother']) for (const [say, then, flag, with_, trust] of [[0, null, 'third', true, 1], [1, 0, 'none', true, 1], [1, 1, undefined, false, -1]]) {
+    const r = await Run.open(), way = `${ask}/${say}/${then}`; await r.toward('sera_caught', () => false); const opt = async (scene, i) => { if (r.need.k !== 'choose' || r.need.scene !== scene) { bad.push(`${way}: at ${r.need.scene ?? r.need.k} and not at ${scene}`); return; } const at = r.need.opts[i]; if (!(await r.do({ k: 'opt', i: at.i }))) bad.push(`${way}: cannot choose ${i} in ${scene}`); };
+    if (ask === 1) await opt('sera_caught', 1); else { await opt('sera_caught', 4); await opt('sera_owe', 0); } if (r.s.roster.includes('sera')) bad.push(way + ': she joined before anything was agreed'); const b0 = r.s.bonds.sera; await opt('sera_join', say); if (then !== null) await opt('sera_refuse', then);
+    const s = r.s, f = s.flags; ends.add(['sera_third', 'sera_respect', 'sera_away'].find(q => r.saw(q))); if (f.share !== flag || s.roster.includes('sera') !== with_ || s.party.includes('sera') !== with_) bad.push(`${way}: share ${f.share}, party ${s.party}`); if (Math.sign(s.bonds.sera - b0) !== trust) bad.push(`${way}: trust went from ${b0} to ${s.bonds.sera}`); if (!with_ && f.sera !== 'greedy') bad.push(way + ': sera is ' + f.sera); if (!s.quests.road?.done || !s.quests.ward) bad.push(way + ': the story does not go on');
+    const cut = C.yours(s); if (Math.abs(cut - (flag === 'third' ? 2 / 3 : 1)) > 1e-9) bad.push(`${way}: ${cut} is left`); if (with_) { s.party = s.party.filter(q => q !== 'sera'); if (C.yours(s) !== 1) bad.push(way + ': she is paid while she waits at camp'); s.party.push('sera'); }
+    if (with_) { s.lv = 40; const m = C.mate(s, 'sera'); m.lv = 30; m.xp = 0; let n = 0; while (m.lv < 38 && n++ < 9e4) C.teach(s, 900 * C.yours(s)); m.took = n; r.took = n; for (let i = 0; i < 9e4; i++) C.teach(s, 900 * C.yours(s)); if (m.lv !== (flag === 'third' ? 43 : 40)) bad.push(`${way}: she stops at level ${m.lv} beside a level 40`); (third.took ??= {})[flag] = n; }
+  }
+  if (ends.size !== 3) bad.push('endings: ' + [...ends]); const { third: a, none: b } = third.took; if (!(a < b * 0.7)) bad.push(`she needs ${a} fights with a share and ${b} without`); if (bad.length) throw Error(bad.slice(0, 8).join('; ')); return `six ways through; eight levels take her ${a} fights with a share and ${b} without`;
+}
 /** Put into the game's page before Act One is played there: writes down every choice and every fight that was lost. */
 export const record = () => { const g = __game, u = g.ui, S = g.story, R = (window.__rec = []); let cur = ''; S.watch = id => { cur = id; R.push({ scene: id }); }; const ch = u.choose.bind(u); u.choose = async list => { const at = cur, ok = S.offer.filter(o => S.test(o.q)), i = await ch(list); R.push({ at, i: S.scenes[at].indexOf(ok[i]) }); return i; }; };
 /** Plays the same choices on the map and compares what the two of them remember at the end. */

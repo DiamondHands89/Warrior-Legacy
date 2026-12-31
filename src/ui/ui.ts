@@ -2,7 +2,7 @@ import type { Game } from '../game/game';
 import { AWAKE_LV, CLASS, CLASSES, MODNAME, STATS, awakeCost, type ModKey, type Mods, type Stat } from '../data/classes';
 import { ITEM, ITEMS, MAX_UP, RARITY, SLOTS, STORE, gearPrice, makeGear, rollRarity, upCost, type Gear, type Slot } from '../data/items';
 import { MAX_RANK, SKILL, SKILLS, buffText, evolveText, rankMul, type Skill } from '../data/skills';
-import { FOCUS, PARTY_MAX, TOGETHER, mate, mateNeed, mateSkills, mateStats, mood, trustOf, type Focus } from '../game/company';
+import { FOCUS, PARTY_MAX, TOGETHER, ahead, dealOf, mate, mateNeed, mateSkills, mateStats, mood, trustOf, type Focus } from '../game/company';
 import { COMP, VOICES, type Step } from '../data/people';
 import { ENEMIES, ENEMY } from '../data/enemies';
 import { POI, POIS, REGIONS, ROADS, type Poi } from '../data/world';
@@ -136,12 +136,13 @@ export class Ui {
   }
   /** Everything about one companion: how far they have come, what comes next, and what they think of you. */
   private mateCard(id: string) {
-    const g = this.g, s = g.s, c = COMP[id], m = mate(s, id), t = Math.round(trustOf(s, id)), on = s.party.includes(id), md = mood(t), st = mateStats(s, id, g.d.mod('ally')), cap = m.lv >= Math.max(s.lv, c.joins), nx = c.steps[m.steps], n1 = c.name.split(' ')[0];
+    const g = this.g, s = g.s, c = COMP[id], m = mate(s, id), t = Math.round(trustOf(s, id)), on = s.party.includes(id), md = mood(t), st = mateStats(s, id, g.d.mod('ally')), D = s.flags.share === 'third' && id === 'sera', cap = m.lv >= Math.max(s.lv + ahead(s, id), c.joins), nx = c.steps[m.steps], n1 = c.name.split(' ')[0];
     const tick = (ok: boolean, txt: string) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${txt}</li>`;
     const step = (q: Step, i: number) => { const got = i < m.steps, cur = i === m.steps; return `<div class="stp ${got ? 'got' : cur ? 'cur' : ''}"><em>${got ? "✓" : i + 1}</em><div><b>${q.n}</b>${got || cur ? `<p class="dim">${q.d}</p>` : ''}${q.skill ? `<p class="gain">${skillIcon(SKILL[q.skill].b, SKILL[q.skill].el)}<span>${got ? 'Learned' : 'Will learn'} ${esc(SKILL[q.skill].name)}</span></p>` : ''}${q.mods ? `<div class="mods">${this.mods(q.mods)}</div>` : ''}${q.look && !got ? '<p class="gain"><span>New armour and weapon</span></p>' : ''}${cur ? `<ul>${tick(m.lv >= q.lv, `Level ${q.lv}`)}${tick(m.fights - m.since >= TOGETHER[i], `${Math.min(TOGETHER[i], m.fights - m.since)} of ${TOGETHER[i]} foes beaten together`)}${tick(t >= q.trust, `Trust ${q.trust}${t < q.trust ? `, now ${t}` : ''}`)}${q.flag ? tick(!!s.flags[q.flag], q.ask!) : ''}</ul>` : ''}</div></div>`; };
     return `<div class="mate"><section><h3>${c.name}</h3><p class="dim">${c.tag}. ${{ tank: 'Holds attention up close', ranged: 'Fights from a distance', healer: 'Heals and hexes', striker: 'Hits hard and fast' }[c.role]}.</p>
-      <div class="pts"><b>Level ${m.lv}</b><span class="dim">${cap ? 'Level with you, for now' : `${fmt(m.xp)} of ${fmt(mateNeed(m.lv))} xp`}</span></div><div class="xpb"><i style="width:${cap ? 100 : (m.xp / mateNeed(m.lv)) * 100}%"></i></div>
+      <div class="pts"><b>Level ${m.lv}</b><span class="dim">${cap ? (m.lv > s.lv ? 'Ahead of you, for now' : 'Level with you, for now') : `${fmt(m.xp)} of ${fmt(mateNeed(m.lv))} xp`}</span></div><div class="xpb"><i style="width:${cap ? 100 : (m.xp / mateNeed(m.lv)) * 100}%"></i></div>
       <div class="kv sm"><div><span>Health</span><b>${fmt(st.hp)}</b></div><div><span>Strength</span><b>${fmt(st.atk)}</b></div><div><span>Foes beaten together</span><b>${fmt(m.fights)}</b></div></div>
+      ${D ? `<p class="dim">Your deal: a third of what every fight pays, while she’s with you. She learns faster for it, and can get ahead of you.${dealOf(s, id) ? '' : ' It doesn’t count while she waits at camp.'}</p>` : ''}
       <h4>Trust</h4><div class="tru"><i class="a"></i><i class="b"></i><u class="${md[2]}" style="left:${(t + 100) / 2}%"></u></div><p class="${md[2]}"><b>${md[1]}</b>${s.romance === id ? '. You are together.' : ''}</p>${m.log.length ? `<ul class="log">${m.log.map(([n, w]) => `<li><b class="${n > 0 ? 'good' : 'bad'}">${n > 0 ? '+' : ''}${n}</b> ${w}</li>`).join('')}</ul>` : ''}<p class="dim">Values: ${c.likes}.</p><p class="dim">Can’t stand: ${c.hates}.</p>${t <= -5 ? `<p class="bad">If their trust runs out, ${n1} will leave, or worse.</p>` : ''}
       <h4>What they practise</h4><div class="seg foc">${(Object.keys(FOCUS) as Focus[]).map(k => `<button class="${m.focus === k ? 'on' : ''}" data-do="foc:${k}">${FOCUS[k].n}<small>${m.pts[k]}</small></button>`).join('')}</div><p class="dim">${FOCUS[m.focus].d}. Each new level adds one point to whatever ${n1} is practising.</p>
       <button class="${on ? '' : 'go'}" data-do="pt:${id}">${on ? 'Ask to wait at camp' : 'Ask to come along'}</button></section>

@@ -366,7 +366,7 @@ sera_npc: All right, you’ve got me. In my defence, you walk like somebody who�
 sera_npc: I’m Sera Quill. Here’s your purse back. It’s a bit lighter than it was, because I was hungry, and the pie man was standing right there.
 [if v.maelis>=3] maelis: I’ve been listening very closely, and I think the only true part of that was the pie.
 * “Keep it. You clearly need it more than I do. Get something to eat.” :: mercy 5 ; gold -20 ; bond sera 8 ; flag sera fed -> sera_fed
-* “You’re wasted on purses. I need someone who can get into places.” :: ambition 4 ; order -3 ; bond sera 12 ; flag sera hired ; recruit sera -> sera_join
+* “You’re wasted on purses. I need someone who can get into places.” :: ambition 4 ; order -3 ; bond sera 12 ; flag sera hired -> sera_join
 * “Teach me how you did that.” :: truth -2 ; order -4 ; bond sera 14 ; flag sera taught ; recruit sera -> sera_teach
 * Call the guard. :: order 7 ; mercy -2 ; flag sera jailed ; gold 60 -> sera_jail
 * “Who do you owe money to?” :: truth 5 ; bond sera 6 -> sera_owe
@@ -376,7 +376,7 @@ The smile goes away all at once, like a shutter coming down.
 sera_npc: Who says I owe anybody anything? Fine. It’s my brother. He’s in the doctor’s ward, and it costs me ten crowns a week to keep him in the good room.
 sera_npc: They haven’t let me in to see him since autumn. Every time I ask, they tell me he’s resting.
 ithe: Nobody needs to rest from autumn until spring.
-* “Then let’s go and see him together.” :: mercy 5 ; truth 2 ; bond sera 10 ; flag seraBrother ; flag sera sworn ; recruit sera -> sera_join
+* “Then let’s go and see him together.” :: mercy 5 ; truth 2 ; bond sera 10 ; flag seraBrother ; flag sera sworn -> sera_join
 * “I’ll ask about him. You stay out of sight.” :: order 2 ; mercy 2 ; bond sera 5 ; flag seraBrother ; flag sera asked -> sera_wait
 == sera_fed
 sera_npc: You’re not supposed to do that. You’re supposed to shout at me, and then I get to feel clever. You’ve ruined it.
@@ -384,7 +384,29 @@ sera_npc: No, I’m not taking charity from you. I’ve seen what’s in your pu
 @recruit sera
 -> sera_done
 == sera_join
-sera_npc: You had me at “come along.” I want a third of whatever we find. All right, a quarter, but then I’m allowed to complain about it.
+sera_npc: All right, I’m in. There’s just the small matter of my share. I want a third of whatever we win, in every fight I’m there for.
+sera_npc: You’d be getting your money’s worth. I get good at things very quickly when somebody’s paying me to.
+[if v.maelis>=3] maelis: I do wonder what she’d do with a no. I don’t think she gets very many of them.
+* “A third it is.” :: ambition -2 ; bond sera 6 ; flag share third ; recruit sera -> sera_third
+* “No. You don’t get a third.” :: truth 1 -> sera_refuse
+== sera_third
+sera_npc: You’re not even going to haggle? I had a whole speech ready. It had a sad bit in the middle.
+sera_npc: A third, then. I’ll take mine out before you’ve counted it, so that you won’t have to watch.
+-> sera_done
+== sera_refuse
+sera_npc: No? Just like that? People usually tell me yes, and then lie about what was in the chest.
+She looks at you for a while, as if you were a kind of lock she hadn’t come across before.
+* “Come along anyway. I’d rather tell you no than cheat you.” :: truth 3 ; bond sera 10 ; flag share none ; recruit sera -> sera_respect
+* “You’re greedy, and I don’t travel with greedy people.” :: order 3 ; mercy -2 ; bond sera -8 ; flag sera greedy -> sera_away
+== sera_respect
+sera_npc: Nobody’s been that honest with me about money since I got here, and I’ve worked for two priests and a bank.
+sera_npc: Fine, I’ll come, and I won’t take a share. It isn’t because I like you. I respect you, which is much more annoying.
+-> sera_done
+== sera_away
+sera_npc: Greedy? I asked you for a third. Greedy people ask for half.
+[if flag.seraBrother] sera_npc: I’ll go and see about my brother by myself, then. I’m used to it.
+She walks off into the crowd. You check your purse. It’s still there, and so is everything in it, which feels a bit like an insult.
+ithe: I have written it down as a saving. I’m not sure that it was one.
 -> sera_done
 == sera_teach
 sera_npc: You bump them with the shoulder you’re *not* using, and then you look sorry. Looking sorry is the hard part. Most people haven’t had enough practice.
