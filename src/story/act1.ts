@@ -529,7 +529,7 @@ Somebody is standing in the smoke where the cellar door used to be. The flames a
 isolde: You missed one. I came out here to thank you, and then I was going to kill you, and now I can’t seem to do either.
 * “Then come with me until you’ve decided.” :: truth 3 ; bond isolde -10 ; flag isolde grudge ; recruit isolde -> ward_fin
 * “Say whatever it was you came out here to say.” :: truth 4 ; bond isolde -4 -> isolde_say
-* “You should have been asleep with the rest.” :: mercy -7 ; flag isolde gone -> isolde_gone
+* “You should have been asleep with the rest.” :: mercy -7 ; flag isolde refused -> isolde_gone
 == isolde_say
 isolde: I was going to tell you their names. I was going to say all forty-two of them and make you stand there and listen.
 It takes a long time. You stand there and listen.
@@ -610,7 +610,7 @@ sera: So you did ask about the good room. I heard about it from my hiding place.
 [if flag.teoKnown] sera: Isolde told me about Teo. He’s been gone since November, and I’ve been leaving oranges for him every week.
 * “Come with us.” :: mercy 2 ; bond sera 4 ; recruit sera -> ward_fin2
 * “I’m so sorry about your brother.” :: mercy 4 ; truth 2 ; bond sera 10 ; recruit sera -> ward_fin2
-* “I’d say that makes us even.” :: mercy -4 ; flag sera gone -> ward_fin2
+* “I’d say that makes us even.” :: mercy -4 ; flag sera even -> ward_fin2
 == ward_fin2
 @finish ward
 @start keep

@@ -27,7 +27,7 @@ Compare with `= > < >= <=`. `!` negates, `&` is and, `|` is or.
 - **Character:** `mercy` `order` `ambition` `truth` ±n, `voice id n`, `bond id n`, `flag id value`, `unflag id`
 - **Quests:** `start id`, `next id stage`, `finish id`
 - **Rewards:** `gold n`, `gilt n reason`, `item id n`, `take id n`, `gear id`, `skill id`, `xp levels`, `kp n`, `stat n`
-- **Party:** `recruit id`, `leave id`, `bench id`, `romance id`, `bondall n` (everyone who has ever joined), `rob share` (0.3 takes 30% of your gold), `turn id` (they leave and attack)
+- **Party:** `recruit id`, `leave id`, `bench id`, `romance id`, `bondall n` (everyone who has ever joined), `rob share` (0.3 takes 30% of your gold), `turn id` (they leave and attack), `foe id level` (somebody who never joined stands against you, from where the person `foe_id` is waiting)
 - **World:** `enter dungeon`, `wave tag foe,foe x z level`, `boss id x z level`, `tele x z`, `time 0-1`, `burn place`, `rest`
 - **Show:** `act Title | subtitle`, `banner Title | subtitle`, `toast text`, `sfx id`, `shake`
 - **Open:** `shop kind:place`, `menu tab`, `bounty`, `scene id` (plays afterwards), `save`

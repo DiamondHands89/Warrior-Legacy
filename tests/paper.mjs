@@ -33,3 +33,22 @@ export async function compare(rec, end) {
   s.axes.forEach((x, i) => { if (Math.abs(x - end.axes[i]) > 0.01) bad.push(`axis ${i}: map ${x}, game ${end.axes[i]}`); }); for (const v in s.voices) if (Math.abs(s.voices[v] - end.voices[v]) > 0.01) bad.push(`voice ${v}: map ${s.voices[v]}, game ${end.voices[v]}`); for (const [q, x] of Object.entries(end.quests)) if (!s.quests[q] || !!s.quests[q].done !== !!x.done) bad.push(`quest ${q}`); if (String([...s.roster].sort()) !== String([...end.roster].sort())) bad.push(`roster: map ${s.roster}, game ${end.roster}`);
   if (bad.length) throw Error('the map and the game disagree. ' + bad.slice(0, 8).join('; ')); return `map agrees after ${k} choices`;
 }
+
+/** Everybody you can turn away: every parting that brings them back, every answer, and nobody who should stay away. */
+export async function foes() {
+  const L = await load(), { Run } = await L('/src/map/sim.ts'), bad = []; let n = 0, ways = 0;
+  const WHO = { sera: ['greedy', 'chased', 'even'], brannoc: ['sold', 'freed'], isolde: ['refused'], corvane: ['messenger', 'fooled', 'shamed'] }, NOT = { sera: ['jailed', 'asked', 'dead', 'gone'], brannoc: ['dead', 'gone'], isolde: ['stayed', 'dead', 'gone'], corvane: ['left', 'escort', 'dead', 'gone'] }, giver = { sera: 'osric', brannoc: 'dobbin', isolde: 'pim', corvane: 'halloran' };
+  const start = async (id, flag, lost = true) => { const r = await Run.open(), s = r.s; s.flags = { intro: true, mantle: true, dobbin: true, [id]: flag }; s.quests = Object.fromEntries(['scrap', 'levy', 'night', 'road', 'ward', 'keep', 'rookq', 'copse'].map(q => [q, { s: 9, n: 0, done: true }])); s.gold = 900; if (!lost) { s.roster.push(id); } return r; };
+  const act = f => r => { const a = r.need.more?.find(f); return a ? r.do({ k: 'act', id: a.id }) : false; }, talk = id => act(a => a.id === 'npc:' + giver[id]), step = id => act(a => a.id === 'step:foe' + id), clear = r => { r.w.story.queue.length = 0; };
+  const fresh = async (id, flag, joined) => { const r = await start(id, flag, !joined); r.w.story.syncNpc(); for (let i = 0; i < 6 && r.need.k === 'choose'; i++) await r.do({ k: 'opt', i: 0 }); await r.do({ k: 'set', what: 'gold', v: 900 }); clear(r); return r; };
+  for (const id in WHO) {
+    for (const [flag, joined] of [...NOT[id].map(f => [f, false]), [WHO[id][0], true]]) { const r = await fresh(id, flag, joined); if (r.need.more?.some(a => a.scene === `foe_${id}_start`)) bad.push(`${id} comes back although ${joined ? 'already with you' : flag}`); n++; }
+    for (const flag of WHO[id]) for (const ask of [0, 1, 2]) for (const end of ask ? [0, 1, 2, 3] : [-1]) {
+      ways++; const way = `${id}/${flag}/${ask}/${end}`, r = await fresh(id, flag), opt = async i => { if (r.need.k !== 'choose') { bad.push(`${way}: nothing to choose at ${r.w.scene}`); return; } await r.do({ k: 'opt', i }); };
+      if (!(await talk(id)(r))) { bad.push(way + ': nobody mentions them'); continue; } await opt(0); if (!(await step(id)(r))) { bad.push(way + ': nowhere to go'); continue; } await opt(ask);
+      if (ask) { if (r.need.k !== 'fight' || r.need.tag !== 'foe_' + id) { bad.push(`${way}: no fight but ${r.need.k} ${r.need.tag}`); continue; } if (end === 0) { await r.do({ k: 'end', how: 'lose' }); if (r.s.quests['foe' + id].s !== 0 || !(await step(id)(r)) || !r.saw(`foe_${id}_again`)) bad.push(way + ': no second try'); await opt(ask); } await r.do({ k: 'end', how: 'win' }); await opt(end); }
+      const s = r.s; if (!s.quests['foe' + id]?.done) bad.push(way + ': not finished'); if (s.roster.includes(id) !== (end === 0)) bad.push(way + ': wrong company'); if (s.flags[id] === flag) bad.push(way + ': nothing is remembered'); if (s.quests.roads) bad.push(way + ': the main story moved'); if (r.need.more?.some(a => a.scene === `foe_${id}_start`)) bad.push(way + ': it can be done twice');
+    }
+  }
+  if (bad.length) throw Error(bad.slice(0, 8).join('; ')); return `${ways} ways through, ${n} partings that stay quiet`;
+}

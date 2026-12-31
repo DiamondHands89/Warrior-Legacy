@@ -93,5 +93,19 @@ export const QUESTS: Quest[] = [
   { id: 'bell', name: 'The Bell That Will Not', lv: 660, desc: 'There’s one bell in the Hall of Struck Bells that nobody has ever struck. The last monk of Highperch would like to know why, but his knees won’t take him down there.', reward: { xp: 5, gold: 45000, items: [['silk', 5]], gilt: 40 }, stages: [
     { text: 'Reach the Hall of Struck Bells', mark: 'thunderhall', goal: { t: 'enter', id: 'thunderhall' } }, { text: 'Find the silent bell', goal: { t: 'dungeon', id: 'thunderhall' } }, { text: 'Return to Brother Tam', mark: 'tam' },
   ] },
+
+  /* ---------- People you did not travel with ---------- */
+  { id: 'foesera', name: 'The Magpie', lv: 20, desc: 'Somebody is robbing the salt wagons on the fen road. She takes exactly a third of the load, and she leaves a receipt.', reward: { xp: 2.2, gold: 280, gilt: 10 }, stages: [
+    { text: 'Find the Magpie on the fen road, west of Marrowgate', mark: [-130, 388], auto: { scene: 'foe_sera_meet', near: [-130, 388], r: 13, npc: 'foe_sera' } }, { text: 'Defeat Sera', goal: { t: 'kill', id: 'foe_sera' }, retry: { to: 0 } }, { text: 'Decide what happens to Sera', auto: { scene: 'foe_sera_beaten' } },
+  ] },
+  { id: 'foebrannoc', name: 'The Fifth Door', lv: 22, desc: 'There’s a man with a hammer in the barn at Hollowmere. He’s guarding two people who have started to turn, and he won’t let anybody in.', reward: { xp: 2.4, gold: 300, gilt: 10 }, stages: [
+    { text: 'Go to the barn by the mill road in Hollowmere', mark: [26, 674], auto: { scene: 'foe_brannoc_meet', near: [26, 674], r: 13, npc: 'foe_brannoc' } }, { text: 'Defeat Brannoc', goal: { t: 'kill', id: 'foe_brannoc' }, retry: { to: 0 } }, { text: 'Decide what happens to Brannoc', auto: { scene: 'foe_brannoc_beaten' } },
+  ] },
+  { id: 'foeisolde', name: 'Forty-Two Names', lv: 24, desc: 'Somebody is pushing names under the doors of Marrowgate at night. They all belong to people who were in the ward when it burned.', reward: { xp: 2.6, gold: 320, gilt: 10 }, stages: [
+    { text: 'Go to what’s left of the ward', mark: [22, 344], auto: { scene: 'foe_isolde_meet', near: [22, 344], r: 13, npc: 'foe_isolde' } }, { text: 'Defeat Isolde', goal: { t: 'kill', id: 'foe_isolde' }, retry: { to: 0 } }, { text: 'Decide what happens to Isolde', auto: { scene: 'foe_isolde_beaten' } },
+  ] },
+  { id: 'foecorvane', name: 'A Private Matter', lv: 56, desc: 'Captain Hest has challenged you, in writing and in triplicate. It has nothing to do with the Concord.', reward: { xp: 3, gold: 1800, gilt: 15 }, stages: [
+    { text: 'Meet Corvane on the Keep road, east of Marrowgate', mark: [150, 478], auto: { scene: 'foe_corvane_meet', near: [150, 478], r: 13, npc: 'foe_corvane' } }, { text: 'Defeat Corvane', goal: { t: 'kill', id: 'foe_corvane' }, retry: { to: 0 } }, { text: 'Decide what happens to Corvane', auto: { scene: 'foe_corvane_beaten' } },
+  ] },
 ];
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q])) as Record<string, Quest>;

@@ -220,7 +220,7 @@ export class Game {
   enrage(f: Fighter) { const el = f.def?.el; f.phase++; f.iframe = 1.2; f.do(f.rig.human ? 'power' : 'roar', 0.6, 1.6, { armor: true }); this.sfx('roar', f.pos); this.vfx.boom(el ?? 'physical', f.pos.x, f.pos.y, f.pos.z, 6); f.addBuff({ id: 'p2', t: 9999, mods: { dmg: 0.12 }, el }); this.vfx.quake(0.6, f.pos.x, f.pos.z); for (const o of this.combat.foes(f)) if (!o.far && f.dist(o) < 6) o.kb.set(o.pos.x - f.pos.x, 0, o.pos.z - f.pos.z).setLength(14); this.bossPhase(f); }
   cycleItem() { const L = Object.values(ITEM).filter(i => i.use && !i.use.revive && (this.s.items[i.id] ?? 0) > 0).map(i => i.id); if (!L.length) return; this.s.quick = L[(L.indexOf(this.s.quick) + 1) % L.length]; this.sfx2('ui'); this.hud.slots(); }
 
-  bossMet(f: Fighter) { if (this.arena.on) { this.arena.raid?.met(f); return; } this.hud.boss(f, f.def?.title ?? (this.dungeonPoi?.name ?? '')); this.sfx2('bell'); if (this.dungeon && f.tag === 'dboss' || this.dungeon && f.boss) this.arenaLock = true; }
+  bossMet(f: Fighter) { if (this.arena.on) { this.arena.raid?.met(f); return; } this.hud.boss(f, f.ai.title ?? f.def?.title ?? (this.dungeonPoi?.name ?? '')); this.sfx2('bell'); if (this.dungeon && f.tag === 'dboss' || this.dungeon && f.boss) this.arenaLock = true; }
   bossPhase(f: Fighter) { if (this.arena.on) this.arena.phaseOf(f); else this.story.event('phase', f.def!.id); }
   arenaLock = false;
 

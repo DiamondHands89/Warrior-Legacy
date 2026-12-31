@@ -20,7 +20,7 @@ export function buildChart(): Chart {
   const link = (a: string, b: string, l?: string, k: MapEdge['k'] = '') => { if (a === b) return; const e = edges.find(e => e.a === a && e.b === b); if (!e) edges.push({ a, b, l, k }); else if (l && e.l && !e.l.includes(l)) e.l += ', or ' + l; };
   /** A scene that only follows on from one place is told in the same box as that place. */
   const own = (id: string) => S[id] && !roots.has(id) && (par[id] === 1 || SHARED.includes(id));
-  const silent = (id: string) => S[id].every(n => n.k !== 'say' && n.k !== 'opt'), fightOf = (c: string) => { const [w, a] = c.split(' '); return w === 'wave' && a !== 'turnhelp' ? a : w === 'boss' ? a : w === 'turn' ? 'turn_' + a : ''; };
+  const silent = (id: string) => S[id].every(n => n.k !== 'say' && n.k !== 'opt'), fightOf = (c: string) => { const [w, a] = c.split(' '); return w === 'wave' && !/^(turn|foe)help$/.test(a) ? a : w === 'boss' ? a : w === 'turn' ? 'turn_' + a : w === 'foe' ? 'foe_' + a : ''; };
   const text = (id: string) => TITLES[id] ?? (() => { const s = S[id].find(n => n.k === 'say'); loose.push(id); return s && s.k === 'say' ? plain(s.t).split(/(?<=[.?!])\s/)[0].slice(0, 60) : id; })();
 
   for (const g of GROUPS) {
@@ -71,7 +71,7 @@ export function buildChart(): Chart {
   for (const n of nodes) {
     const fx = commands(S, n), who = new Set<string>(), said = new Set<string>(); for (const id of n.sc) for (const l of S[id]) if (l.k === 'say') { const c = compOf(l.who); if (c) who.add(c); else if (l.who !== 'narr' && l.who !== 'you') said.add(VOICE[l.who] ? 'the Choir' : whoName(l.who)); if (c) said.add(whoName(c)); }
     for (const c of fx) { const [w, a, b] = c.split(/\s+/); if (COMP[a]) who.add(a); if (w === 'recruit') n.tags.push(`${short(a)} joins`); else if (w === 'leave') n.tags.push(`${short(a)} leaves`); else if (w === 'turn') n.tags.push(`${short(a)} turns on you`); else if (w === 'romance') n.tags.push('Romance'); else if (w === 'flag' && b === 'dead') n.tags.push(`${short(a)} dies`); }
-    if (n.q) n.tags.push('Has a condition'); n.tags = [...new Set(n.tags)].slice(0, 2); const g = GROUPS.find(q => q.id === n.g)!; if (g.view === 'people') who.add(g.id); if (n.id.startsWith('fight:') && COMP[n.id.replace(/^fight:(turn_)?/, '')]) who.add(n.id.replace(/^fight:(turn_)?/, '')); for (const c in FIRST) if (n.sc.includes(FIRST[c])) who.add(c); n.who = [...who];
+    if (n.q) n.tags.push('Has a condition'); n.tags = [...new Set(n.tags)].slice(0, 2); const g = GROUPS.find(q => q.id === n.g)!; if (g.view === 'people') who.add(g.id); if (n.id.startsWith('fight:') && COMP[n.id.replace(/^fight:(turn_|foe_)?/, '')]) who.add(n.id.replace(/^fight:(turn_|foe_)?/, '')); for (const c in FIRST) if (n.sc.includes(FIRST[c])) who.add(c); n.who = [...who];
     if (n.k === 'scene') { const a = [...said].map(w => w.replace(/^A /, 'a ')); n.sub = a.length ? cap(a.length > 2 ? `${a.slice(0, 2).join(', ')} and more` : a.join(' and ')) : 'Narration'; }
   }
   for (const [a, b, l] of ALSO) link(a, b, l, 'if');

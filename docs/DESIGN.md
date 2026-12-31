@@ -32,6 +32,7 @@
 - **Growth:** a companion has their own level, a choice of focus, and six steps that change their skills, stats and clothes. A step needs a level, enough trust, and enough foes beaten side by side (`TOGETHER`), and only one can come at a time. The Party screen shows what the next step needs.
 - **Deals:** a companion can have terms (`DEALS` in `src/game/company.ts`). Sera asks for a third: agree, and every fight pays a third less in gold, experience and finds while she’s with you, but she learns faster. Refuse, and she either comes along out of respect or is turned away for good.
 - **Trust:** at -20 they warn you (`doubt_<id>`). At -40 they have had enough (`break_<id>`), and your choices and history decide whether they leave quietly, rob you, or attack. A companion who turns fights with the level and skills you helped them earn (the `turn_<id>` foe), others who distrust you may join them, and they yield before dying, so their fate is yours to choose.
+- **Turned away:** somebody you chose not to travel with can come back as an adversary in a side quest (`src/story/foes.ts`), never in the main story. Sera, Brannoc and Isolde can appear after the ward, and Corvane after the Keep. Each can be settled by talking or fought at 85% of your level or more, and anyone you beat can still be asked along. Losing lets you try again. Corvane has no quest if you parted on good terms, and Isolde has none if she stayed at the ward, because she can still join.
 
 ## Memories
 
