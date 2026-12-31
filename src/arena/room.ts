@@ -9,7 +9,7 @@ import { readClan, type Clan } from './clan';
 import { clamp, pick } from '../core/util';
 
 /** Machines that disagree about this number do not understand each other. Raise it when what they say to each other changes. */
-const TONGUE = 2;
+const TONGUE = 3;
 /** Milliseconds somebody may be silent in the middle of a fight before the others stop waiting. */
 const PATIENCE = 12000;
 export const SEATS = 4;

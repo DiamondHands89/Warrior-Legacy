@@ -37,9 +37,11 @@ export class Raid {
   /* ---------- Putting things on the floor ---------- */
   /** The host sets the table. */
   lay() {
-    if (this.ready) return; this.ready = true; const D = this.g.dungeon!; if (this.floor) { this.rooms = D.rooms.map((_, i) => ({ seen: i === 0, done: i === 0 })); this.tell('rooms', this.left); return; }
+    if (this.ready) return; this.ready = true; const D = this.g.dungeon!; if (this.floor) { this.map(); this.tell('rooms', this.left); return; }
     const b = D.boss; if (this.def.trick === 'twins') { this.put('raid_high', b.x - 6, b.z - 6); this.put('raid_low', b.x + 6, b.z - 6); } else this.put(this.def.boss[0], b.x, b.z - (this.def.trick === 'anchors' ? 0 : 6)); if (this.def.trick === 'anchors') this.open();
   }
+  /** Every machine keeps a list of the rooms, so that each of them knows where to go next. */
+  private map() { if (!this.rooms.length && this.floor) this.rooms = this.floor.rooms.map((_, i) => ({ seen: i === 0, done: i === 0 })); return this.rooms; }
   private get left() { return this.rooms.filter((r, i) => !r.done && i < this.rooms.length - 1).length; }
   private put(d: string, x: number, z: number, o: { f?: number; r?: number; a?: boolean } = {}) {
     let i = this.next; while (this.g.fighters.some(f => f.id === i)) i = i >= 250 ? 64 : i + 1; this.next = i >= 250 ? 64 : i + 1; const h = this.scaleOf(d), q: Put = { i, d, x, z, lv: this.lv, h, f: o.f ?? 1, r: o.r ?? 0, a: o.a ? 1 : 0 }; this.send({ e: 'in', ...q }); return this.make(q);
@@ -54,7 +56,7 @@ export class Raid {
   /* ---------- What the others are told ---------- */
   private send(o: any) { this.W.link?.send({ k: 'x', ...o }); }
   /** Somebody's floor is ready later than ours: everything that already stands on it. */
-  greet(n: number) { const R = this.W.link?.room; if (!R || !this.W.keeps) return; for (const f of this.g.fighters) if (f.def && f.alive && f.id >= 64) R.to(n, { k: 'x', e: 'in', i: f.id, d: f.def.id, x: f.pos.x, z: f.pos.z, lv: this.lv, h: this.scaleOf(f.def.id), f: f.hp / f.maxHp, r: f.ai.room ?? 0, a: 0 }); R.to(n, { k: 'x', e: 'say', ...this.say }); if (this.g.arenaLock) for (const b of this.bosses) R.to(n, { k: 'x', e: 'met', i: b.id }); }
+  greet(n: number) { const R = this.W.link?.room; if (!R || !this.W.keeps) return; for (const f of this.g.fighters) if (f.def && f.alive && f.id >= 64) R.to(n, { k: 'x', e: 'in', i: f.id, d: f.def.id, x: f.pos.x, z: f.pos.z, lv: this.lv, h: this.scaleOf(f.def.id), f: f.hp / f.maxHp, r: f.ai.room ?? 0, a: 0 }); this.rooms.forEach((r, i) => { if (r.done) R.to(n, { k: 'x', e: 'calm', r: i }); }); R.to(n, { k: 'x', e: 'say', ...this.say }); if (this.g.arenaLock) for (const b of this.bosses) R.to(n, { k: 'x', e: 'met', i: b.id }); }
   /** How much health something has, compared with what it would have in the story. It is made for four, and does not care how many have come. */
   private scaleOf(d: string) { const E = ENEMY[d]; return this.def.hp * this.rung.ease * RANK[this.rank].hp * grit(this.lv) * (E.boss ? SIZE.boss * (this.def.rooms ? 0.7 : 1) : !E.spd ? SIZE.part : SIZE.mob); }
   private tell(w: string, n = 0, s = 0) { const q = this.say; if (q.w === w && q.n === n && Math.abs(q.s - s) < 1.2) return; this.say = { w, n, s }; this.send({ e: 'say', w, n, s }); }
@@ -64,6 +66,7 @@ export class Raid {
     switch (o.e) {
       case 'in': { const i = Math.round(num(o.i, 0, 255)); if (i < 64 || foe || !has(ENEMY, o.d) || g.fighters.length > 90) return; this.make({ i, d: o.d, x: num(o.x, 0, 256), z: num(o.z, 0, 256), lv: num(o.lv, 1, 999), h: num(o.h, 0.01, 400, 1), f: num(o.f, 0.01, 1, 1), r: Math.round(num(o.r, 0, 60)), a: o.a ? 1 : 0 }); return; }
       case 'say': this.say = { w: has(LINES, o.w) ? o.w : '', n: Math.round(num(o.n, 0, 999)), s: num(o.s, 0, 99) }; return;
+      case 'calm': { const r = this.map()[Math.round(num(o.r, 0, 60))]; if (r) r.seen = r.done = true; return; }
       case 'met': if (foe) this.meet(foe); return; case 'rest': this.rest(num(o.h, 0, 1), !!o.g); return; case 'burst': this.burst(num(o.h, 0, 1)); return; case 'feed': if (foe) this.feast(foe, Math.round(num(o.n, 0, 20))); return; case 'gone': if (foe) { g.vfx.el('fire', foe.pos.x, 1, foe.pos.z, 20, { sp: 4 }); g.remove(foe); } return;
     }
   }
@@ -88,7 +91,7 @@ export class Raid {
   /** Down here people see only what is around them. */
   near(f: Fighter, e: Fighter) { const D = this.floor; if (!D) return true; const d = f.dist(e); return d < 34 && (!!e.target || (d < (this.W.leader(f) ? 11 : 24) && D.clear(f.pos.x, f.pos.z, e.pos.x, e.pos.z))); }
   /** Where to go when nobody is leading: the next room that is not quiet yet. */
-  goal() { const D = this.floor; if (!D || !this.rooms.length) return null; const i = this.rooms.findIndex((r, k) => !r.done && k < this.rooms.length - 1), R = D.rooms[i < 0 ? D.rooms.length - 1 : i]; return { x: R.x, z: R.z }; }
+  goal() { const D = this.floor; if (!D) return null; const i = this.map().findIndex((r, k) => !r.done && k < this.rooms.length - 1), R = D.rooms[i < 0 ? D.rooms.length - 1 : i]; return { x: R.x, z: R.z }; }
 
   /* ---------- Time ---------- */
   tick(dt: number) {
@@ -128,7 +131,7 @@ export class Raid {
     const D = this.floor!, H = this.heroes, n = this.rooms.length; D.rooms.forEach((R, i) => {
       const r = this.rooms[i], last = i === n - 1, big = Math.max(R.w, R.d) * 2; if (r.done) return; if (!r.seen) { if ((last && this.left) || !H.some(f => dist2(f.pos.x, f.pos.z, R.x, R.z) < 17 + big)) return; r.seen = true; if (last) { this.put(this.def.boss[0], R.x, R.z - 3); return; }
         const m = Math.min(5, 3 + Math.floor((R.w * R.d) / 12)), all = R.kind === 'treasure' ? [this.def.strong!, pick(this.def.mobs!), pick(this.def.mobs!)] : Array.from({ length: m }, () => pick(this.def.mobs!)); for (const d of all) this.due.push({ i: 0, d, x: R.x + rand(-R.w, R.w) * 1.3, z: R.z + rand(-R.d, R.d) * 1.3, lv: this.lv, h: 1, f: 1, r: i, a: 0 }); return; }
-      if (last || this.due.some(p => p.r === i) || this.g.fighters.some(f => f.alive && f.team === 1 && f.ai.room === i)) return; r.done = true; this.pause(R.kind === 'treasure' ? 0.5 : 0.25, R.kind === 'treasure'); if (this.left) this.tell('rooms', this.left); else this.tell('last');
+      if (last || this.due.some(p => p.r === i) || this.g.fighters.some(f => f.alive && f.team === 1 && f.ai.room === i)) return; r.done = true; this.send({ e: 'calm', r: i }); this.pause(R.kind === 'treasure' ? 0.5 : 0.25, R.kind === 'treasure'); if (this.left) this.tell('rooms', this.left); else this.tell('last');
     });
   }
   /** Something has fallen. */

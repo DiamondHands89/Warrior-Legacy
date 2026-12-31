@@ -9,7 +9,7 @@ import { clamp, hashStr, rng } from '../core/util';
 export interface Opt { id: string; n: string }
 
 /* ---------- Physique ---------- */
-/** `mus` is how much muscle shows, `soft` the weight over it, `curve` how far the figure goes in at the waist, `bulk` the size of the frame and `tall` the height. */
+/** `mus` is how much muscle shows, `soft` the weight over it, `curve` how far the figure goes in at the waist and, on a feminine one, how full it is at the chest, the hips, the seat and the thighs, `bulk` the size of the frame and `tall` the height. */
 export interface Body { mus: number; soft: number; curve: number; bulk: number; tall: number }
 export const BODIES: (Opt & Body)[] = [
   { id: 'slender', n: 'Slender', mus: 0.25, soft: 0, curve: 0.4, bulk: 0.88, tall: 1 },
@@ -75,7 +75,8 @@ export const HAIRS = [0x15110f, 0x2a2220, 0x4a3022, 0x6a4326, 0x8f5a2c, 0xb0723a
 export const IRISES = [0x4a2c1a, 0x7a4a22, 0xb8782a, 0x4a9a5a, 0x3a7ac8, 0x6a8a9a, 0x3aa0a0, 0x7a4ab0, 0xc03a3a, 0xe0b040];
 
 /** The numbers behind a look, with sensible values for anybody who does not name them. */
-export function physique(L: Look) { const kid = (L.scale ?? 1) < 0.8, fem = !!L.fem, b = L.bulk ?? 1; return { kid, fem, b, m: kid ? 0 : L.mus ?? (L.hollow ? 0.45 : fem ? 0.45 : 0.72) + (b - 1) * 1.2, s: L.soft ?? 0, c: L.curve ?? 0.5 }; }
+/** Children have no physique of their own: they are built straight up and down, whatever the look says. */
+export function physique(L: Look) { const kid = (L.scale ?? 1) < 0.8, fem = !!L.fem, b = L.bulk ?? 1; return { kid, fem, b, m: kid ? 0 : L.mus ?? (L.hollow ? 0.45 : fem ? 0.45 : 0.72) + (b - 1) * 1.2, s: L.soft ?? 0, c: kid ? 0.5 : L.curve ?? 0.5 }; }
 const pick = <T extends Opt>(list: T[], id: string | undefined, r: () => number): T => list.find(o => o.id === id) ?? list[Math.floor(r() * list.length)];
 /** Which face it is. Whatever a look leaves out is chosen from its other features, so the same person always has the same face. */
 function parts(L: Look) {
