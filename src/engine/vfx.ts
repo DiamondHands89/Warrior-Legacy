@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { TAU, clamp, rand } from '../core/util';
-import { Geo, P, paintMat } from '../world/geo';
+import { TAU, clamp, rand } from './util';
+import { Geo, P, paintMat } from './geo';
 
 export type Element = 'physical' | 'fire' | 'frost' | 'storm' | 'stone' | 'wind' | 'shadow' | 'radiant' | 'venom';
 export const EL: Record<Element, { name: string; c: number; c2: number; hot: number; shape: number; grav: number; icon: string }> = {
@@ -174,3 +174,6 @@ export class Ribbon {
   }
 }
 const RA = new THREE.Vector3(), RB = new THREE.Vector3();
+/** A bright tail so that an incoming shot can be seen from the moment it leaves the bow. */
+const SG = new THREE.ConeGeometry(0.09, 2.6, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5), SM = new Map<Element, THREE.MeshBasicMaterial>();
+export const streak = (el: Element, size: number) => { let m = SM.get(el); if (!m) { m = new THREE.MeshBasicMaterial({ color: el === 'physical' ? 0xff9a5a : EL[el].c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); SM.set(el, m); } const q = new THREE.Mesh(SG, m); q.scale.set(1 / size, 1 / size, 1 / size); return q; };

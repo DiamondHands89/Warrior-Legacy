@@ -5,12 +5,12 @@ import { COMP, VOICES } from '../data/people';
 import { HIRED } from './hired';
 import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
 import { MAX_LV, derive, foeHp, mitigate, newState, type GameState, type Hero } from '../game/state';
-import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES, moldOf } from '../game/figure';
+import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES, moldOf } from '../engine/figure';
 import { PASSIVE, PASSIVE_LV } from '../data/passives';
 import { awakeOf } from '../data/roads';
 import { passives } from '../game/feats';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
-import { clamp, has, hashStr } from '../core/util';
+import { clamp, has, hashStr } from '../engine/util';
 
 /** One against one, one party against another, or a clan against something large. */
 export type Mode = 'duel' | 'band' | 'raid';
@@ -70,7 +70,7 @@ export const EVEN_LOAD: Record<string, string[]> = {
 /** Three points for every level, the way each path would spend them. */
 const SPEND: Record<string, Partial<Record<Stat, number>>> = { vanguard: { mig: 0.38, vig: 0.36, res: 0.26 }, duelist: { fin: 0.5, vig: 0.36, res: 0.14 }, fist: { mig: 0.42, arc: 0.18, vig: 0.3, spi: 0.1 }, strider: { fin: 0.52, vig: 0.34, res: 0.14 }, caller: { arc: 0.52, vig: 0.32, spi: 0.16 }, reaver: { mig: 0.36, arc: 0.28, vig: 0.36 } };
 /** Health and strength of each path in balanced fights, from many matches between computers. */
-export const EVEN_CLS: Record<string, { hp: number; atk: number }> = { vanguard: { hp: 0.84, atk: 0.84 }, duelist: { hp: 0.9, atk: 0.9 }, fist: { hp: 0.9, atk: 0.9 }, strider: { hp: 1.3, atk: 1.3 }, caller: { hp: 1.2, atk: 1.2 }, reaver: { hp: 0.97, atk: 0.97 } };
+export const EVEN_CLS: Record<string, { hp: number; atk: number }> = { vanguard: { hp: 0.81, atk: 0.81 }, duelist: { hp: 0.9, atk: 0.9 }, fist: { hp: 0.93, atk: 0.93 }, strider: { hp: 1.36, atk: 1.36 }, caller: { hp: 1.27, atk: 1.27 }, reaver: { hp: 0.92, atk: 0.92 } };
 const plain = (slot: Slot, lv: number, wt?: Gear['wt']): Gear => ({ uid: 0, slot, name: 'Arena gear', ilv: lv, rar: 2, mods: {}, up: 0, wt });
 /** A hero of this path with nothing special about them. */
 export function standard(cls: string, lv: number, wt = CLASS[cls].weapon, hero?: Hero): GameState {

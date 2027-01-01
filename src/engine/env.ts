@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp, rand, smooth } from '../core/util';
-import type { Region } from '../data/world';
+import { clamp, damp, lerp, rand, smooth } from './util';
+import type { Ground, Weather } from './land';
 import { CELL, HALF, Terrain, V } from './terrain';
 import { windU } from './geo';
 
@@ -19,7 +19,7 @@ export class Env {
   dayLen = 1100; indoor = false; storm = 0; flash = 0;
   private cur = { fog: new THREE.Color(0xc9cfb8), top: new THREE.Color(0x4d86b5), hor: new THREE.Color(0xe8dcb4), d: 0.002 };
   private su: any; private wu: any; private gu: any; private pu: any; sunDir = new THREE.Vector3();
-  constructor(t: Terrain, public q: { shadow: number; grass: number; wx: number }) {
+  constructor(t: Terrain<any>, public q: { shadow: number; grass: number; wx: number }) {
     this.su = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uNight: { value: 0 }, uT: windU.uT, uCl: { value: 0.5 } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.su,
@@ -96,14 +96,14 @@ export class Env {
     m.frustumCulled = false; m.renderOrder = 5; return m;
   }
 
-  private static WX: Record<Region['weather'], [number, number, number[], number, number, number, number]> = {
+  private static WX: Record<Weather, [number, number, number[], number, number, number, number]> = {
     // colour, size, velocity, alpha, streak, wobble, additive
     motes: [0xfff0b0, 0.055, [0.25, 0.12, 0.1], 0.6, 0, 0.8, 1], spores: [0x9affb8, 0.075, [0.15, 0.2, 0.1], 0.75, 0, 1.2, 1], ash: [0xff9050, 0.07, [0.9, 0.5, 0.3], 0.8, 0, 1, 0.7],
     leaves: [0xd8903a, 0.11, [1.2, -0.7, 0.4], 0.8, 0, 1.3, 0], snow: [0xf4faff, 0.1, [0.9, -1.8, 0.4], 0.85, 0, 0.7, 0], rain: [0xaec4dc, 0.5, [1.5, -20, 0.5], 0.4, 1, 0, 0.2], threads: [0xff5a48, 0.24, [0.2, 0.5, 0.1], 0.75, 1, 0.8, 1],
   };
   private vel = new THREE.Vector3();
 
-  update(dt: number, cam: THREE.Vector3, focus: THREE.Vector3, reg: Region | null) {
+  update(dt: number, cam: THREE.Vector3, focus: THREE.Vector3, reg: Ground | null) {
     windU.uT.value += dt;
     if (!this.indoor) this.time = (this.time + dt / this.dayLen) % 1;
     // Nights pass three times as fast as days.
@@ -114,7 +114,7 @@ export class Env {
     this.sky.visible = this.water.visible = this.grass.visible = !this.indoor; this.wx.visible = true;
     if (this.indoor) return;
     if (reg) { c.fog.lerp(T.set(reg.fog), k); c.top.lerp(T.set(reg.sky[0]), k); c.hor.lerp(T.set(reg.sky[1]), k); c.d = lerp(c.d, reg.fogD, k); }
-    const nt = 1 - day, stormy = reg?.id === 'storm' ? 1 : 0; this.storm = lerp(this.storm, stormy, k);
+    const nt = 1 - day, stormy = reg?.weather === 'rain' ? 1 : 0; this.storm = lerp(this.storm, stormy, k);
     if (stormy && Math.random() < dt * 0.09) this.flash = 1; this.flash = Math.max(0, this.flash - dt * 3.2);
     const fl = this.flash * (0.6 + 0.4 * Math.sin(this.flash * 40));
     const su = this.su; su.uTop.value.copy(c.top).multiplyScalar(lerp(0.09, 0.85, day)).lerp(T.set(0x2b2a55), nt * 0.25 + dusk * 0.25); su.uHor.value.copy(c.hor).multiplyScalar(lerp(0.13, 0.95, day)).lerp(T.set(0xf07b45), dusk * 0.55); su.uTop.value.addScalar(fl * 0.35); su.uHor.value.addScalar(fl * 0.3);

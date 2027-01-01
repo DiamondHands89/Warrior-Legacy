@@ -1,4 +1,4 @@
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import type { Build } from './body';
 import type { Look } from './rig';
 import { MT, Skin, mixc, shade, vivid, type Pt, type Wt } from './toon';
@@ -9,18 +9,22 @@ import { settleBack, settleNeck, type Span } from './settle';
  * The wardrobe: everything an outfit adds to a body besides cloth and armour. Each piece changes the outline of whoever wears it,
  * so that two outfits can be told apart from across a field. All of it is measured from the body, so it fits every figure.
  */
-export type Hat = 'straw' | 'witch' | 'tricorn' | 'tall' | 'jester' | 'turban' | 'wolf' | 'fox' | 'antlers' | 'dragon' | 'halo' | 'frost' | 'coral' | 'goggles' | 'skull' | 'laurel' | 'petals'
-  | 'cap' | 'kerchief' | 'beanie' | 'felt' | 'beret' | 'band' | 'flowers' | 'bonnet' | 'wrap' | 'furhat'
-  | 'crest' | 'sack' | 'diver' | 'bigbow' | 'tiara' | 'shako' | 'kabuto' | 'beeveil' | 'rabbit' | 'toadstool' | 'flame' | 'beak' | 'ram' | 'halfmask' | 'pumpkin' | 'finears' | 'stars' | 'queen' | 'lion' | 'crowhood' | 'cushion' | 'candles' | 'bull' | 'leaf' | 'cloud' | 'jackal' | 'toque' | 'cactus';
-export type Back = 'swan' | 'bat' | 'moth' | 'tails' | 'gear' | 'pack' | 'blades' | 'banners' | 'drums' | 'glider' | 'dragontail' | 'shards' | 'tentacles'
-  | 'satchel' | 'basket' | 'lute' | 'bedroll' | 'obi' | 'books' | 'rod'
-  | 'peacock' | 'pole' | 'tank' | 'strings' | 'spider' | 'key' | 'arrows' | 'beewings' | 'moon' | 'phoenix' | 'fins' | 'orrery' | 'parasol' | 'crow' | 'organ' | 'tree' | 'needles' | 'shell' | 'sting' | 'sails' | 'glass' | 'cutlery' | 'cuckoo' | 'letters' | 'fans';
-export type Neck = 'fur' | 'ruff' | 'feathers' | 'poncho' | 'petals' | 'horns' | 'ribs' | 'haori' | 'shells' | 'bells' | 'ice' | 'plates' | 'scarf'
-  | 'shawl' | 'cravat' | 'capelet' | 'sailor' | 'hood' | 'kerch' | 'vest' | 'braces' | 'fleece' | 'sash' | 'jacket' | 'cowl' | 'beads'
-  | 'strawneck' | 'web' | 'epaulettes' | 'sode' | 'fungus' | 'highcollar' | 'vines' | 'tape' | 'wax' | 'chain' | 'pincers' | 'cloud' | 'collar' | 'spines';
-export type Hem = 'long' | 'petals' | 'tabard' | 'train' | 'strips' | 'fur'
-  | 'apron' | 'kilt' | 'skirt' | 'wrap' | 'coat' | 'swallow' | 'pouches' | 'ruffles' | 'sarong' | 'smock'
-  | 'bell' | 'plates' | 'fishtail' | 'fringe' | 'waves';
+export const HAT_NAMES = ['straw', 'witch', 'tricorn', 'tall', 'jester', 'turban', 'wolf', 'fox', 'antlers', 'dragon', 'halo', 'frost', 'coral', 'goggles', 'skull', 'laurel', 'petals',
+  'cap', 'kerchief', 'beanie', 'felt', 'beret', 'band', 'flowers', 'bonnet', 'wrap', 'furhat',
+  'crest', 'sack', 'diver', 'bigbow', 'tiara', 'shako', 'kabuto', 'beeveil', 'rabbit', 'toadstool', 'flame', 'beak', 'ram', 'halfmask', 'pumpkin', 'finears', 'stars', 'queen', 'lion', 'crowhood', 'cushion', 'candles', 'bull', 'leaf', 'cloud', 'jackal', 'toque', 'cactus'] as const;
+export type Hat = (typeof HAT_NAMES)[number];
+export const BACK_NAMES = ['swan', 'bat', 'moth', 'tails', 'gear', 'pack', 'blades', 'banners', 'drums', 'glider', 'dragontail', 'shards', 'tentacles',
+  'satchel', 'basket', 'lute', 'bedroll', 'obi', 'books', 'rod',
+  'peacock', 'pole', 'tank', 'strings', 'spider', 'key', 'arrows', 'beewings', 'moon', 'phoenix', 'fins', 'orrery', 'parasol', 'crow', 'organ', 'tree', 'needles', 'shell', 'sting', 'sails', 'glass', 'cutlery', 'cuckoo', 'letters', 'fans'] as const;
+export type Back = (typeof BACK_NAMES)[number];
+export const NECK_NAMES = ['fur', 'ruff', 'feathers', 'poncho', 'petals', 'horns', 'ribs', 'haori', 'shells', 'bells', 'ice', 'plates', 'scarf',
+  'shawl', 'cravat', 'capelet', 'sailor', 'hood', 'kerch', 'vest', 'braces', 'fleece', 'sash', 'jacket', 'cowl', 'beads',
+  'strawneck', 'web', 'epaulettes', 'sode', 'fungus', 'highcollar', 'vines', 'tape', 'wax', 'chain', 'pincers', 'cloud', 'collar', 'spines'] as const;
+export type Neck = (typeof NECK_NAMES)[number];
+export const HEM_NAMES = ['long', 'petals', 'tabard', 'train', 'strips', 'fur',
+  'apron', 'kilt', 'skirt', 'wrap', 'coat', 'swallow', 'pouches', 'ruffles', 'sarong', 'smock',
+  'bell', 'plates', 'fishtail', 'fringe', 'waves'] as const;
+export type Hem = (typeof HEM_NAMES)[number];
 /** A piece, its colour, its second colour, and what glows on it. */
 export type Bit<T> = [T, number, number?, number?];
 export interface Wear { hat?: Bit<Hat>; back?: Bit<Back>; neck?: Bit<Neck>; hem?: Bit<Hem> }

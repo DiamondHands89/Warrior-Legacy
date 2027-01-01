@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { P, type V3 } from '../world/geo';
-import { clamp, hashStr, rng } from '../core/util';
+import { P, type V3 } from './geo';
+import { clamp, hashStr, rng } from './util';
 import { MT, Skin, mixc, shade, vivid, type Pt, type Ring, type Wt } from './toon';
 import { SEW } from './cloth';
 import { golem, post } from './golem';

@@ -3,7 +3,7 @@ import { Hall, Line, canLine, canPane, letters, unpack, type Code, type Note, ty
 import { MODES, type Card, type Mode } from '../arena/rules';
 import { openClan } from '../arena/clan';
 import { Room, type Why } from '../arena/room';
-import { esc } from '../core/util';
+import { esc } from '../engine/util';
 
 /** How far two people have got with finding each other. */
 type Step = '' | 'making' | 'inviting' | 'joining' | 'paste' | 'asked' | 'answering' | 'answered';

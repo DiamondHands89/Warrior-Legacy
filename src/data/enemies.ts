@@ -1,6 +1,6 @@
 import { COMP } from './people';
-import type { Look, WeaponLook } from '../game/rig';
-import type { Element } from '../game/vfx';
+import type { Look, WeaponLook } from '../engine/rig';
+import type { Element } from '../engine/vfx';
 
 /** par: can be parried (white flash). red: cannot be blocked or parried, only evaded. */
 export interface Attack { a: string; w: number; rec: number; d: number; arc?: number; m: number; k?: 'par' | 'red'; lunge?: number; skill?: string; shot?: { el: Element; shape: string; sp: number; n?: number; spread?: number; home?: number; size?: number; grav?: number }; aoe?: { r: number; el: Element; at?: 'self' | 'target'; style?: string }; wt?: number; cd?: number; min?: number; combo?: number; phase?: number; leap?: boolean }

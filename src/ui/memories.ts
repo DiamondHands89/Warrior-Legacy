@@ -3,8 +3,8 @@ import type { GameState, Memory } from '../game/state';
 import { loadGame } from '../game/state';
 import { ARC, ARCS, TALKS, WHOLE, isBegun, isDone } from '../story/past';
 import { TITLES, type Group } from '../story/spine';
-import { esc } from '../core/util';
-import { knotSvg } from '../data/knot';
+import { esc } from '../engine/util';
+import { knotSvg } from '../engine/knot';
 import type { Ui } from './ui';
 
 const em = (t: string) => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');

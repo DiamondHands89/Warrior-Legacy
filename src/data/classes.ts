@@ -1,5 +1,5 @@
-import type { Element } from '../game/vfx';
-import type { WeaponType } from '../game/rig';
+import type { Element } from '../engine/vfx';
+import type { WeaponType } from '../engine/rig';
 
 export type Stat = 'mig' | 'vig' | 'fin' | 'arc' | 'spi' | 'res';
 export const STATS: { id: Stat; name: string; desc: string }[] = [

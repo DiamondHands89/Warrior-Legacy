@@ -1,4 +1,4 @@
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import type { Skin } from './toon';
 import { CLOSED, LIDS } from './wardrobe';
 

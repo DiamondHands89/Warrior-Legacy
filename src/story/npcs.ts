@@ -1,5 +1,5 @@
-import { built } from '../game/figure';
-import type { Look, WeaponLook } from '../game/rig';
+import { built } from '../engine/figure';
+import type { Look, WeaponLook } from '../engine/rig';
 import { COMP } from '../data/people';
 import { HIDDEN, POI } from '../data/world';
 import { GARB } from '../data/clothes';

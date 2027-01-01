@@ -1,8 +1,8 @@
-import { EL, type Element } from '../game/vfx';
+import { EL, type Element } from '../engine/vfx';
 import type { Behaviour, Skill } from '../data/skills';
 import type { Slot } from '../data/items';
-import type { WeaponType } from '../game/rig';
-import { KNOT, threadPath } from '../data/knot';
+import type { WeaponType } from '../engine/rig';
+import { KNOT, threadPath } from '../engine/knot';
 import { PGLYPH, type Passive } from '../data/passives';
 
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');

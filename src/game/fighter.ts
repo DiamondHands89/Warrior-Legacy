@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { Rig, type Look, type WeaponLook } from './rig';
-import { CLIPS } from './moves';
-import { Ribbon, EL, type Element } from './vfx';
-import { angDiff, clamp, damp } from '../core/util';
+import type { Action } from '../engine/stage';
+import { Rig, type Look, type WeaponLook } from '../engine/rig';
+import { clipAt } from '../engine/moves';
+import { Ribbon, EL, type Element } from '../engine/vfx';
+import { angDiff, clamp, damp } from '../engine/util';
 import type { EnemyDef, Attack } from '../data/enemies';
 import type { Companion } from '../data/people';
 import type { ModKey, Mods } from '../data/classes';
 import type { Game } from './game';
 import type { Kit } from './kit';
 
-export interface Action { clip: string; t: number; dur: number; w: number; ev: { t: number; f: () => void }[]; move?: number; turn?: number; cancel?: number; trail?: boolean; tag?: string; drive?: (dt: number, k: number) => void; end?: () => void; armor?: boolean }
+export type { Action };
 export type Status = 'burn' | 'chill' | 'freeze' | 'shock' | 'poison' | 'bleed' | 'weak' | 'slow' | 'stun';
 export interface Buff { id: string; t: number; mods: Mods; el?: Element }
 
@@ -47,7 +48,7 @@ export class Fighter {
     for (const k in this.st) { const s = this.st[k as Status]!; s.t -= dt; if (s.d && this.alive) { const n = s.d * dt; this.ai.dot = (this.ai.dot ?? 0) + n; if (this.ai.dot > this.maxHp * 0.012 || s.t <= 0) { g.combat.raw(this, this.ai.dot, k === 'burn' ? 'fire' : k === 'poison' ? 'venom' : 'physical', s.src); this.ai.dot = 0; } } if (s.t <= 0) delete this.st[k as Status]; }
     if (this.st.chill) slow *= 0.62; if (this.st.slow) slow *= 0.5; const frozen = !!this.st.freeze; const el = this.st.freeze ? 'frost' : this.st.burn ? 'fire' : this.st.poison ? 'venom' : this.st.shock ? 'storm' : this.st.chill ? 'frost' : null; if (el && Math.random() < dt * 14) g.vfx.el(el as Element, this.pos.x, this.pos.y + Math.random() * this.rig.height, this.pos.z, 1, { r: this.r, sp: 0.6, size: 0.2 });
     // Action timeline
-    const a = this.act; let spd = 1; if (a && !frozen) { spd = (1 + (this.kit?.aspd ?? 0)) * (this.st.chill && a.tag !== 'stagger' ? 0.75 : 1); a.t += dt * spd; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt * spd, clamp(a.t / a.dur)); this.rig.ct = this.clipTime(a); this.rig.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { const e = a.end; this.act = null; this.rig.clip = ''; e?.(); } } }
+    const a = this.act; let spd = 1; if (a && !frozen) { spd = (1 + (this.kit?.aspd ?? 0)) * (this.st.chill && a.tag !== 'stagger' ? 0.75 : 1); a.t += dt * spd; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt * spd, clamp(a.t / a.dur)); this.rig.ct = clipAt(a); this.rig.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { const e = a.end; this.act = null; this.rig.clip = ''; e?.(); } } }
     if (!this.alive && this.ai.yield) { this.rig.clip = ''; this.act = null; this.vel.multiplyScalar(Math.exp(-dt * 6)); } else if (!this.alive) { this.deadT += dt; this.rig.clip = this.fall; this.rig.ct = clamp(this.deadT / 0.9); this.vel.multiplyScalar(Math.exp(-dt * 6)); if (this.deadT > 1.1) this.rig.u.uDis.value = clamp((this.deadT - 1.1) / 0.9, 0.01, 1); }
     if (this.st.stun && !this.act && this.alive && !frozen && this.downT <= 0 && !this.npc) this.do('reelHead', 0.2, clamp(this.st.stun.t, 0.5, 2.6), { tag: 'hit' });
     if (this.act?.clip === 'reelHead' && !frozen && Math.random() < dt * 16) { const q = g.time * 5 + (Math.random() < 0.5 ? 0 : Math.PI), r = 0.34 * this.rig.scale; this.rig.head(_a); g.vfx.p(_a.x + Math.cos(q) * r, _a.y + 0.24 * this.rig.scale, _a.z + Math.sin(q) * r, { c: 0xffe27a, shape: 5, size: 0.3 * Math.min(2, this.rig.scale), end: 0.1, sp: 0, life: 0.34 }); }
@@ -67,8 +68,6 @@ export class Fighter {
     const gy = g.groundAt(this.pos.x, this.pos.z), was = this.ground; if (this.pos.y <= gy || (was && this.vel.y <= 0 && this.pos.y - gy < 0.55)) { if (!was && this.vel.y < -7) { g.sfx('land', this.pos); g.vfx.p(this.pos.x, gy + 0.1, this.pos.z, { n: 8, c: 0xb8a888, shape: 3, size: 0.4, end: 2, sp: 2, flat: true, add: false, alpha: 0.35 }); } this.pos.y = this.ground ? this.pos.y + (gy - this.pos.y) * damp(26, dt) : gy; if (this.pos.y < gy) this.pos.y = gy; this.vel.y = Math.max(0, this.vel.y); if (this.vel.y < 0.1) this.vel.y = 0; this.ground = true; this.ai.glide = false; if (this.kit) this.kit.jumps = 0; } else this.ground = false;
   }
   private shakeRig() { this.rig.group.position.x = this.pos.x + (Math.random() - 0.5) * 0.07; this.rig.group.position.z = this.pos.z + (Math.random() - 0.5) * 0.07; }
-  /** Hold the wind-up pose until just before the blow, so attacks can be read. */
-  private clipTime(a: Action) { if (a.tag === 'hit' || a.tag === 'stagger') return clamp(a.t / a.dur); const c = CLIPS[a.clip]; if (!c || a.w <= 0) return clamp(a.t / a.dur); if (a.clip === 'roll' || a.clip === 'dash' || a.clip === 'stagger' || a.clip === 'chan' || a.clip === 'death') return clamp(a.t / a.dur); const k0 = c[0][0], k1 = c[1]?.[0] ?? 0.5, s = Math.min(0.15, a.w * 0.5), t = a.t; if (t < a.w - s) return Math.min(1, t / ((a.w - s) * 0.75)) * k0; if (t < a.w) return k0 + ((t - a.w + s) / s) * (k1 - k0); return k1 + ((t - a.w) / Math.max(0.01, a.dur - a.w)) * (1 - k1); }
   dispose() { this.rig.dispose(); if (this.ribbon) { this.ribbon.m.removeFromParent(); this.ribbon.m.geometry.dispose(); } }
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();

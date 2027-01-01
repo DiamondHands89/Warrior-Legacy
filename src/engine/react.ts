@@ -1,7 +1,6 @@
 import type { Element } from './vfx';
-import { angDiff } from '../core/util';
-import type { Hit } from './combat';
-import type { Fighter } from './fighter';
+import { angDiff } from './util';
+import type { Actor, Blow } from './stage';
 import type { Clip, Pose } from './moves';
 
 /* What a blow looks like on the body that took it. Which movement is played depends on where the blow came from, what it was struck with and what it was made of. Short ones begin with "hit", long ones with "reel". */
@@ -109,7 +108,7 @@ const BLUNT = new Set(['hammer', 'gauntlets', 'none', 'staff']), POINT = new Set
 /** Where a blow came from, seen by whoever took it. */
 export function side(t: { yaw: number; pos: { x: number; z: number } }, x: number, z: number): 'F' | 'B' | 'L' | 'R' { if (Math.hypot(x - t.pos.x, z - t.pos.z) < 0.05) return 'F'; const a = angDiff(t.yaw, Math.atan2(x - t.pos.x, z - t.pos.z)), b = Math.abs(a); return b < 0.9 ? 'F' : b > 2.25 ? 'B' : a > 0 ? 'L' : 'R'; }
 /** The movement for this blow on this body. `hard` is for losing one's footing, and not just flinching. */
-export function reaction(a: Fighter, t: Fighter, h: Hit, from: { x: number; z: number }, hard: boolean): string {
+export function reaction(a: Actor, t: Actor, h: Blow, from: { x: number; z: number }, hard: boolean): string {
   const s = side(t, from.x, from.z), by = a.act?.clip ?? '', w = a.rig.wt as string, melee = h.type === 'melee', big = t.boss || !!t.def?.look.crust, el = h.el === 'physical' ? undefined : OF[h.el];
   if (!hard) { if (!t.ground) return 'hitAir'; if (el && (h.m >= 0.8 || h.heavy) && !h.quiet) return 'hit' + el; if (s !== 'F') return 'hit' + s; if (melee) { if (by === 'over' || by === 'castG') return 'hitHead'; if (by === 'upper') return 'hitChin'; if (by === 'thrust' || by === 'punchR' || by === 'punchL' || by === 'kick') return 'hitGut'; if (by === 'slashR' || by === 'spin') return 'hitCutL'; if (by === 'slashL') return 'hitCutR'; } else if (h.el === 'physical') return 'hitGut'; return 'hitF'; }
   if (h.el === 'stone') return big ? 'reelKnee' : s === 'B' ? 'reelB' : 'reelDown'; if (el) return el === 'Gust' && s !== 'F' ? (s === 'B' ? 'reelB' : 'reelSpin' + s) : 'reel' + el; if (s !== 'F') return 'reel' + s; if (big) return h.heavy ? 'reelKnee' : 'reelF';

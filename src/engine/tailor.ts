@@ -1,4 +1,4 @@
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import { bindOf, buildBeast, buildHuman, buildWisp, humanBuild } from './body';
 import type { Look } from './rig';
 

@@ -1,5 +1,5 @@
-import type { V3 } from '../world/geo';
-import { clamp, hashStr, rng } from '../core/util';
+import type { V3 } from './geo';
+import { clamp, hashStr, rng } from './util';
 import { MT, mixc, shade, vivid, type Skin, type Tri, type Wt } from './toon';
 import type { Build } from './body';
 import type { Look } from './rig';

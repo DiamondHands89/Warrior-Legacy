@@ -1,7 +1,7 @@
 import { settings } from '../game/state';
 import { actsOf, padAct, type Bind } from './binds';
 import { layout } from './layouts';
-import { clamp } from './util';
+import { clamp } from '../engine/util';
 
 export type Act = 'attack' | 'heavy' | 'dodge' | 'block' | 'jump' | 'lock' | 'interact' | 's0' | 's1' | 's2' | 's3' | 'page' | 'surge' | 'item' | 'cycle' | 'menu' | 'map' | 'next' | 'prev' | 'party';
 const SKILLS: Act[] = ['s0', 's1', 's2', 's3'], MOVES: Bind[] = ['up', 'down', 'left', 'right', 'run'];

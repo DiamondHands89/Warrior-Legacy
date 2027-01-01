@@ -1,6 +1,6 @@
 import { GROUPS, MOST, NAME, PAD_ROWS, bind, bindPad, changedKeys, keyName, keysOf, keysText, listen, padName, padOf, refused, resetKeys, resetPad, unbind, type Bind, type PadBind } from '../core/binds';
 import { PRESETS, SIZES, TNAME, TOUCH, isPreset, keepOwn, layout, preset, way, type Layout, type Preset, type TouchAct } from '../core/layouts';
-import { esc } from '../core/util';
+import { esc } from '../engine/util';
 import type { Game } from '../game/game';
 import { saveSettings, settings as S } from '../game/state';
 import { FACE, dress, sideOf } from './hud';

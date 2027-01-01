@@ -2,8 +2,8 @@ import { LADDER } from '../data/raids';
 import * as THREE from 'three';
 import { audio } from '../core/audio';
 import { Input } from '../core/input';
-import { SLEEVE, person, stranger, villager } from './figure';
-import { TAU, angDiff, clamp, damp, dist2, hashStr, noise, pick, rand, rng } from '../core/util';
+import { SLEEVE, person, stranger, villager } from '../engine/figure';
+import { TAU, angDiff, clamp, damp, dist2, hashStr, noise, pick, rand, rng } from '../engine/util';
 import { CLASS, type Mods } from '../data/classes';
 import { DUNGEON_MOBS, ENEMY } from '../data/enemies';
 import { shopOpened } from '../ui/shop';
@@ -15,42 +15,43 @@ import { SKILL } from '../data/skills';
 import { dealt, grow, mate, mateLook, mateSkills, mateStats, teach, trust, trustOf, yours } from './company';
 import { POI, POIS, type Poi, type Region } from '../data/world';
 import { NPCS } from '../story/npcs';
-import { Dungeon, type Room } from '../world/dungeon';
-import { Env } from '../world/env';
-import { Geo, P, paintMat } from '../world/geo';
-import { Props, Settlements, type Box, type Circle } from '../world/props';
-import { HALF, Terrain } from '../world/terrain';
+import { Dungeon, type Room } from '../engine/dungeon';
+import { Env } from '../engine/env';
+import { Geo, P, paintMat } from '../engine/geo';
+import { Props, Settlements, type Box, type Circle } from '../engine/props';
+import { LAND } from '../data/land';
+import { HALF, Terrain } from '../engine/terrain';
 import { compThink, enemyThink, npcThink } from './ai';
-import { Combat, streak, type Hit } from './combat';
+import { Combat, type Hit } from './combat';
 import { Fighter } from './fighter';
 import { campLv, grit, landLv, landOf, poiFloor, poiLv, settled } from './lands';
-import { flatMark, type Mark } from './mark';
+import { flatMark, type Mark } from '../engine/mark';
 import { Past } from './past';
 import { PlayerCtl } from './player';
 import { Kit } from './kit';
 import { Arena } from '../arena/arena';
 import { perform, type Deed } from './deeds';
-import { Rig, type Look, type WeaponLook } from './rig';
-import { fit, store } from './fitting';
-import { Pace, chip, type Chip } from '../core/pace';
+import { Rig, type Look, type WeaponLook } from '../engine/rig';
+import { fit } from '../engine/fitting';
+import { Pace, type Chip } from '../engine/pace';
+import { gauge, painter, tune, warm, type Quality } from '../engine/studio';
 import { count, due, passives } from './feats';
 import { noShades } from './shade';
 import { walked } from '../data/roads';
 import { awakenings, derive, foeAtk, foeGold, foeHp, foeXp, gainXp, hasten, resonance, saveGame, setExtraMods, settings, titleOf, lesson, type Derived, type GameState } from './state';
 import { Story } from './story';
-import { EL, Ribbon, Vfx, type Element } from './vfx';
+import { EL, Vfx, type Element } from '../engine/vfx';
 import { Hud } from '../ui/hud';
 import { Ui } from '../ui/ui';
 
 export type Mode = 'title' | 'play' | 'dialog' | 'menu' | 'dead' | 'cine';
 export interface Inter { id: string; x: number; z: number; y: number; r: number; label: string; act: () => void; mesh?: THREE.Object3D; pri?: number; f?: Fighter }
 /** What each graphics setting is made of. `lights` is every lamp there is, in a fight or on a dungeon wall. */
-const Q = [{ shadow: 0, grass: 2200, wx: 220, range: 135, chunk: 190, px: 1, lights: 2, parts: 900 }, { shadow: 1024, grass: 7000, wx: 420, range: 185, chunk: 240, px: 1.5, lights: 3, parts: 1700 }, { shadow: 2048, grass: 15000, wx: 700, range: 240, chunk: 290, px: 2, lights: 4, parts: 3000 }];
 
 export class Game {
-  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(60, 1, 0.12, 1700); renderer: THREE.WebGLRenderer; terrain = new Terrain(); env: Env; props: Props; towns: Settlements; vfx: Vfx; combat: Combat; input: Input; hud: Hud; ui: Ui; story: Story; past: Past; ctl: PlayerCtl; arena: Arena;
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(60, 1, 0.12, 1700); renderer: THREE.WebGLRenderer; terrain = new Terrain(LAND); env: Env; props: Props; towns: Settlements; vfx: Vfx; combat: Combat; input: Input; hud: Hud; ui: Ui; story: Story; past: Past; ctl: PlayerCtl; arena: Arena;
   s!: GameState; player!: Fighter; comps: Fighter[] = []; fighters: Fighter[] = []; npcs: Fighter[] = []; lock: Fighter | null = null; mode: Mode = 'title'; time = 0; talking: Fighter | null = null; /** Whoever is speaking at this moment. */ voice: Fighter | null = null; dungeon: Dungeon | null = null; dungeonPoi: Poi | null = null;
-  stage: Rig | null = null; camSnap = true; god = false; inCombat = false; inWater = false; timeScale = 1; private slowT = 0; shakeOn = true; q: (typeof Q)[0]; qi: number; region: Region | null = null; inter: Inter[] = []; near: Inter | null = null; map!: HTMLCanvasElement;
+  stage: Rig | null = null; camSnap = true; god = false; inCombat = false; inWater = false; timeScale = 1; private slowT = 0; shakeOn = true; q: Quality; qi: number; region: Region | null = null; inter: Inter[] = []; near: Inter | null = null; map!: HTMLCanvasElement;
   private timers: { t: number; f: () => void }[] = []; private ticks: { t: number; f: (dt: number) => void; end?: () => void }[] = []; private world = new THREE.Group(); private back = new THREE.Vector3(); private spawnT = 0; private saveT = 0; private finds = new Map<string, Inter>(); private bossName = ''; private cleared: Record<string, number> = {}; private ambT = 0; private spawned = new Set<string>();
 
   /** The player's own hero: numbers, Surge and all. Everybody else in the arena carries a kit of their own. */
@@ -59,8 +60,7 @@ export class Game {
 
   chip: Chip; /** Whether the line on screen is still being spoken. */ saying = false; /** When the passage being told began, or 0 when none is. The world is then seen from far off. */ telling = 0; /** Keeps the pictures coming. */ pace = new Pace(); private pic = 0; /** Nothing moves behind a menu, so it is only drawn again when something has changed. */ stale = 0;
   constructor(canvas: HTMLCanvasElement) {
-    const coarse = matchMedia('(pointer: coarse)').matches, C = this.chip = chip(); this.qi = settings.quality >= 0 ? settings.quality : coarse ? 1 : C.none ? 0 : C.small ? 1 : 2; this.q = !coarse && C.small ? { ...Q[this.qi], px: Math.min(Q[this.qi].px, settings.quality === 2 ? 1.5 : 1.25) } : Q[this.qi]; store.limit = coarse ? 70e6 : 200e6; store.faces = coarse ? 45e6 : 130e6; Rig.face = [[192, 384], [256, 512], [256, 768]][this.qi] as [number, number]; Rig.detail = [0.7, 1, 1.25][this.qi]; Rig.sew = [512, 768, 1024][this.qi]; Rig.ground = (x, z) => this.groundAt(x, z); Rig.ink = [16, 24, 48][this.qi]; Rig.near = [8, 12, 22][this.qi];
-    this.renderer = new THREE.WebGLRenderer({ canvas, /* On a dense screen the steps along an edge are too small to see, and smoothing them is what a small chip is worst at. */ antialias: this.qi > 0 && !(C.small && !coarse && devicePixelRatio >= 1.2), powerPreference: 'high-performance' }); this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.08; this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
+    const G = gauge(settings.quality); this.chip = G.chip; this.qi = G.level; this.q = G.q; tune(G, (x, z) => this.groundAt(x, z)); this.renderer = painter(canvas, G);
     this.input = new Input(canvas); this.combat = new Combat(this); this.vfx = new Vfx(this.q.parts, this.q.lights); this.ctl = new PlayerCtl(this); this.arena = new Arena(this); this.story = new Story(this); this.past = this.story.past = new Past(this); this.hud = new Hud(this); this.ui = new Ui(this); this.vfx.ground = (x, z) => this.groundAt(x, z); this.scene.add(this.world, this.vfx.group); setExtraMods(() => this.player?.buffs.map(b => b.mods) as Mods[] ?? []); addEventListener('resize', () => this.resize());
   }
   async load(prog: (f: number, t: string) => Promise<void>) {
@@ -69,16 +69,7 @@ export class Game {
     this.props.update(0, 640, true); this.terrain.update(0, 640, 99); this.env.time = 0.23; await prog(0.97, 'Lighting every candle once'); await this.warm(); await prog(1, 'Listening for voices');
   }
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.q.px) * this.pace.size); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.hud.resize(); this.stale = 2; this.pic = 0; }
-  /**
-   * Shows the graphics chip one of everything while the loading screen is still up. It has to learn each kind of surface
-   * the first time it draws one, which stops the picture for as long as that takes: up to a third of a second on Windows.
-   */
-  private async warm() {
-    const G = this.vfx.samples(), cam = this.camera, look: Look = { skin: 0xc99a76, mantle: 0xa8261c, cloth: 0x555555 }, r = new Rig(look), bow = new Rig({ ...look, mantle: undefined }), beast = new Rig({ kind: 'beast' }); r.setWeapon({ type: 'sword', shield: 0x555555 }); bow.setWeapon({ type: 'bow' }); r.surge(1); if (r.mark) { r.mark.flare.visible = true; r.mark.power = 1; } G.add(r.group, bow.group, beast.group, streak('fire', 1), new THREE.Mesh(new THREE.BoxGeometry(), FMAT), new Ribbon().m, flatMark(0.1, 0xffffff).mesh);
-    const dome = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12), 3)), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); G.add(dome);
-    G.traverse(o => { o.visible = true; o.frustumCulled = false; }); cam.position.set(0, 60, 640); cam.lookAt(0, 60, 0); G.position.set(0, 57, 620); G.scale.setScalar(0.01); this.scene.add(G);
-    const R = this.renderer; R.shadowMap.needsUpdate = true; try { await Promise.race([R.compileAsync(this.scene, cam), new Promise(ok => setTimeout(ok, 12000))]); } catch { /* it learns as it goes, then */ } R.setSize(64, 64, false); R.render(this.scene, cam); this.resize(); G.removeFromParent(); this.kept = G;
-  }
+  private async warm() { this.kept = await warm(this.renderer, this.scene, this.camera, this.vfx, () => this.resize()); }
   /** What `warm` showed, kept for good: once the last user of a surface is gone, so is what the chip knows about it. */ kept?: THREE.Group;
 
   /* ---------- Session ---------- */

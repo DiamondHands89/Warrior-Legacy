@@ -1,5 +1,5 @@
 import { LADDER } from '../data/raids';
-import { clamp, has } from '../core/util';
+import { clamp, has } from '../engine/util';
 
 /** People who raid together. Every device keeps its own copy, and copies are laid over each other whenever two members meet. */
 export interface Clan { id: string; name: string; /** Which of `SIGNS`, and which of `DYES`. */ sign: number; dye: number; /** Heroes who have raided for it. */ folk: string[]; /** Best time in seconds and how often, for each raid level, balanced (`3=`) or not (`3~`). */ best: Record<string, number>; times: Record<string, number> }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KNOT, STEPS as N } from '../data/knot';
+import { KNOT, STEPS as N } from './knot';
 
 type P2 = [number, number];
 let tex: THREE.Texture | undefined;

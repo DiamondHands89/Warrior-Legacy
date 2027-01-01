@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import type { Blow } from '../engine/stage';
 import { art } from './arts';
 import { Fighter } from './fighter';
-import { EL, shotMesh, type Element } from './vfx';
+import { EL, shotMesh, streak, type Element } from '../engine/vfx';
 import { SKILL, rankMul, type Skill } from '../data/skills';
 import { mitigate } from './state';
-import { reaction, side } from './react';
-import { TAU, angDiff, clamp, fmt, rand } from '../core/util';
+import { reaction, side } from '../engine/react';
+import { TAU, angDiff, clamp, fmt, rand } from '../engine/util';
 import type { Attack } from '../data/enemies';
 import type { Game } from './game';
 
-export interface Hit { m: number; el: Element; type: 'melee' | 'ranged' | 'support'; poise?: number; kb?: number; lift?: number; k?: 'par' | 'red' | 'skill'; crit?: number; heavy?: boolean; from?: THREE.Vector3; quiet?: boolean; stun?: number }
+export type Hit = Blow;
 export interface Shot { m: THREE.Mesh; v: THREE.Vector3; o: Fighter; h: Hit; life: number; r: number; pierce: boolean; hit: Set<Fighter>; home: number; tgt: Fighter | null; ex: number; grav: number; el: Element; size: number; boom: number; age: number; zap: number; hold: number; spin: boolean; shape: string; late: number; /** Whoever has a moment left to turn it. */ lt?: Fighter; cued: boolean; tti: number }
 /** Seconds before impact that a tap of guard will turn a shot, by difficulty. */
 const DEFLECT = [0.42, 0.36, 0.3];
@@ -23,9 +24,6 @@ const STAT: Partial<Record<Element, (t: Fighter, d: number, s: Fighter) => void>
   frost: t => { const W = t.g.arena.duel && t.kit; if (W && t.ai.thaw > t.g.time) { t.addStatus('slow', 1); return; } t.addStatus('chill', 4); if (++t.chillN >= (t.boss ? 9 : 4)) { t.chillN = 0; t.addStatus('freeze', W ? 1.1 : 2.2); if (W) t.ai.thaw = t.g.time + 8; t.g.vfx.spikes('frost', t.pos.x, t.pos.z, t.r + 0.5, 6, 1.4, 2); t.g.sfx('frost', t.pos); } },
 };
 
-/** A bright tail so that an incoming shot can be seen from the moment it leaves the bow. */
-const SG = new THREE.ConeGeometry(0.09, 2.6, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5), SM = new Map<Element, THREE.MeshBasicMaterial>();
-export const streak = (el: Element, size: number) => { let m = SM.get(el); if (!m) { m = new THREE.MeshBasicMaterial({ color: el === 'physical' ? 0xff9a5a : EL[el].c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); SM.set(el, m); } const q = new THREE.Mesh(SG, m); q.scale.set(1 / size, 1 / size, 1 / size); return q; };
 
 /** Ground that is about to be a bad place to stand, or already is one (`stay`). Heroes the computer moves keep an eye on these; people have the marks on the floor. */
 export interface Danger { x: number; z: number; r: number; t: number; team: number; stay: boolean }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import { arrowGeo, humanBuild, markPatch, weaponGeo, type Build } from './body';
 import { BB, BEAST, BI, HI, HUM, WB, WI, WISP } from './tailor';
 import { body, bodyKey, wear, mien, mienKey, type Face } from './fitting';
@@ -13,7 +13,7 @@ import { sewn } from './cloth';
 import { LINE, toonMat } from './toon';
 import { BREACT, REACT, SHAKE } from './react';
 import { AIR, BCLIPS, BMAP, CALM, CLIPS, GRIP2, GUARD, HEAVY, HOLD, HURT, LETGO, STILL, TALK, gait, herm, hump, lay, moveOf, soft, type Gait, type Leg, type Pose } from './moves';
-import { clamp, damp, lerp, hashStr } from '../core/util';
+import { clamp, damp, lerp, hashStr } from './util';
 
 /* ---------- Appearance ---------- */
 export interface Look {

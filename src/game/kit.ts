@@ -1,6 +1,6 @@
 import type { Derived, GameState } from './state';
 import { HABIT } from '../data/roads';
-import type { Element } from './vfx';
+import type { Element } from '../engine/vfx';
 
 /** What makes a fighter a hero: the legacy their numbers come from, and everything a Surge needs. Your own hero has one, and so has everybody you meet in the arena. */
 export class Kit {

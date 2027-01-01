@@ -1,11 +1,11 @@
 import { audio } from '../core/audio';
-import { esc, hashStr } from '../core/util';
+import { esc, hashStr } from '../engine/util';
 import { CUTS, DYES, GARB, GARBS, type Garb } from '../data/clothes';
 import { WORN } from '../data/items';
 import { OUTFIT } from '../data/outfits';
 import { POI } from '../data/world';
 import type { Game } from '../game/game';
-import { Rig } from '../game/rig';
+import { Rig } from '../engine/rig';
 import * as book from '../game/shop';
 import { spin } from './maker';
 import { split } from './pages';

@@ -1,6 +1,5 @@
 import type { Look } from './rig';
-import type { Hero } from './state';
-import { clamp, hashStr, rng } from '../core/util';
+import { clamp, hashStr, rng } from './util';
 
 /**
  * What a person can be made of: physique, facial structure, hair and beard.
@@ -125,8 +124,15 @@ export function features(L: Look) {
     brows: { ...B, th: B.th * (1 + m('bw', 1, 0.6)), up: m('bh', 9, 9) }
   };
 }
+/** Somebody as they come out of a character creator: names from the lists above, and whatever was moved by hand. */
+export interface Person {
+  skin: number; hair: number; hairStyle: string; fem: boolean; /** Kept for saves from before `body`: 0 lean, 1 solid, 2 heavy. */ build: number; eye?: number;
+  /** A physique from `BODIES`, then whatever was set by hand on top of it. */
+  body?: string; mus?: number; soft?: number; curve?: number; bust?: number; hips?: number; bulk?: number; tall?: number;
+  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; /** Single parts of the face moved by hand, on top of those shapes. */ mold?: Mold; marks?: string; tex?: string; hlen?: number; beard?: string;
+}
 /** A hero without their clothes on the list: skin, build, face and hair. Older saves only knew three builds. */
-export function person(h: Hero): Look {
+export function person(h: Person): Look {
   const B = BODY[h.body ?? ['lean', 'athletic', 'muscular'][h.build] ?? 'athletic'] ?? BODY.athletic;
   return { skin: h.skin, hair: h.hair, hairStyle: h.hairStyle, hlen: h.hlen, eye: h.eye, fem: h.fem, mus: h.mus ?? B.mus, soft: h.soft ?? B.soft, curve: h.curve ?? B.curve, bust: h.bust ?? (h.curve === undefined ? B.bust : full(h.curve)), hips: h.hips ?? (h.curve === undefined ? B.hips : full(h.curve)), bulk: h.bulk ?? B.bulk, scale: h.tall ?? B.tall, face: h.face, nose: h.nose, eyes: h.eyes, lips: h.lips, brows: h.brows, mold: h.mold, marks: h.marks, tex: h.tex, beard: h.beard };
 }

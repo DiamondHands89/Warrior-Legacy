@@ -1,4 +1,4 @@
-import type { Look } from '../game/rig';
+import type { Look } from '../engine/rig';
 
 /** An outfit changes the whole silhouette, whatever the hero's path and armour are. It is only ever a look: the gear underneath does the work. */
 export interface Outfit { id: string; name: string; desc: string; /** What makes it different, in a few words. */ has: string; look: Pick<Look, 'cloth' | 'cloth2' | 'metal' | 'armor' | 'robe' | 'bare' | 'sleeve' | 'cape' | 'helm' | 'wear'> }

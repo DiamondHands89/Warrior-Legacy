@@ -3,10 +3,10 @@ import type { Entry, Rule } from './arena';
 import type { Link } from './link';
 import { COMP } from '../data/people';
 import { MODES, fill, readCard, type Card } from './rules';
-import { PLACES } from './ring';
+import { PLACES } from '../engine/ring';
 import { LADDER } from '../data/raids';
 import { readClan, type Clan } from './clan';
-import { clamp, pick } from '../core/util';
+import { clamp, pick } from '../engine/util';
 
 /** Machines that disagree about this number do not understand each other. Raise it when what they say to each other changes. */
 const TONGUE = 3;

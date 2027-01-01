@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { V3 } from '../world/geo';
-import { clamp, hashStr, lerp, rng } from '../core/util';
+import type { V3 } from './geo';
+import { clamp, hashStr, lerp, rng } from './util';
 import { MT, Skin, mixc, shade, vivid } from './toon';
 import { features } from './figure';
 import { BARE, EDGE, FX, HY, MOUTH, NOSE, bonesOf, colAt, hp, lipLine, lipLow, lipTop, spherical, type Bones } from './head';

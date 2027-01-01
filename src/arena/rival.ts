@@ -5,7 +5,7 @@ import type { Attack } from '../data/enemies';
 import { go } from '../game/ai';
 import { COMBO, COST, rest, spend, stride, swing } from '../game/deeds';
 import { SKILL, type Skill } from '../data/skills';
-import { angDiff, clamp, damp, rand } from '../core/util';
+import { angDiff, clamp, damp, rand } from '../engine/util';
 
 /** How the computer fights as a hero: seconds until it notices something, how often it reads a blow, what it does about it, how long it rests between attacks and between skills, and how long its strings are. */
 export interface Brain { n: string; d: string; react: number; read: number; parry: number; dodge: number; rest: [number, number]; art: [number, number]; chain: number; turn: number }

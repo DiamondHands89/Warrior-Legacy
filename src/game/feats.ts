@@ -2,7 +2,7 @@ import type { Game } from './game';
 import type { GameState } from './state';
 import { PASSIVES, PASSIVE, PASSIVE_LV, type Feat } from '../data/passives';
 import { SKILLS, SKILL } from '../data/skills';
-import { fmt } from '../core/util';
+import { fmt } from '../engine/util';
 
 /* What a hero has done, counted: for achievements, and for the things that can only be earned on Legend.
  * Nothing that happens in a memory or in the arena counts, so it cannot be practised there. */

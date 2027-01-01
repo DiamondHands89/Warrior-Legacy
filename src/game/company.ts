@@ -1,8 +1,8 @@
 import { COMP, type Companion, type Step } from '../data/people';
-import type { Look, WeaponLook } from './rig';
+import type { Look, WeaponLook } from '../engine/rig';
 import type { GameState } from './state';
 import { xpNeed } from './pace';
-import { clamp } from '../core/util';
+import { clamp } from '../engine/util';
 
 /** How many may walk beside you at once. Everybody else waits at camp. */
 export const PARTY_MAX = 6;

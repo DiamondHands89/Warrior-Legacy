@@ -1,7 +1,7 @@
-import type { Element } from '../game/vfx';
-import type { WeaponType } from '../game/rig';
+import type { Element } from '../engine/vfx';
+import type { WeaponType } from '../engine/rig';
 import type { ModKey, Mods, Stat } from './classes';
-import { pick, rand, type Rng } from '../core/util';
+import { pick, rand, type Rng } from '../engine/util';
 import { OUTFITS } from './outfits';
 import { ARM } from './arms';
 import { GARBS } from './clothes';

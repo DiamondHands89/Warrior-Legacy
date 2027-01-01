@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { V3 } from '../world/geo';
-import { clamp, lerp } from '../core/util';
+import type { V3 } from './geo';
+import { clamp, lerp } from './util';
 import { MT, Skin, mixc, shade, vivid, type Ring, type Wt } from './toon';
 import { features, hairLength, type Lips, type Nose, type Skull } from './figure';
 import type { Build } from './body';

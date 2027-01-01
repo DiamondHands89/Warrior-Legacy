@@ -1,4 +1,4 @@
-import type { Look, WeaponLook } from '../game/rig';
+import type { Look, WeaponLook } from '../engine/rig';
 import type { Mods } from './classes';
 
 /** One stage of a companion's growth. It is reached when their level and their trust are both high enough, and `flag` is set (by the talk that `ask` names). */

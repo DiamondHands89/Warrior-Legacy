@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Geo, P, paintMat } from './geo';
-import { pick, rand, rng, type Rng } from '../core/util';
+import { pick, rand, rng, type Rng } from './util';
 
 export const THEME: Record<string, { wall: number; floor: number; trim: number; glow: number; amb: number; fog: number; fogD: number }> = {
   crypt: { wall: 0x6d665c, floor: 0x57514a, trim: 0x8d8472, glow: 0xff9a4a, amb: 0x9a8c86, fog: 0x15100f, fogD: 0.034 }, keep: { wall: 0x7a7468, floor: 0x5d5850, trim: 0x9a8f78, glow: 0xffa650, amb: 0xa89a8c, fog: 0x18130f, fogD: 0.03 },

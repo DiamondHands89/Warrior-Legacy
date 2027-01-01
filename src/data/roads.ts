@@ -1,4 +1,4 @@
-import type { Element } from '../game/vfx';
+import type { Element } from '../engine/vfx';
 import { CLASS, type Awaken, type Mods } from './classes';
 
 /* Nine roads that anybody can take a step on at any threshold, whatever path they began with. Each has a habit of its own, which grows with every step.

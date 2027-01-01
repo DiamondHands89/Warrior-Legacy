@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import type { Look } from './rig';
 import { MT, Skin, mixc, shade, type Pt, type Wt } from './toon';
 

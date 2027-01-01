@@ -4,7 +4,7 @@ import type { Game } from './game';
 import type { Act } from '../core/input';
 import { COMBO, COST, rest, spend, stride, swing } from './deeds';
 import { SKILL } from '../data/skills';
-import { TAU, angDiff, clamp, damp, lerp } from '../core/util';
+import { TAU, angDiff, clamp, damp, lerp } from '../engine/util';
 
 const v = new THREE.Vector3(), w2 = new THREE.Vector3();
 

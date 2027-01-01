@@ -1,6 +1,6 @@
 import { FACE_GL } from './facemap';
 import * as THREE from 'three';
-import type { V3 } from '../world/geo';
+import type { V3 } from './geo';
 import { BLANK } from './cloth';
 
 /* ---------- Colour helpers ---------- */

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { Fighter } from './fighter';
 import type { Game } from './game';
-import type { WeaponType } from './rig';
-import type { Element } from './vfx';
+import type { WeaponType } from '../engine/rig';
+import type { Element } from '../engine/vfx';
 import { SKILL } from '../data/skills';
 import { ITEM } from '../data/items';
 import { CLASS } from '../data/classes';
-import { TAU, angDiff, rand } from '../core/util';
+import { TAU, angDiff, rand } from '../engine/util';
 import { count } from './feats';
 import { shade } from './shade';
 

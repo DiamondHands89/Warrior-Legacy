@@ -5,9 +5,9 @@ import type { Arena } from './arena';
 import { ENEMY } from '../data/enemies';
 import { LADDER, RANK, SIZE, type RaidDef, type Rung } from '../data/raids';
 import { grit } from './rules';
-import { stranger } from '../game/figure';
+import { stranger } from '../engine/figure';
 import { go, halt } from '../game/ai';
-import { TAU, clamp, dist2, has, pick, rand } from '../core/util';
+import { TAU, clamp, dist2, has, pick, rand } from '../engine/util';
 
 /** The line under the clock. Machines tell each other only which line it is and the numbers in it, never the words. */
 const LINES: Record<string, (n: number, s: number) => string> = {

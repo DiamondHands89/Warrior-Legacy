@@ -1,5 +1,5 @@
-import type { Look } from '../game/rig';
-import type { Wear } from '../game/attire';
+import type { Look } from '../engine/rig';
+import type { Wear } from '../engine/attire';
 
 /**
  * Ordinary clothes, sold for gold by a tailor in every town. A cut is a set of garments with its own outline; a town's dyes are the four colourways everything there comes in.

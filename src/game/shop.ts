@@ -2,7 +2,7 @@ import { ARM } from '../data/arms';
 import { grant } from './feats';
 import { ITEM, WORN, armsFor } from '../data/items';
 import { GOOD, TILL, type Good } from '../data/shop';
-import type { WeaponType } from './rig';
+import type { WeaponType } from '../engine/rig';
 import { keepPace, loadGame, saveGame, type GameState } from './state';
 
 /**

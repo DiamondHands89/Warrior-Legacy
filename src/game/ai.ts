@@ -1,7 +1,7 @@
 import type { Fighter } from './fighter';
 import type { Game } from './game';
 import { SKILL } from '../data/skills';
-import { angDiff, clamp, damp, pick, rand } from '../core/util';
+import { angDiff, clamp, damp, pick, rand } from '../engine/util';
 
 export const turn = (f: Fighter, x: number, z: number, dt: number, k = 8) => f.face(x, z, damp(k, dt));
 /** Walk toward a point. When something solid holds the walker in place, slide around it for a while, trying the other way if that fails too. */

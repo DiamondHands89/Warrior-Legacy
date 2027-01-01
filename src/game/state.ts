@@ -5,19 +5,14 @@ import { MAX_RANK, SKILL } from '../data/skills';
 import { TITLES, VOICES, VOICE } from '../data/people';
 import { mateMods, type Mate } from './company';
 import { foeXp, lesson, xpNeed } from './pace';
-import { clamp } from '../core/util';
+import { clamp } from '../engine/util';
 import { PASSIVE } from '../data/passives';
 import { passives } from './feats';
-import type { Mold } from './figure';
+import type { Mold, Person } from '../engine/figure';
 
 export const MAX_LV = 999;
 export const SAVE_V = 1;
-export interface Hero {
-  name: string; cls: string; skin: number; hair: number; hairStyle: string; fem: boolean; /** Kept for saves from before `body`: 0 lean, 1 solid, 2 heavy. */ build: number; eye?: number;
-  /** A physique from `BODIES`, then whatever was set by hand on top of it. */
-  body?: string; mus?: number; soft?: number; curve?: number; bust?: number; hips?: number; bulk?: number; tall?: number;
-  face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; /** Single parts of the face moved by hand, on top of those shapes. */ mold?: Mold; marks?: string; tex?: string; hlen?: number; beard?: string;
-}
+export interface Hero extends Person { name: string; cls: string }
 export interface QuestSt { s: number; n: number; done?: boolean }
 /** One choice, as it was when you made it: the scene, who had just said what, what you picked, what else was open, and what came of it. */
 export interface Memory { s: string; w: string; l: string; t: string; c: number; o: number[]; lv: number; at: number; n: string[] }

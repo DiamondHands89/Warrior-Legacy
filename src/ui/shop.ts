@@ -1,15 +1,15 @@
 import { audio } from '../core/audio';
-import { esc } from '../core/util';
+import { esc } from '../engine/util';
 import { ARM } from '../data/arms';
 import { CLASS } from '../data/classes';
 import { ITEM, STORE, WORN, armsFor } from '../data/items';
 import { OUTFIT } from '../data/outfits';
 import { GOOD, SHOP, apart, price, type Good, type Shelf } from '../data/shop';
 import type { Game } from '../game/game';
-import { Rig, type WeaponType } from '../game/rig';
+import { Rig, type WeaponType } from '../engine/rig';
 import * as book from '../game/shop';
 import { hasten, loadGame, type GameState } from '../game/state';
-import { EL } from '../game/vfx';
+import { EL } from '../engine/vfx';
 import { spin } from './maker';
 import type { Ui } from './ui';
 import { PASSIVE, PASSIVE_LV } from '../data/passives';

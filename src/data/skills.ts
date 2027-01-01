@@ -1,4 +1,4 @@
-import type { Element } from '../game/vfx';
+import type { Element } from '../engine/vfx';
 import type { Mods } from './classes';
 import { PASSIVE_LV, type Feat } from './passives';
 

@@ -11,8 +11,8 @@ import { SKILL, SKILLS } from '../data/skills';
 import { ITEM, uniqueGear } from '../data/items';
 import { armed, fateOf, levelOf, questGold, questLv, roads, seekers, setOut, walked } from './lands';
 import { BREAK, DOUBT, PARTY_MAX, WHY, mate, mateLook, teach, trust, trustOf } from './company';
-import { clamp, dist2 } from '../core/util';
-import type { Room } from '../world/dungeon';
+import { clamp, dist2 } from '../engine/util';
+import type { Room } from '../engine/dungeon';
 
 export type Opt = { k: 'opt'; t: string; q: string; fx: string[]; to: string };
 export type Node = { k: 'say'; who: string; t: string; q?: string } | { k: 'cmd'; c: string; q?: string } | { k: 'if'; q: string; to: string } | { k: 'go'; to: string } | Opt;

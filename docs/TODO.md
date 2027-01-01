@@ -11,6 +11,11 @@ Act Four waits for a look at Acts Two and Three, and for these:
 
 The questions with their options are in `src/map/plan.ts` and can be answered on the story map.
 
+## Cutscenes, to be planned with the author
+
+- Scenes that play in step with the dialogue, some with battles staged for the camera. Two ways to watch: auto, at a natural pace, and manual, where the scene waits for the player at every line.
+- To decide: how they are made, which moments get one first, and whether the battles ask anything of the player.
+
 ## The shop, for the owner to do
 
 - Open the accounts and connect the till, first with test payments (`till/README.md`).

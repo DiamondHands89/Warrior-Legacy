@@ -3,11 +3,11 @@ import type { Game } from '../game/game';
 import type { Shot } from '../game/combat';
 import type { Room, Why } from './room';
 import { perform, type Deed } from '../game/deeds';
-import { EL, type Element } from '../game/vfx';
-import { REACT } from '../game/react';
+import { EL, type Element } from '../engine/vfx';
+import { REACT } from '../engine/react';
 import { ITEM } from '../data/items';
 import { MAX_RANK, SKILL } from '../data/skills';
-import { angDiff, clamp, damp, fmt, has } from '../core/util';
+import { angDiff, clamp, damp, fmt, has } from '../engine/util';
 
 /** Where somebody was at one moment, on the machine they belong to. */
 interface Frame { t: number; x: number; y: number; z: number; yaw: number; ground: boolean }

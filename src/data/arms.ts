@@ -1,5 +1,5 @@
 import type { Mods } from './classes';
-import type { Element } from '../game/vfx';
+import type { Element } from '../engine/vfx';
 
 /**
  * Sets of gear that are sold. They keep pace with whoever owns them: always the level of their owner, and never above it, which is about what a

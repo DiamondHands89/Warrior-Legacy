@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { clamp, fbm, lerp, noise, ridged, smooth } from '../core/util';
-import { POIS, REGIONS, ROADS, SIGHTS } from '../data/world';
+import { clamp, fbm, lerp, noise, ridged, smooth } from './util';
+import type { Ground, Land } from './land';
 
 export const N = 480, CELL = 4, HALF = (N * CELL) / 2, V = N + 1;
 const CH = 24, NCH = N / CH;
 
 /** Heightfield world: everything is baked once at load into plain arrays the CPU and GPU both read. */
-export class Terrain {
+export class Terrain<G extends Ground = Ground> {
   h = new Float32Array(V * V);
   col = new Uint8Array(V * V * 4);   // rgb ground colour, a = grass density
-  heat = new Uint8Array(V * V);      // 255 inside the Cinder Reach (water becomes lava)
+  heat = new Uint8Array(V * V);      // 255 where the ground is hot (water becomes lava)
   road = new Float32Array(V * V);    // 0..1 road mask
   reg = new Uint8Array(V * V);
   group = new THREE.Group();
@@ -19,11 +19,13 @@ export class Terrain {
   private farU = { uC: { value: new THREE.Vector2() }, uR: { value: 200 } };
   radius = 240;
 
-  static weights(x: number, z: number, out: number[]) {
+  constructor(public land: Land<G>) {}
+  private weights(x: number, z: number, out: number[]) {
+    const s0 = this.land.seed ?? 0;
     // Soft Voronoi with warped borders so regions bleed into one another.
-    const wx = x + fbm(x * 0.006, z * 0.006, 3, 71) * 130, wz = z + fbm(x * 0.006, z * 0.006, 3, 92) * 130;
+    const wx = x + fbm(x * 0.006, z * 0.006, 3, 71 + s0) * 130, wz = z + fbm(x * 0.006, z * 0.006, 3, 92 + s0) * 130;
     let min = 1e9; const d: number[] = [];
-    for (const r of REGIONS) { const q = Math.hypot(wx - r.x, (wz - r.z) * 1.12); d.push(q); if (q < min) min = q; }
+    for (const r of this.land.grounds) { const q = Math.hypot(wx - r.x, (wz - r.z) * 1.12); d.push(q); if (q < min) min = q; }
     let s = 0;
     for (let i = 0; i < d.length; i++) { const w = Math.pow(clamp(1 - (d[i] - min) / 110), 2); out[i] = w; s += w; }
     for (let i = 0; i < d.length; i++) out[i] /= s;
@@ -31,34 +33,34 @@ export class Terrain {
   }
 
   async bake(progress: (f: number) => Promise<void>) {
-    const { h, col, reg, heat, road } = this, w: number[] = [];
+    const { h, col, reg, heat, road } = this, w: number[] = [], REGIONS = this.land.grounds, PLACES = this.land.places, sights = this.land.sights ?? [], s0 = this.land.seed ?? 0;
     const W = new Float32Array(V * V * REGIONS.length);
     for (let j = 0; j < V; j++) {
       if (j % 40 === 0) await progress(j / V * 0.6);
       for (let i = 0; i < V; i++) {
         const x = i * CELL - HALF, z = j * CELL - HALF, k = j * V + i;
-        Terrain.weights(x, z, w);
-        const n = fbm(x * 0.0065, z * 0.0065, 5, 5), rd = ridged(x * 0.0052 + 9, z * 0.0052, 4, 13);
-        let y = 0, best = 0;
+        this.weights(x, z, w);
+        const n = fbm(x * 0.0065, z * 0.0065, 5, 5 + s0), rd = ridged(x * 0.0052 + 9, z * 0.0052, 4, 13 + s0);
+        let y = 0, best = 0, hot = 0;
         for (let r = 0; r < REGIONS.length; r++) {
           const R = REGIONS[r]; W[k * REGIONS.length + r] = w[r];
           if (w[r] > 0) y += w[r] * (R.base + n * R.amp + rd * rd * R.ridge);
-          if (w[r] > w[best]) best = r;
+          if (w[r] > w[best]) best = r; if (R.hot) hot += w[r];
         }
-        reg[k] = best; heat[k] = w[2] * 255;
+        reg[k] = best; heat[k] = hot * 255;
         const e = Math.max(Math.abs(x), Math.abs(z)) + noise(x * 0.01, z * 0.01, 7) * 40;
         y = lerp(y, -14, smooth(840, 930, e));
         h[k] = y;
       }
     }
-    for (const p of POIS) if (p.flat) {
+    for (const p of PLACES) if (p.flat) {
       const y = Math.max(this.height(p.x, p.z), p.data?.style === 'fen' ? 2.2 : 3.4);
       this.stamp(p.x, p.z, p.flat, p.flat * 1.8 + 10, () => y);
     }
-    for (const q of SIGHTS) if (q.flat) { const y = Math.max(this.height(q.x, q.z), 2); this.stamp(q.x, q.z, q.flat, q.flat * 1.8 + 6, () => y); }
+    for (const q of sights) if (q.flat) { const y = Math.max(this.height(q.x, q.z), 2); this.stamp(q.x, q.z, q.flat, q.flat * 1.8 + 6, () => y); }
     // Roads: resample, relax heights along the path, then carve.
     const nr = new Float32Array(V * V).fill(1e9);
-    for (const line of ROADS) {
+    for (const line of this.land.roads ?? []) {
       const pts: [number, number, number][] = [];
       for (let s = 0; s < line.length - 1; s++) {
         const [ax, az] = line[s], [bx, bz] = line[s + 1], L = Math.hypot(bx - ax, bz - az), c = Math.ceil(L / 6);
@@ -77,7 +79,7 @@ export class Terrain {
         }
       }
     }
-    const ry = (this as any)._ry as Float32Array;
+    const ry = ((this as any)._ry ?? h) as Float32Array;
     for (let k = 0; k < V * V; k++) if (nr[k] < 24) h[k] = lerp(ry[k], h[k], smooth(5, 22, nr[k]));
     await progress(0.7);
     // Colours
@@ -91,12 +93,12 @@ export class Terrain {
       for (let r = 0; r < REGIONS.length; r++) {
         const wt = W[k * REGIONS.length + r]; if (wt <= 0.001) continue; const R = REGIONS[r];
         t.set(R.ground[0]).lerp(c2.set(R.ground[1]), m).lerp(c2.set(R.cliff), cl).lerp(c2.set(R.path), rm * 0.85);
-        if (h[k] > 52 && r !== 4) t.lerp(c2.set(0xe6ecf0), smooth(52, 78, h[k]) * (1 - cl * 0.7));
+        if (h[k] > 52 && !R.white) t.lerp(c2.set(0xe6ecf0), smooth(52, 78, h[k]) * (1 - cl * 0.7));
         c.r += t.r * wt; c.g += t.g * wt; c.b += t.b * wt; g += wt * R.grass;
       }
       if (h[k] < 1.6) c.lerp(c2.set(heat[k] > 120 ? 0x2a1d1c : 0x9c8d68), smooth(1.6, 0.2, h[k]) * 0.75);
       g *= (1 - cl) * (1 - smooth(0.1, 0.5, rm)) * smooth(1, 2.4, h[k]) * smooth(0.12, 0.5, m + 0.15);
-      for (const p of POIS) if (p.flat) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.flat * 1.1) g *= p.kind === 'village' ? 0.12 + smooth(p.flat * 0.5, p.flat * 1.1, d) * 0.88 : 0.35; }
+      for (const p of PLACES) if (p.flat) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.flat * 1.1) g *= p.kind === 'village' ? 0.12 + smooth(p.flat * 0.5, p.flat * 1.1, d) * 0.88 : 0.35; }
       c.multiplyScalar(jit).convertLinearToSRGB();
       col[k * 4] = clamp(c.r) * 255; col[k * 4 + 1] = clamp(c.g) * 255; col[k * 4 + 2] = clamp(c.b) * 255; col[k * 4 + 3] = g * 255;
     }
@@ -114,6 +116,7 @@ export class Terrain {
   }
 
   private buildTextures(W: Float32Array) {
+    const REGIONS = this.land.grounds;
     const px = new Float32Array(V * V * 2), gr = new Uint8Array(V * V * 4), c = new THREE.Color(), c2 = new THREE.Color();
     for (let k = 0; k < V * V; k++) {
       px[k * 2] = this.h[k]; px[k * 2 + 1] = this.heat[k] / 255;
@@ -173,7 +176,7 @@ export class Terrain {
     return u + v <= 1 ? h[k] + (h[k + 1] - h[k]) * u + (h[k + V] - h[k]) * v : h[k + V + 1] + (h[k + V] - h[k + V + 1]) * (1 - u) + (h[k + 1] - h[k + V + 1]) * (1 - v);
   }
   private near(x: number, z: number) { return Math.round(clamp((z + HALF) / CELL, 0, N)) * V + Math.round(clamp((x + HALF) / CELL, 0, N)); }
-  region(x: number, z: number) { return REGIONS[this.reg[this.near(x, z)]]; }
+  region(x: number, z: number) { return this.land.grounds[this.reg[this.near(x, z)]]; }
   onRoad(x: number, z: number) { return this.road[this.near(x, z)]; }
   isLava(x: number, z: number) { return this.heat[this.near(x, z)] > 128; }
   slope(x: number, z: number) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; }

@@ -1,7 +1,8 @@
 // How bodies move. First the poses and clips, which are data; then what turns a handful of key poses into one
 // continuous movement, and works out where feet belong at any speed. The figure that uses it all is in rig.ts.
+import type { Action } from './stage';
 import type { WeaponType } from './rig';
-import { clamp, lerp } from '../core/util';
+import { clamp, lerp } from './util';
 
 export type Pose = Record<string, any>;
 export type Clip = [number, Pose][];
@@ -137,3 +138,6 @@ export function gait(v: number, leg: number, beast: boolean): Gait {
 /** Up and down again, once, with the top where it is asked for. */
 export const hump = (u: number, top: number) => { const a = 1.25, b = (a * (1 - top)) / top; return u <= 0 || u >= 1 ? 0 : (Math.pow(u, a) * Math.pow(1 - u, b)) / (Math.pow(top, a) * Math.pow(1 - top, b)); };
 export { herm };
+
+/** How far into its clip a movement is. Holds the wind-up pose until just before the blow, so attacks can be read. */
+export function clipAt(a: Action) { if (a.tag === 'hit' || a.tag === 'stagger') return clamp(a.t / a.dur); const c = CLIPS[a.clip]; if (!c || a.w <= 0) return clamp(a.t / a.dur); if (a.clip === 'roll' || a.clip === 'dash' || a.clip === 'stagger' || a.clip === 'chan' || a.clip === 'death') return clamp(a.t / a.dur); const k0 = c[0][0], k1 = c[1]?.[0] ?? 0.5, s = Math.min(0.15, a.w * 0.5), t = a.t; if (t < a.w - s) return Math.min(1, t / ((a.w - s) * 0.75)) * k0; if (t < a.w) return k0 + ((t - a.w + s) / s) * (k1 - k0); return k1 + ((t - a.w) / Math.max(0.01, a.dur - a.w)) * (1 - k1); }

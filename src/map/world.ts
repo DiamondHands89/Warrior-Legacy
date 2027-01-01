@@ -5,7 +5,7 @@ import { DUNGEON_MOBS, ENEMY, type EnemyDef } from '../data/enemies';
 import { COMP, type Companion } from '../data/people';
 import { POI, POIS, type Poi } from '../data/world';
 import { NPCS, type Npc } from '../story/npcs';
-import { clamp } from '../core/util';
+import { clamp } from '../engine/util';
 import { poiFloor, poiLv } from '../game/lands';
 import type { Game } from '../game/game';
 

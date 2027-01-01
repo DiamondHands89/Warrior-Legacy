@@ -1,4 +1,4 @@
-import { clamp, pick, rand } from './util';
+import { clamp, pick, rand } from '../engine/util';
 
 /**
  * All sound is synthesised at runtime: no audio files.

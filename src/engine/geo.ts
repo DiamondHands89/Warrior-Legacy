@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { noise } from '../core/util';
+import { noise } from './util';
 
 const cache = new Map<string, THREE.BufferGeometry>();
 const memo = (k: string, f: () => THREE.BufferGeometry) => { let g = cache.get(k); if (!g) { g = f(); if (g.index) g = g.toNonIndexed(); cache.set(k, g); } return g; };

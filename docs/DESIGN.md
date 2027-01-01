@@ -19,9 +19,9 @@
 - **Stats:** might, vigour, finesse, arcana, spirit, resolve. Every class begins with 72 in all and grows by the same amount a level. Three points a level on top. Levels stop at 999, then read "Max Level".
 - **Levelling** (`src/game/pace.ts`): what a level costs grows faster than what a foe of that level gives. Ten levels from 200 take many times as long as the first ten, also against foes of the same level. Keen, Sharp and Powerful Mind multiply experience by two, three and five for an hour of play.
 - **Awakenings:** at levels 25, 60, 100, 200 and 400 (`AWAKE_LV`). At each one a hero chooses between the two of their class and the next step of any of nine roads (`src/data/roads.ts`), one for each element, open to every class. Staying on a road makes it stronger.
-- **Skills:** nine elements, ten ranks, with changes at ranks 4 and 8. Learned with points, bought as tomes, or found as relics. Eighteen premium ones, two for each element, are drawn in `src/game/arts.ts`.
+- **Skills:** nine elements, ten ranks, with changes at ranks 4 and 8. Learned with points, bought as tomes, or found as relics. Eighteen premium ones, two for each element, are drawn in `src/engine/arts.ts`.
 - **Passives** (`src/data/passives.ts`): from level 50, switched on in a limited number of places. Some are bought as tomes for gold, some come from feats counted in play (`src/game/feats.ts`), and sixteen premium ones are bought, or earned by a hard feat that only counts on Legend.
-- **Being hit** (`src/game/react.ts`): which way a body moves depends on the side the blow came from and on what kind of blow it was, for the hero, companions and foes alike.
+- **Being hit** (`src/engine/react.ts`): which way a body moves depends on the side the blow came from and on what kind of blow it was, for the hero, companions and foes alike.
 - **Defence:** a block costs stamina and can break. A block just before a hit parries. White glints can be parried, red ones must be evaded. A late evade slows time.
 - **Shots:** can be deflected from any side with one tap of block, and fly off the way the stick is held at that moment, or else straight ahead of the hero. With a target locked on and no direction held, facing it sends the shot at it. An arc closes around the player from the side of each incoming shot and turns white when it is time to tap. Ranged foes take turns, so separate shots never arrive together. The window is 0.42, 0.36 or 0.30 seconds by difficulty; mashing narrows it.
 - **Enemy levels:** each region has a band. Enemies never fall below about half the player's level.
@@ -40,7 +40,7 @@
 
 - **What is sold** is in `src/data/shop.ts`, and what it costs in `till/goods.js`. The pictures in `src/ui/fits/` come from `node tools/fits.mjs`.
 - **Rules:** the price and the exact contents are shown before paying. No chance, no countdowns, no prices in an invented currency for what costs real money. Everything can be tried on first, on your own hero.
-- **Outfits** (`src/data/outfits.ts`, shapes in `src/game/attire.ts` and `src/game/wardrobe.ts`) change looks only, and each has its own outline. **Sets** (`src/data/arms.ts`) are a weapon, gloves and a charm at their owner’s level, so the best finds stay better. Balanced arena fights ignore all gear.
+- **Outfits** (`src/data/outfits.ts`, shapes in `src/engine/attire.ts` and `src/engine/wardrobe.ts`) change looks only, and each has its own outline. **Sets** (`src/data/arms.ts`) are a weapon, gloves and a charm at their owner’s level, so the best finds stay better. Balanced arena fights ignore all gear.
 - **Experience** comes as vials that run only while you play. The Scholar’s Seal adds a quarter for good.
 - **Orders** are kept by `src/game/shop.ts`. Lasting things count for every legacy on the device; supplies go once to the legacy they were bought for.
 - **Opening it** needs the owner’s own accounts: see `till/README.md`. Until then it is closed, or open for practice with `?shop=practice`.
@@ -89,16 +89,22 @@ Reached from the title and from the menu. Fights use copies of heroes, so nothin
 
 Every effect and piece of music is generated in code when it is needed; there are no audio files. iPhones mute web audio when the silent switch is on, so the game asks for a playback session and keeps a silent track running. Settings has a sound test with a level meter.
 
+## The engine
+
+Everything that draws and moves is in `src/engine`, and none of it knows about this game: nothing in there imports from outside its folder, and `tests/data.mjs` checks that. The game hands it a world (`src/data/land.ts`), looks, and a stage for the large skills (`src/engine/stage.ts`, which `Game` fits).
+
+The same folder is the source of the Diamond-Engine repository, where other games take it from. After any change to graphics or animation, run `node tools/engine.mjs` with that repository cloned beside this one: it copies the folder, compiles it and runs the tests there. Then add a line to its changelog, commit and push. The game keeps its own copy because its page is built where a private repository cannot be reached.
+
 ## Characters
 
 Everything is generated in code; there are no model or animation files.
 
-- `src/game/toon.ts` builds smooth weighted meshes from tubes, sheets and locks, and holds the two-tone material and the ink line.
-- `src/game/figure.ts` lists what people can look like: eight physiques with muscle, weight, waist, frame and height on scales of their own (a feminine build adds separate scales for the chest and for the hips, seat and thighs; children never have either), six face shapes, noses, eyes, lips and brows, four hair textures, about fifty hairstyles (afros, locs, braids and more), a length, height or size for each of them (`hlen`, from 0 to 1, where the middle is the style as drawn), and eleven kinds of beard. The creator offers all of it, and passers-by draw from the same lists by region.
-- `src/game/body.ts` turns a `Look` into a body, clothes, beast or weapon; `head.ts` makes the head, hair and beard (long hair is laid on the body underneath, armour included, so it never sinks in), and `golem.ts` carves giants, vents and anchors out of single stones. Everybody full-grown is drawn on a plain figure and stretched from the hip down for long, heroic legs. Children keep a child's build. Faces are drawn on a canvas with four expressions: calm, blink, fighting, hurt.
-- `src/game/settle.ts` makes hair and clothes agree, whatever the style and its length: a hat presses hair flat, a headband cinches it, a bow sits on top of it, a shawl lies under it, a high collar or a cape swallows it, and a pack hangs over it. It works on the finished points, so a new hat only has to be listed there.
-- `src/game/cloth.ts` paints one mask sheet per kind of outfit: seams, folds, muscle, trim and second cloth. The shader tints it with each person's own colours, so hundreds of people share a few textures.
-- `src/game/rig.ts` holds the skeleton and animation: pose clips with wind-up, snap and settle; walk and run cycles; feet planted on the ground; movements that grow out of one another instead of jumping; a second hand that finds two-handed grips; springs for hair, cape and coat; idle gestures, and heavy weapons carried over the shoulder. Figures use three levels of detail: within 5 m (and always for the hero), within 16 m, and beyond. Somebody large who stands between you and the camera can be looked through.
+- `src/engine/toon.ts` builds smooth weighted meshes from tubes, sheets and locks, and holds the two-tone material and the ink line.
+- `src/engine/figure.ts` lists what people can look like: eight physiques with muscle, weight, waist, frame and height on scales of their own (a feminine build adds separate scales for the chest and for the hips, seat and thighs; children never have either), six face shapes, noses, eyes, lips and brows, four hair textures, about fifty hairstyles (afros, locs, braids and more), a length, height or size for each of them (`hlen`, from 0 to 1, where the middle is the style as drawn), and eleven kinds of beard. The creator offers all of it, and passers-by draw from the same lists by region.
+- `src/engine/body.ts` turns a `Look` into a body, clothes, beast or weapon; `head.ts` makes the head, hair and beard (long hair is laid on the body underneath, armour included, so it never sinks in), and `golem.ts` carves giants, vents and anchors out of single stones. Everybody full-grown is drawn on a plain figure and stretched from the hip down for long, heroic legs. Children keep a child's build. Faces are drawn on a canvas with four expressions: calm, blink, fighting, hurt.
+- `src/engine/settle.ts` makes hair and clothes agree, whatever the style and its length: a hat presses hair flat, a headband cinches it, a bow sits on top of it, a shawl lies under it, a high collar or a cape swallows it, and a pack hangs over it. It works on the finished points, so a new hat only has to be listed there.
+- `src/engine/cloth.ts` paints one mask sheet per kind of outfit: seams, folds, muscle, trim and second cloth. The shader tints it with each person's own colours, so hundreds of people share a few textures.
+- `src/engine/rig.ts` holds the skeleton and animation: pose clips with wind-up, snap and settle; walk and run cycles; feet planted on the ground; movements that grow out of one another instead of jumping; a second hand that finds two-handed grips; springs for hair, cape and coat; idle gestures, and heavy weapons carried over the shoulder. Figures use three levels of detail: within 5 m (and always for the hero), within 16 m, and beyond. Somebody large who stands between you and the camera can be looked through.
 
 Messages are see-through and keep to the edges, so that a tutorial never covers the fight it explains.
 

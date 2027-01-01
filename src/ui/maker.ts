@@ -2,11 +2,11 @@ import type { Game } from '../game/game';
 import type { Ui } from './ui';
 import { CLASS, CLASSES } from '../data/classes';
 import { SKILL } from '../data/skills';
-import { BEARDS, BODIES, BODY, BROWS, EYES, FACES, HAIRS, HAIR_KINDS, IRISES, LIPS, MARKS, MOLD, MOLDS, NOSES, RANGE, SKINS, SLEEVE, STYLE, STYLES, TEXTURES, hairSpan, person, traits, type Body, type HairKind, type MoldKey, type Opt } from '../game/figure';
+import { BEARDS, BODIES, BODY, BROWS, EYES, FACES, HAIRS, HAIR_KINDS, IRISES, LIPS, MARKS, MOLD, MOLDS, NOSES, RANGE, SKINS, SLEEVE, STYLE, STYLES, TEXTURES, hairSpan, person, traits, type Body, type HairKind, type MoldKey, type Opt } from '../engine/figure';
 import { newState, type Hero } from '../game/state';
-import { Rig, type WeaponLook } from '../game/rig';
-import { EL } from '../game/vfx';
-import { clamp, esc, pick } from '../core/util';
+import { Rig, type WeaponLook } from '../engine/rig';
+import { EL } from '../engine/vfx';
+import { clamp, esc, pick } from '../engine/util';
 import { hex, skillIcon } from './icons';
 import { wheel } from './ui';
 

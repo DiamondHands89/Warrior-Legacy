@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { C, Dungeon, THEME } from '../world/dungeon';
-import { Geo, P, paintMat, type V3 } from '../world/geo';
-import { flatMark, type Mark } from '../game/mark';
-import { TAU, clamp, type Rng } from '../core/util';
+import { C, Dungeon, THEME } from './dungeon';
+import { Geo, P, paintMat, type V3 } from './geo';
+import { flatMark, type Mark } from './mark';
+import { TAU, clamp, type Rng } from './util';
 
 /** Where fights outside the story can be held. `id` is one of the dungeon themes, which the colours come from. */
 export const PLACES: { id: string; n: string }[] = [{ id: 'keep', n: 'Stone' }, { id: 'ember', n: 'Ember' }, { id: 'ice', n: 'Ice' }, { id: 'fen', n: 'Fen' }, { id: 'storm', n: 'Storm' }];
