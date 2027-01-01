@@ -88,6 +88,8 @@ export class Rig {
   handPos(v: THREE.Vector3) { return this.bones[this.I.wL ?? this.I.n ?? 0].getWorldPosition(v); }
   /** Look at a place, or at nothing in particular. */
   see(x?: number, y = 0, z = 0) { this.gaze = x === undefined ? null : this.gz.set(x, y, z); }
+  /** Another jump in the air starts the movement afresh. */
+  cutAir() { this.cut = true; }
   play(name: string) { this.clip = name; this.ct = 0; this.wind = 0; this.cut = true; }
 
   private set(p: Pose, w = 1) {

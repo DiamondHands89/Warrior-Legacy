@@ -6,6 +6,8 @@ import { HIRED } from './hired';
 import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
 import { MAX_LV, derive, foeHp, mitigate, newState, type GameState, type Hero } from '../game/state';
 import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES, moldOf } from '../game/figure';
+import { PASSIVE, PASSIVE_LV } from '../data/passives';
+import { passives } from '../game/feats';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
 import { clamp, has, hashStr } from '../core/util';
 
@@ -19,11 +21,11 @@ export const MODES: { id: Mode; n: string; d: string }[] = [
 
 /* ---------- What somebody brings ---------- */
 /** Everything another machine needs to know about a hero and the companions they brought. Nothing about the story leaves the legacy it came from. */
-export interface Card { v: 1; hero: Hero; lv: number; alloc: Record<Stat, number>; awake: string[]; skills: Record<string, number>; load: (string | null)[]; equip: Partial<Record<Slot, Gear>>; voices: Record<string, number>; mantle: boolean; helm: boolean; cos: { mantle: string; outfit: string; aura: string }; comps: string[]; mates: Record<string, Mate>; bonds: Record<string, number>; items: Record<string, number>; /** What they chose for balanced fights: eight skills and two awakenings. */ even?: { load: (string | null)[]; awake: string[] } }
+export interface Card { v: 1; hero: Hero; lv: number; alloc: Record<Stat, number>; awake: string[]; skills: Record<string, number>; /** The passives that are switched on. */ know: string[]; load: (string | null)[]; equip: Partial<Record<Slot, Gear>>; voices: Record<string, number>; mantle: boolean; helm: boolean; cos: { mantle: string; outfit: string; aura: string }; comps: string[]; mates: Record<string, Mate>; bonds: Record<string, number>; items: Record<string, number>; /** What they chose for balanced fights: eight skills and two awakenings. */ even?: { load: (string | null)[]; awake: string[] } }
 const copy = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 
 export function cardOf(s: GameState, comps: string[] = [], even?: Card['even']): Card {
-  return copy({ v: 1 as const, hero: s.hero, lv: s.lv, alloc: s.alloc, awake: s.awake, skills: s.skills, load: s.load, equip: s.equip, voices: s.flags.mantle ? s.voices : {}, mantle: !!s.flags.mantle, helm: !!s.flags.showHelm, cos: { mantle: s.cos.mantle, outfit: s.cos.outfit, aura: s.cos.aura }, comps, mates: Object.fromEntries(comps.filter(c => s.mates[c]).map(c => [c, s.mates[c]])), bonds: Object.fromEntries(comps.map(c => [c, s.bonds[c] ?? 0])), items: { draught: s.items.draught ?? 0, kidraught: s.items.kidraught ?? 0, firepot: s.items.firepot ?? 0 }, even });
+  return copy({ v: 1 as const, hero: s.hero, lv: s.lv, alloc: s.alloc, awake: s.awake, skills: s.skills, know: passives(s), load: s.load, equip: s.equip, voices: s.flags.mantle ? s.voices : {}, mantle: !!s.flags.mantle, helm: !!s.flags.showHelm, cos: { mantle: s.cos.mantle, outfit: s.cos.outfit, aura: s.cos.aura }, comps, mates: Object.fromEntries(comps.filter(c => s.mates[c]).map(c => [c, s.mates[c]])), bonds: Object.fromEntries(comps.map(c => [c, s.bonds[c] ?? 0])), items: { draught: s.items.draught ?? 0, kidraught: s.items.kidraught ?? 0, firepot: s.items.firepot ?? 0 }, even });
 }
 
 /* A card that comes from somewhere else is only a claim. Whatever is not on our own lists, or not a number in range, is left out. */
@@ -50,14 +52,14 @@ export function readCard(o: any): Card | null {
     const hero = readHero(o?.hero); if (!hero) return null; const lv = int(o.lv, 1, MAX_LV), skills: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(o.skills)).slice(0, 90)) if (has(SKILL, k)) skills[k] = int(v, 1, MAX_RANK); const equip: Card['equip'] = {}; for (const k of SLOTS) { const g = readGear(o.equip?.[k], k); if (g) equip[k] = g; }
     const comps = [...new Set(list(o.comps, PARTY_MAX).filter(c => has(COMP, c)))] as string[], mates: Record<string, Mate> = {}, bonds: Record<string, number> = {}; for (const c of comps) { bonds[c] = num(o.bonds?.[c], -100, 100, 0); const m = obj(o.mates?.[c]), p = obj(m.pts); mates[c] = { lv: int(m.lv, 1, MAX_LV, lv), xp: 0, focus: has(FOCUS, m.focus) ? m.focus : 'strike', pts: { strike: int(p.strike, 0, MAX_LV), guard: int(p.guard, 0, MAX_LV), craft: int(p.craft, 0, MAX_LV) }, steps: int(m.steps, 0, COMP[c].steps.length), fights: 0, since: 0, log: [] }; }
     const cos = (k: string, kind: string, d: string) => (STORE.some(q => q.id === o.cos?.[k] && q.kind === kind) ? o.cos[k] : d), alloc = Object.fromEntries(STATS.map(q => [q.id, int(o.alloc?.[q.id], 0, 3 * MAX_LV + 60)])) as Record<Stat, number>; if (Object.values(alloc).reduce((a, b) => a + b, 0) > 3 * lv + 60) for (const k in alloc) alloc[k as Stat] = 0;
-    return { v: 1, hero, lv, alloc, awake: readAwake(hero.cls, o.awake, AWAKE_LV.filter(q => q <= lv).length), skills, load: readLoad(o.load, id => has(skills, id)), equip, voices: Object.fromEntries(VOICES.map(q => [q.id, num(o.voices?.[q.id], 0, 100, 0)])), mantle: !!o.mantle, helm: !!o.helm, cos: { mantle: cos('mantle', 'mantle', 'm_red'), outfit: cos('outfit', 'outfit', 'o_class'), aura: cos('aura', 'aura', 'a_none') }, comps, mates, bonds, items: Object.fromEntries(['draught', 'kidraught', 'firepot'].map(k => [k, int(o.items?.[k], 0, 99, 0)])), even: o.even ? { load: readLoad(o.even.load, id => EVEN_POOL.includes(id)), awake: readAwake(hero.cls, o.even.awake, 2) } : undefined };
+    return { v: 1, hero, lv, alloc, awake: readAwake(hero.cls, o.awake, AWAKE_LV.filter(q => q <= lv).length), skills, know: lv < PASSIVE_LV ? [] : ([...new Set(list(o.know, 60).filter(k => has(PASSIVE, k)))] as string[]), load: readLoad(o.load, id => has(skills, id)), equip, voices: Object.fromEntries(VOICES.map(q => [q.id, num(o.voices?.[q.id], 0, 100, 0)])), mantle: !!o.mantle, helm: !!o.helm, cos: { mantle: cos('mantle', 'mantle', 'm_red'), outfit: cos('outfit', 'outfit', 'o_class'), aura: cos('aura', 'aura', 'a_none') }, comps, mates, bonds, items: Object.fromEntries(['draught', 'kidraught', 'firepot'].map(k => [k, int(o.items?.[k], 0, 99, 0)])), even: o.even ? { load: readLoad(o.even.load, id => EVEN_POOL.includes(id)), awake: readAwake(hero.cls, o.even.awake, 2) } : undefined };
   } catch { return null; }
 }
 
 /* ---------- Balanced fights ---------- */
 export const EVEN_LV = 100;
 /** Skills anybody may bring to a balanced fight, whether they have found them yet or not. */
-export const EVEN_POOL = SKILLS.filter(k => k.lv <= EVEN_LV && k.src !== 'relic').map(k => k.id);
+export const EVEN_POOL = SKILLS.filter(k => k.lv <= EVEN_LV && k.src !== 'relic' && k.src !== 'prem').map(k => k.id);
 /** What each path takes along when nothing else was chosen. */
 export const EVEN_LOAD: Record<string, string[]> = {
   vanguard: ['cleave', 'shieldbash', 'smite', 'mend', 'fissure', 'lightspears', 'fang', 'stonewall'], duelist: ['lunge', 'galestep', 'viper', 'spit', 'flashstep', 'hundred', 'windblades', 'tailwind'],
@@ -86,7 +88,7 @@ export function enlist(c: Card, even: boolean, at = EVEN_LV): GameState {
     const e = evenOf(c), s = standard(c.hero.cls, at, c.equip.weapon?.wt ?? CLASS[c.hero.cls].weapon, copy(c.hero)); s.load = e.load; s.skills = Object.fromEntries(e.load.filter(Boolean).map(id => [id as string, 5])); s.awake = e.awake.slice(0, AWAKE_LV.filter(q => q <= at).length); s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice();
     for (const id of c.comps) { const role = COMP[id].role, focus = role === 'tank' ? 'guard' : role === 'healer' ? 'craft' : 'strike', pts = { strike: 0, guard: 0, craft: 0 }; pts[focus] = at; s.mates[id] = { lv: at, xp: 0, focus, pts, steps: 3, fights: 0, since: 0, log: [] }; s.bonds[id] = 50; } return s;
   }
-  const s = newState(copy(c.hero), 0, 1); s.lv = c.lv; s.alloc = copy(c.alloc); s.awake = c.awake.slice(); s.skills = copy(c.skills); s.load = c.load.slice(); s.equip = copy(c.equip); for (const v of VOICES) s.voices[v.id] = c.voices[v.id] ?? 0; s.flags.mantle = c.mantle; s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice(); s.mates = copy(c.mates); s.bonds = copy(c.bonds);
+  const s = newState(copy(c.hero), 0, 1); s.lv = c.lv; s.alloc = copy(c.alloc); s.awake = c.awake.slice(); s.skills = copy(c.skills); s.know = c.know.slice(); s.load = c.load.slice(); s.equip = copy(c.equip); for (const v of VOICES) s.voices[v.id] = c.voices[v.id] ?? 0; s.flags.mantle = c.mantle; s.cos = { ...s.cos, ...c.cos }; s.party = c.comps.slice(); s.roster = c.comps.slice(); s.mates = copy(c.mates); s.bonds = copy(c.bonds);
   s.items = { draught: Math.min(3, c.items.draught ?? 0), kidraught: Math.min(2, c.items.kidraught ?? 0), firepot: Math.min(2, c.items.firepot ?? 0) }; return s;
 }
 /** What the hero looks like is their own business in either kind of fight. */
@@ -121,7 +123,7 @@ export const READY: Hero[] = [
 ];
 /** A card for one of them at any level, with the first companions that fit. */
 export function readyCard(h: Hero, lv: number, comps: string[] = []): Card {
-  const s = standard(h.cls, lv, undefined, copy(h)); s.awake = AWAKE_LV.filter(q => q <= lv).map((_, i) => CLASS[h.cls].tree[i][hashStr(h.name + i) % 2].id); const fit = SKILLS.filter(k => k.lv <= lv && k.src !== 'relic'), load = EVEN_LOAD[h.cls].filter(id => SKILL[id].lv <= lv); for (const k of fit.slice().sort((a, b) => b.lv - a.lv)) if (load.length < 8 && !load.includes(k.id) && k.el === CLASS[h.cls].el) load.push(k.id); s.load = Array.from({ length: 8 }, (_, i) => load[i] ?? null); s.skills = Object.fromEntries(load.map(id => [id, clamp(Math.floor(Math.sqrt(lv / 2)), 1, MAX_RANK)]));
+  const s = standard(h.cls, lv, undefined, copy(h)); s.awake = AWAKE_LV.filter(q => q <= lv).map((_, i) => CLASS[h.cls].tree[i][hashStr(h.name + i) % 2].id); const fit = SKILLS.filter(k => k.lv <= lv && k.src !== 'relic' && k.src !== 'prem'), load = EVEN_LOAD[h.cls].filter(id => SKILL[id].lv <= lv); for (const k of fit.slice().sort((a, b) => b.lv - a.lv)) if (load.length < 8 && !load.includes(k.id) && k.el === CLASS[h.cls].el) load.push(k.id); s.load = Array.from({ length: 8 }, (_, i) => load[i] ?? null); s.skills = Object.fromEntries(load.map(id => [id, clamp(Math.floor(Math.sqrt(lv / 2)), 1, MAX_RANK)]));
   for (const id of comps) { const c = COMP[id], role = c.role, focus = role === 'tank' ? 'guard' : role === 'healer' ? 'craft' : 'strike', pts = { strike: 0, guard: 0, craft: 0 }; pts[focus] = lv; s.mates[id] = { lv: Math.max(1, lv - 2), xp: 0, focus, pts, steps: c.steps.filter(q => q.lv <= lv).length, fights: 0, since: 0, log: [] }; s.bonds[id] = clamp(10 + lv / 4, 10, 70); } s.items = { draught: 2, kidraught: 1, firepot: 1 }; const k = cardOf(s, comps); k.mantle = lv >= 12; k.helm = false; return k;
 }
 /** Hired blades for a side that has not picked any companions: somebody to stand in front, somebody to heal, then the rest. */

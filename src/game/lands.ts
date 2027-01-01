@@ -9,9 +9,9 @@ import type { GameState } from './state';
  */
 export const ROAD: Record<string, string> = { cinder: 'kiln', frost: 'veil', storm: 'perch' };
 export const THREE = Object.keys(ROAD);
-export const TIERS: [number, number][] = [[60, 150], [160, 290], [300, 440]];
+export const TIERS: [number, number][] = [[50, 60], [61, 71], [72, 82]];
 /** The Weeping Fen, once its dead have started to get up in Act Three. */
-export const RISEN: [number, number] = [450, 560];
+export const RISEN: [number, number] = [84, 100];
 const HOME: Record<string, string> = { slagforge: 'cinder', slagheart: 'cinder', raiders: 'cinder', glasstomb: 'frost', whitehunger: 'frost', rimecamp: 'frost', thunderhall: 'storm', skarn: 'storm', adepts: 'storm', drownedchapel: 'fen', miremother: 'fen', witchring: 'fen' };
 
 /** How far up its land's range the story meets each of these, so that every step of a road is a little harder than the one before it. The rest stand where they always have. */
@@ -30,13 +30,13 @@ export const settled = (s: GameState, id: string) => THREE.includes(id) || (id =
 /** The level of a dungeon or a great beast: as far up its land's range as the story puts it, or as it has always stood. */
 export function poiLv(s: GameState, p: Poi): number { const lv = p.data?.lv ?? 1, r = REGION[HOME[p.id]]; if (!r || !settled(s, r.id)) return lv; const [a, b] = landLv(s, r); return Math.round(a + (b - a) * (STEP[p.id] ?? Math.min(1, Math.max(0, (lv - r.lv[0]) / (r.lv[1] - r.lv[0]))))); }
 /** Health and strength on top of level. You get better at fighting as well as higher in level, so without this the last road would feel like the easiest one. */
-export const grit = (s: GameState, land?: string): [number, number] => (land && THREE.includes(land) ? ([[0.82, 0.86], [1.2, 1.08], [1.6, 1.24]] as [number, number][])[rank(s, land)] : land === 'fen' && s.quests.fen ? [1.55, 1.22] : [1, 1]);
+export const grit = (s: GameState, land?: string): [number, number] => (land && THREE.includes(land) ? ([[0.82, 0.86], [1.1, 1.04], [1.35, 1.14]] as [number, number][])[rank(s, land)] : land === 'fen' && s.quests.fen ? [1.4, 1.16] : [1, 1]);
 export const landOf = (id?: string) => (id ? HOME[id] : undefined);
 /** The camps that a road begins with are the easiest thing on it, wherever they stand. */
 export const campLv = (s: GameState, p: Poi, there: number) => (STEP[p.id] !== undefined && settled(s, HOME[p.id]) ? poiLv(s, p) : there);
 /** The least a dungeon or a great beast will be, however long you have been away from it. The settled lands do not follow you at all. */
 export const poiFloor = (s: GameState, p: Poi, k: number) => (settled(s, HOME[p.id] ?? '') ? 0 : s.lv * k);
-/** Reads a level from the script: a number, `=450` for one that stays put, or a land and how far up its range, such as `cinder.6`, which stays put as well. The second value says whether it does. */
+/** Reads a level from the script: a number, `=84` for one that stays put, or a land and how far up its range, such as `cinder.6`, which stays put as well. The second value says whether it does. */
 export function levelOf(s: GameState, t: string): [number, boolean] { if (String(t)[0] === '=') return [Number(t.slice(1)), true]; const m = String(t).match(/^([a-z]+)(\.\d+)$/), r = m && REGION[m[1]]; if (!r) return [Number(t), false]; const [a, b] = landLv(s, r); return [Math.round(a + (b - a) * Number(m![2])), true]; }
 export const questLv = (s: GameState, q: Quest) => (q.land ? levelOf(s, q.land)[0] : q.lv);
 /** What a quest in one of those lands pays: `gold` is then a share of what is fair at its level. */

@@ -54,7 +54,7 @@ export function traces(s: GameState, arc: string, S: Scenes): string[] {
 /** The moment a chapter began: how things stood, the scene it opens with, and who with. */
 export interface Moment { st: GameState; sc: string; npc?: string; /** Built afterwards, so nobody knows how strong you were. */ made?: boolean }
 /** Everything about the hero that has nothing to do with the story. */
-const SELF = ['hero', 'diff', 'lv', 'xp', 'sp', 'kp', 'alloc', 'awake', 'skills', 'load', 'page', 'equip', 'bag', 'items', 'quick', 'gold', 'gilt', 'boost', 'boostMul', 'drill', 'seal', 'got', 'cos', 'feats', 'codex', 'tut', 'found', 'kills', 'slain', 'deaths', 'play'] as const;
+const SELF = ['hero', 'diff', 'lv', 'xp', 'sp', 'kp', 'alloc', 'awake', 'skills', 'know', 'lent', 'idle', 'tally', 'load', 'page', 'equip', 'bag', 'items', 'quick', 'gold', 'gilt', 'boost', 'boostMul', 'drill', 'seal', 'got', 'cos', 'feats', 'codex', 'tut', 'found', 'kills', 'slain', 'deaths', 'play'] as const;
 const copy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 /** The hero as they are today, put back into an earlier point of the story. */
 export function asNow(m: Moment, now: GameState): Moment {

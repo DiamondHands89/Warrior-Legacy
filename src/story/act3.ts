@@ -32,7 +32,7 @@ maeve: He could have knocked. I’d have given him some soup.
 -> fen_s_go
 == fen_s_go
 maeve: They say it’s bad, down in the Fen. They say that the dead won’t lie still. You take the helmet with you. I don’t care if it’s silly. It’s done all right by you so far.
-@gear flowerpot =455
+@gear flowerpot =85
 @next fen 1
 -> end
 
@@ -323,7 +323,7 @@ Your soup’s still on the stove. It’s gone thick. It’s the best thing that 
 [if flag.act3=took] you: It’s me, Maeve. It’s all of us.
 maeve: I know who it is. Eat your crusts.
 @gilt 50 Act Three complete
-[if flag.act3=without] @gear ownhands =560
+[if flag.act3=without] @gear ownhands =100
 @finish bare
 @grow fen.98
 -> pas_act4

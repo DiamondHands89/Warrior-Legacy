@@ -140,7 +140,7 @@ export class Arena {
     if (!this.on) return; this.link?.told(a, t, k, v); const A = this.seat(a), T = this.seat(t), n = typeof v[0] === 'number' ? v[0] : 0, own = !!T && T.f === t;
     if (k === 'hit' || k === 'dot' || k === 'guard') { if (A && A !== T) { A.n.dealt += n; if (k === 'hit' && n > A.n.best) A.n.best = n; } if (own) T!.n.taken += n; } else if (own && k === 'parry') T!.n.parry++; else if (own && k === 'evade') T!.n.evade++;
   }
-  turned(t: Fighter, s: Shot | null, first: boolean) { if (s) this.link?.turned(t, s, first); const T = this.seat(t); if (first && T?.f === t) T.n.turn++; }
+  turned(t: Fighter, s: Shot | null, first: boolean, yaw = 0, pitch = 0) { if (s) this.link?.turned(t, s, first, yaw, pitch); const T = this.seat(t); if (first && T?.f === t) T.n.turn++; }
   fell(t: Fighter, by?: Fighter) {
     const g = this.g, T = this.seat(t), hero = !!t.kit; if (!t.far) this.link?.send({ k: 'f', i: t.id, b: by?.id ?? -1 }); t.hp = 0; t.stop(); t.blocking = false; t.st = {}; t.downT = 9999; t.ai.helper = null; t.kb.multiplyScalar(0.4); if (T && hero) T.n.falls++; if (hero) { t.kit!.surging = false; g.kindle(t); t.ai.bleed = t.ai.mercy > 0 ? BLEED[this.rule!.mode] : 0; } g.sfx(hero ? 'death' : 'crit', t.pos, hero ? 0.8 : 0.6); g.vfx.ring('physical', t.pos.x, t.pos.y, t.pos.z, 2.2);
     if (this.rule!.mode !== 'duel') { g.hud.toast(t === g.player ? (t.ai.bleed > 0 ? 'You are down. Somebody has to reach you in time.' : this.raid ? 'You are down until the others earn everybody a break.' : 'You are down, and nobody can help you a second time.') : `${t.name} is down`); if (t.comp) g.bark(t, 'down'); }

@@ -45,6 +45,8 @@ export const CLIPS: Record<string, Clip> = {
 export const HEAVY = new Set<string>(['greatsword', 'hammer', 'scythe']);
 export const HOLD: Record<string, Pose> = {
   block: { h: [0, -0.35, 0], c: [0.12, 0, 0], hp: [0, -0.1, 0], aR: [-1.25, 0.75, 0], fR: [-1.45, 0, 0], wR: [0.3, 0, 1.1], aL: [-1.35, -0.45, 0], fL: [-1.35, 0, 0], tL: [-0.55, 0, 0.1], kL: [0.65, 0, 0], tR: [0.25, 0, -0.1], kR: [0.45, 0, 0] },
+  /** Riding the air: arms out, legs trailing. */
+  glide: { h: [0.95, 0, 0], c: [0.12, 0, 0], n: [-0.85, 0, 0], aR: [0.12, 0, -1.5], fR: [-0.12, 0, 0], aL: [0.12, 0, 1.5], fL: [-0.12, 0, 0], tL: [0.3, 0, 0.06], kL: [0.25, 0, 0], tR: [0.12, 0, -0.06], kR: [0.55, 0, 0], oL: [0.7, 0, 0], oR: [0.7, 0, 0] },
   down: { c: [0.6, 0, 0], n: [0.6, 0, 0], hp: [0, -0.46, 0], aR: [-0.4, 0, -0.2], fR: [-0.4, 0, 0], aL: [-1, -0.4, 0], fL: [-1.3, 0, 0], tL: [-1.35, 0, 0.1], kL: [1.5, 0, 0], tR: [0.05, 0, 0], kR: [1.6, 0, 0] },
   sit: { hp: [0, -0.55, 0], c: [0.15, 0, 0], tL: [-1.5, 0.3, 0], kL: [1.5, 0, 0], tR: [-1.5, -0.3, 0], kR: [1.4, 0, 0], aR: [-0.6, 0.2, 0], fR: [-0.8, 0, 0], aL: [-0.6, -0.2, 0], fL: [-0.8, 0, 0] },
   talk: { aR: [-0.5, 0, -0.2], fR: [-1.2, 0, 0], aL: [0.05, 0, 0.12], fL: [-0.3, 0, 0] },
@@ -72,7 +74,7 @@ export const GRIP2: Partial<Record<WeaponType, number>> = { greatsword: -0.17, h
 export const LETGO = new Set(['shoot', 'castF', 'castUp', 'castG', 'chan', 'power', 'roll', 'dash', 'hit', 'stagger', 'death', 'drink', 'gather', 'kick', 'punchR', 'punchL', 'parry']);
 export const HURT = new Set(['hit', 'stagger', 'death']), CALM = new Set(['drink', 'gather', 'roll', 'dash']);
 /** Poses that keep both feet where they are, whatever the body is doing. */
-export const STILL = new Set(['sit', 'slump', 'down']);
+export const STILL = new Set(['sit', 'slump', 'down', 'glide']);
 /** Hands of somebody who is talking. The first few leave the right hand alone, for people who are holding something. */
 export const TALK: Pose[] = [
   { aL: [-0.45, 0, 0.26], fL: [-1.15, 0, 0], c: [0, 0.08, 0] },

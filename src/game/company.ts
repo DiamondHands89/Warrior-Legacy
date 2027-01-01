@@ -1,6 +1,7 @@
 import { COMP, type Companion, type Step } from '../data/people';
 import type { Look, WeaponLook } from './rig';
 import type { GameState } from './state';
+import { xpNeed } from './pace';
 import { clamp } from '../core/util';
 
 /** How many may walk beside you at once. Everybody else waits at camp. */
@@ -11,7 +12,7 @@ export const FOCUS: Record<Focus, { n: string; d: string }> = { strike: { n: 'St
 export interface Mate { lv: number; xp: number; focus: Focus; pts: Record<Focus, number>; steps: number; fights: number; /** `fights` when they last took a step. */ since: number; log: [number, string][] }
 
 export const trustOf = (s: GameState, id: string) => s.bonds[id] ?? 0;
-const need = (lv: number) => Math.round(38 * Math.pow(lv, 1.55) + 40);
+const need = xpNeed;
 export const mateNeed = need;
 export function mate(s: GameState, id: string): Mate {
   if (s.mates[id]) return s.mates[id]; const c = COMP[id], lv = Math.max(c.joins, s.lv - 2), focus: Focus = c.role === 'tank' ? 'guard' : c.role === 'healer' ? 'craft' : 'strike';

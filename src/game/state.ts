@@ -3,7 +3,10 @@ import { RARITY, gearTier, makeGear, uniqueGear, type Gear, type Slot } from '..
 import { MAX_RANK, SKILL } from '../data/skills';
 import { TITLES, VOICES, VOICE } from '../data/people';
 import { mateMods, type Mate } from './company';
+import { foeXp, lesson, xpNeed } from './pace';
 import { clamp } from '../core/util';
+import { PASSIVE } from '../data/passives';
+import { passives } from './feats';
 import type { Mold } from './figure';
 
 export const MAX_LV = 999;
@@ -22,7 +25,7 @@ export interface GameState {
   skills: Record<string, number>; load: (string | null)[]; page: number; equip: Partial<Record<Slot, Gear>>; bag: Gear[]; items: Record<string, number>; quick: string; gold: number; gilt: number;
   axes: [number, number, number, number]; voices: Record<string, number>; flags: Record<string, any>; quests: Record<string, QuestSt>; track: string;
   party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; mates: Record<string, Mate>; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
-  x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; /** Seconds in which companions learn twice as fast. */ drill: number; /** The Scholar's Seal: a quarter more experience, for good. */ seal: boolean; /** Purchases already handed over to this legacy, by order, and the orders whose lasting things it may use. */ got: string[]; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
+  x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; /** Seconds in which companions learn twice as fast. */ drill: number; /** The Scholar's Seal: a quarter more experience, for good. */ seal: boolean; /** Purchases already handed over to this legacy, by order, and the orders whose lasting things it may use. */ got: string[]; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; /** Passives learned, and premium skills earned. */ know: string[]; /** Bought passives and skills this legacy may use: kept in step with the shop. */ lent: string[]; /** Passives that were switched off. */ idle: string[]; /** Everything that is counted for achievements; what happened on Legend is counted again under `L:`. */ tally: Record<string, number>; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
   /** Every choice so far, every option ever tried (replays included), and when each chapter ended: level, seconds played. */
   past: Memory[]; seen: Record<string, number[]>; ended: Record<string, [number, number]>;
 }
@@ -31,13 +34,11 @@ export function newState(hero: Hero, slot: number, diff: number): GameState {
   return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
     equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
     axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', mates: {}, found: [], opened: [], kills: {}, slain: 0, deaths: 0,
-    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, drill: 0, seal: false, got: [], cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {}, past: [], seen: {}, ended: {} };
+    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, drill: 0, seal: false, got: [], cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], know: [], lent: [], idle: [], tally: {}, codex: [], tut: {}, past: [], seen: {}, ended: {} };
 }
 
 /* ---------- Progression ---------- */
-export const xpNeed = (lv: number) => Math.round(38 * Math.pow(lv, 1.55) + 40);
-/** Experience from one foe, tuned so an even fight is worth a bit under half a level. */
-export const foeXp = (lv: number, mul: number) => Math.round(xpNeed(lv) * 0.36 * mul);
+export { foeXp, lesson, xpNeed };
 export const foeGold = (lv: number, mul: number) => Math.round((5 + lv * 1.15) * mul);
 
 export interface Derived { stat: Record<Stat, number>; hp: number; ki: number; stam: number; atk: number; def: number; crit: number; critd: number; mod: (k: ModKey) => number; wType: string; mult: (type: 'melee' | 'ranged' | 'support', el: string) => number }
@@ -47,7 +48,7 @@ export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls]
 export const resonance = (s: GameState) => { if (!s.flags.mantle && !s.flags.bare) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
 export function derive(s: GameState, extra: Mods[] = extraMods()): Derived {
   const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
-  for (const a of awakenings(s)) add(a.mods); const r = resonance(s); if (r) add(r.voice.mods, r.k); for (const m of mateMods(s)) add(m); let armor = 0, watk = 10;
+  for (const a of awakenings(s)) add(a.mods); for (const id of passives(s)) if (PASSIVE[id].mods) add(PASSIVE[id].mods!); const r = resonance(s); if (r) add(r.voice.mods, r.k); for (const m of mateMods(s)) add(m); let armor = 0, watk = 10;
   for (const k in s.equip) { const g = s.equip[k as Slot]; if (!g) continue; add(g.mods); if (g.slot === 'weapon') watk = gearAtk(g); else armor += gearDef(g); }
   for (const m of extra) add(m);
   const mod = (k: ModKey) => acc[k] ?? 0, stat = {} as Record<Stat, number>; for (const { id } of STATS) stat[id] = (c.base[id] + c.grow[id] * (s.lv - 1) + s.alloc[id]) * (1 + mod(id));
@@ -75,7 +76,7 @@ export function gainXp(s: GameState, n: number) {
 export const canAwaken = (s: GameState) => { const t = s.awake.length; return t < 5 && s.lv >= AWAKE_LV[t]; };
 export function awaken(s: GameState, id: string) { const t = s.awake.length; if (!canAwaken(s) || s.gold < awakeCost(t) || !CLASS[s.hero.cls].tree[t].some(a => a.id === id)) return false; s.gold -= awakeCost(t); s.awake.push(id); return true; }
 
-export const learnCost = (id: string) => { const l = SKILL[id].lv; return l < 20 ? 1 : l < 80 ? 2 : l < 200 ? 4 : l < 400 ? 7 : 12; };
+export const learnCost = (id: string) => { const l = SKILL[id].lv; return l < 20 ? 1 : l < 66 ? 2 : l < 120 ? 4 : l < 200 ? 7 : 12; };
 export function canLearn(s: GameState, id: string) { const k = SKILL[id]; return !s.skills[id] && k.src === 'path' && s.lv >= k.lv && s.kp >= learnCost(id); }
 export function learn(s: GameState, id: string, free = false) { if (s.skills[id]) return false; if (!free) { if (!canLearn(s, id)) return false; s.kp -= learnCost(id); } s.skills[id] = 1; const e = s.load.indexOf(null); if (e >= 0) s.load[e] = id; return true; }
 export const rankCost = (r: number) => Math.ceil(r * 0.8); export const rankLv = (r: number) => r * r * 2;

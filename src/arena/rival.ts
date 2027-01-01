@@ -18,7 +18,7 @@ export const BRAINS: Brain[] = [
 /** From how near and from how far each kind of skill is worth starting. */
 const SPAN: Record<string, (k: Skill) => [number, number]> = {
   cleave: k => [0, k.p.r - 0.4], upper: k => [0, k.p.r - 0.3], spin: k => [0, k.p.r - 0.2], flurry: k => [0, k.p.r - 0.3], nova: k => [0, k.p.r - 1.2], orbit: () => [0, 6], dash: k => [0.8, k.p.d], leap: k => [1.5, k.p.d + 1], blink: () => [1.5, 10.5],
-  bolt: k => [k.p.zap ? 2 : 1.5, 17], beam: k => [1.5, k.p.len - 2], chain: () => [0.5, 14], wave: k => [0.5, (k.p.len ?? 9) - 1.5], rain: () => [3, 18], strike: () => [1, 18], vortex: () => [2, 14], zone: () => [1, 14], totem: () => [2, 13]
+  bolt: k => [k.p.zap ? 2 : 1.5, 17], beam: k => [1.5, k.p.len - 2], chain: () => [0.5, 14], wave: k => [0.5, (k.p.len ?? 9) - 1.5], rain: () => [3, 18], strike: () => [1, 18], vortex: () => [2, 14], zone: () => [1, 14], totem: () => [2, 13], art: k => [0, k.p.self ? k.p.r * 0.7 : Math.min(14, k.p.r)]
 };
 const able = (t: Fighter | null | undefined): t is Fighter => !!t && t.alive && t.downT <= 0;
 /** The same rules a player's buttons follow. */
@@ -64,7 +64,7 @@ function art(g: Game, f: Fighter, t: Fighter, D: number, open: boolean): Skill |
     if (!id || (f.cds[id] ?? 0) > 0) continue; const k = SKILL[id], p = k.p; if (f.ki < Math.round(k.cost)) continue; let w = 0;
     if (k.type === 'support') { const low = Math.min(...g.fighters.filter(o => o.team === f.team && able(o) && f.distP(o.pos.x, o.pos.z) < 18).map(o => o.hp / o.maxHp)); if (p.heal) w = Math.min(hp, p.party ? low : 1) < 0.62 ? 3 : 0; else if (p.hpcost) w = hp > 0.7 && D < 9 ? 0.7 : 0; else if (p.shield) w = D < 10 && f.shield <= 0 ? 0.9 : 0; else w = f.buffs.some(q => q.id === id) ? 0 : 0.7; }
     else if (k.b === 'counter') w = t.act && D < 4 ? 1.3 : 0;
-    else { const [a, c] = (SPAN[k.b] ?? (() => [0, 8]))(k); if (D < a || D > c) continue; w = 1 + k.m * 0.12 + (open && k.m > 1.8 ? 0.8 : 0) + (!set.shot && D > 3.5 && ['dash', 'leap', 'blink'].includes(k.b) ? 0.9 : 0) + (D > 5 && k.type === 'ranged' ? 0.4 : 0); }
+    else { const [a, c] = (SPAN[k.b] ?? (() => [0, 8]))(k); if (D < a || D > c) continue; w = 1 + (k.p.all ?? k.m) * 0.12 + (open && k.m > 1.8 ? 0.8 : 0) + (!set.shot && D > 3.5 && ['dash', 'leap', 'blink'].includes(k.b) ? 0.9 : 0) + (D > 5 && k.type === 'ranged' ? 0.4 : 0); }
     w *= rand(0.45, 1); if (w > bw) { bw = w; b = k; }
   } return b;
 }

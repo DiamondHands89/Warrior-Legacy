@@ -29,7 +29,7 @@ export class Hud {
 
   constructor(private g: Game) {
     this.root = document.getElementById('hud')!; this.root.innerHTML = `
-      <canvas class="ov"></canvas><div class="vig"></div>
+      <div class="veil"></div><canvas class="ov"></canvas><div class="vig"></div>
       <div class="plate"><div class="lvl"><b></b></div><div class="bars"><div class="who"><span class="nm"></span><span class="ti"></span></div><div class="bar hp"><i class="lag"></i><i class="fl"></i><s></s><em></em></div><div class="bar ki"><i class="fl"></i></div><div class="bar st"><i class="fl"></i></div><div class="xp"><i></i></div></div></div>
       <div class="buffs"></div><div class="comps"></div>
       <div class="mini"><canvas width="240" height="240"></canvas><button class="mb" aria-label="Menu">${icon('menu')}</button></div>
@@ -40,11 +40,11 @@ export class Hud {
       <div class="feed"></div><div class="skn"></div><div class="rate"></div>
       <button class="prompt"><kbd>E</kbd><span></span></button>
       <div class="belt"></div><div class="pad R"></div><div class="pad L"></div><div class="stick"><i></i></div><div class="dock"><i></i></div>`;
-    for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'stick', 'dock', 'vig', 'call', 'round', 'rate']) this.e[k] = this.root.querySelector('.' + k)!;
+    for (const k of ['veil', 'plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'stick', 'dock', 'vig', 'call', 'round', 'rate']) this.e[k] = this.root.querySelector('.' + k)!;
     this.cv = this.root.querySelector('.ov')!; this.c = this.cv.getContext('2d')!; this.mm = this.root.querySelector('.mini canvas')!; this.mc = this.mm.getContext('2d')!;
     const tap = (el: HTMLElement, f: () => void) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); };
     tap(this.e.prompt, () => this.g.input.press('interact')); tap(this.root.querySelector('.mb')!, () => { if (this.g.mode === 'play') this.g.ui.openMenu(); }); tap(this.mm, () => { if (this.g.mode === 'play') this.g.ui.openMenu('map'); });
-    for (const k of ['banner', 'lvup', 'act', 'call']) this.e[k].addEventListener('animationend', () => this.e[k].classList.remove('go'));
+    for (const k of ['veil', 'banner', 'lvup', 'act', 'call']) this.e[k].addEventListener('animationend', () => this.e[k].classList.remove('go'));
     this.g.input.onDevice = () => this.device(); this.device(); this.show(false);
   }
   private btn(a: TouchAct, p: Spot) {
@@ -67,6 +67,8 @@ export class Hud {
   /* ---------- Messages ---------- */
   num(f: Fighter, s: string, cls: string, c?: number) { if (this.nums.length > 60) this.nums.shift(); const p = f.pos, wd = cls === 'word' || cls === 'shield'; this.nums.push({ x: p.x, y: p.y + f.rig.height * (wd ? 1.02 : 0.8), z: p.z, t: 0, dur: wd ? 1.1 : cls === 'dot' ? 0.6 : 0.85, s, cls, c: c !== undefined ? hex(c) : '#fff', vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 30, ox: (Math.random() - 0.5) * 26, oy: 0 }); }
   hurt() { this.hurtT = 1; }
+  /** Darkens, or lights, the edges of the picture for so many seconds. */
+  veil(col: string, secs: number) { const v = this.e.veil; v.classList.remove('go'); void v.offsetWidth; v.style.cssText = `--v:${col};animation-duration:${secs}s`; v.classList.add('go'); }
   lowStam() { this.pulse('.bar.st'); } lowKi() { this.pulse('.bar.ki'); this.toast('Not enough ki. Landing blows restores it.'); }
   private pulse(q: string) { const b = this.root.querySelector(q) as HTMLElement; b.classList.remove('low'); void b.offsetWidth; b.classList.add('low'); }
   toast(t: string) { if (!t || this.toasts.some(q => q.dataset.t === t)) return; const d = $(`<div>${esc(t)}</div>`); d.dataset.t = t; this.e.toasts.append(d); this.toasts.push(d); while (this.toasts.length > (this.h < 480 ? 2 : 3)) this.toasts.shift()!.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => { d.remove(); this.toasts = this.toasts.filter(q => q !== d); }, 400); }, 2600 + t.length * 32); }
@@ -89,7 +91,7 @@ export class Hud {
   memory(on: boolean) { document.body.classList.toggle('memory', on); if (on) this.track(); }
 
   slots() {
-    const g = this.g, s = g.s; if (!s) return; const touch = g.input.lastDevice === 'touch', pad = g.input.lastDevice === 'pad', html = (id: string | null) => (id ? skillIcon(SKILL[id].b, SKILL[id].el) : '<u></u>') + '<i class="cd"></i><em></em>', it = ITEM[s.quick], n = s.items[s.quick] ?? 0;
+    const g = this.g, s = g.s; if (!s) return; const touch = g.input.lastDevice === 'touch', pad = g.input.lastDevice === 'pad', html = (id: string | null) => (id ? skillIcon(SKILL[id]) : '<u></u>') + '<i class="cd"></i><em></em>', it = ITEM[s.quick], n = s.items[s.quick] ?? 0;
     if (touch) { this.slotsE = this.pads; this.pads.forEach((b, i) => { b.innerHTML = html(s.load[i + s.page * 4]); }); this.itemB.innerHTML = `<b>${it?.icon ?? ''}</b><small>${n}</small>`; }
     else { const cap = (b: Bind, q: PadBind) => esc(pad ? padName(padOf(q)) : keyCap(b)), k = ['A', 'B', 'X', 'Y'].map((n, i) => (pad ? `${padName(padOf('skills'))}+${n}` : esc(keyCap(('s' + i) as Bind)))); this.e.belt.innerHTML = [0, 1, 2, 3].map(i => `<div class="sl sk">${html(s.load[i + s.page * 4])}<kbd>${k[i]}</kbd></div>`).join('') + `<div class="pg"><kbd>${cap('page', 'page')}</kbd><span>${s.page + 1}/2</span></div><div class="sl itm"><b>${it?.icon ?? ''}</b><small>${n}</small><kbd>${cap('item', 'item')}</kbd></div><div class="sl srg">${icon('surge')}<kbd>${cap('surge', 'surge')}</kbd></div>`; this.slotsE = Array.from(this.e.belt.querySelectorAll('.sk')); }
     this.e.prompt.firstElementChild!.textContent = pad ? padName(padOf('interact')) : keyCap('interact'); this.prev = {};

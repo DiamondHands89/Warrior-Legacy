@@ -1,0 +1,71 @@
+import type { Mods } from './classes';
+
+/** From this level on a hero has passives. */
+export const PASSIVE_LV = 50;
+/** Something to be done so many times. `on` is what is counted (see game/feats.ts), `legend` says that it only counts on Legend, and `best` that it is the longest run that matters, not the sum. */
+export interface Feat { on: string; n: number; say: string; legend?: boolean; best?: boolean }
+/**
+ * Something a hero simply is, once they know how. Everything known works at the same time, and each can be switched off.
+ * `path` is learned with knowledge, `feat` is earned by doing something, and both are sold as tomes too. `prem` is earned on Legend, or bought.
+ */
+export interface Passive { id: string; n: string; ic: string; src: 'path' | 'feat' | 'prem'; lv: number; say: string; d: string; mods?: Mods; feat?: Feat; kp?: number; price?: number }
+export const PASSIVES: Passive[] = [];
+const P = (id: string, n: string, ic: string, lv: number, say: string, d: string, mods?: Mods) => PASSIVES.push({ id, n, ic, src: 'path', lv, say, d, mods, kp: lv < 70 ? 3 : lv < 110 ? 4 : 6, price: 4000 + (lv - 50) * 90 });
+const F = (id: string, n: string, ic: string, on: string, k: number, how: string, say: string, d: string, mods?: Mods, best = false) => PASSIVES.push({ id, n, ic, src: 'feat', lv: PASSIVE_LV, say, d, mods, feat: { on, n: k, say: how, best }, price: 7500 });
+const X = (id: string, n: string, on: string, k: number, how: string, say: string, d: string, best = false, mods?: Mods) => PASSIVES.push({ id, n, ic: id, src: 'prem', lv: PASSIVE_LV, say, d, mods, feat: { on, n: k, say: how, legend: true, best } });
+
+/* ---------- Learned with knowledge, or from a tome ---------- */
+P('hide', 'Thick Skin', 'guard', 50, 'Defence +8%', 'Nobody compliments you on it, but it’s there when you need it.', { def: 0.08 });
+P('lungs', 'Mill Lungs', 'wind', 50, 'Stamina +15%, and it comes back 15% faster', 'You grew up carrying sacks up a ladder. This is the same, with more shouting.', { stam: 0.15, sregen: 0.15 });
+P('roads', 'Long-Road Legs', 'foot', 55, 'Running is free outside a fight, and you move 5% faster', 'After enough miles the legs stop asking where they’re going.', { spd: 0.05 });
+P('still', 'The Quiet Well', 'well', 60, 'Ki comes back 20% faster', 'You learn to stop stirring it. It fills by itself.', { kregen: 0.2 });
+P('honed', 'Honed', 'edge', 70, 'Critical chance +4%, critical damage +15%', 'It’s the same blade. You’ve only stopped wasting it.', { crit: 0.04, critd: 0.15 });
+P('quick', 'Quick Study', 'hour', 80, 'Skills are ready 8% sooner', 'You’ve started planning the next one before the first one lands.', { cdr: 0.08 });
+P('anvil', 'The Anvil’s View', 'stone', 90, 'Blows interrupt you far less often, and a stagger is over in half the time', 'Everything that has ever hit an anvil has come off worse.', { poise: 0.4 });
+P('roots', 'Deep Roots', 'heart', 110, 'Health +8%', 'There’s more of you than there used to be, and it’s holding on.', { hp: 0.08 });
+P('tells', 'Every Tell There Is', 'eye', 130, 'Parries and deflects are 20% easier to time', 'A shoulder drops, a breath stops. People announce everything.', { parry: 0.2 });
+P('school', 'The Old School', 'edge', 150, 'All damage +6%', 'Nothing clever. You just do all of it properly now.', { dmg: 0.06 });
+
+/* ---------- Earned by doing something, or from a tome ---------- */
+F('scent', 'A Nose for It', 'eye', 'beast', 300, 'Fell 300 beasts', '12% more damage to beasts', 'You know which way it’s going to jump, mostly because you’ve been jumped on.');
+F('grave', 'Grave Manners', 'flame', 'hollow', 400, 'Put 400 of the Hollow to rest', '12% more damage to the Hollow', 'You say something, these days, before you do it. It’s only polite.');
+F('taller', 'The Taller They Are', 'stone', 'boss', 15, 'Bring down 15 great foes', '12% more damage to great foes', 'There’s always a knee.');
+F('sender', 'Return to Sender', 'edge', 'deflect', 150, 'Deflect 150 shots', 'Deflected shots hit 40% harder', 'You’ve stopped batting them away and started posting them.');
+F('inkind', 'Answer in Kind', 'guard', 'parry', 200, 'Parry 200 attacks', 'The blow after a parry or a clean evade hits 25% harder', 'They make the argument. You make the reply.');
+F('light', 'Light on the Floor', 'foot', 'evade', 150, 'Evade 150 attacks at the last moment', 'A longer evade, and a perfect one gives back a third of your stamina', 'The trick is to leave before you’re asked.', { dodge: 0.15 });
+F('fall', 'Like a Dropped Piano', 'stone', 'plunge', 100, 'Hit 100 foes with plunging attacks', 'Plunging attacks hit 50% harder and wider', 'Gravity has always been on your side. You’ve only now thanked it.');
+F('medic', 'Field Medicine', 'heart', 'lift', 30, 'Help companions back up 30 times', 'You lift companions twice as fast, and they come back with 80% of their health', '“You’re fine,” you tell them, and lately they are.');
+F('flask', 'To the Last Drop', 'well', 'drink', 80, 'Drink 80 draughts', 'Draughts give back 30% more', 'You’ve learned to tilt it.');
+F('fingers', 'Light Fingers', 'coin', 'chest', 60, 'Open 60 chests', '20% more gold from everything', 'You always look behind the door now. There’s always something behind the door.', { gold: 0.2 });
+F('pace', 'Getting Into It', 'hand', 'combo', 60, 'Land 60 blows in a row without being hit', 'Each blow in a row adds 1% damage, up to 15%', 'The fifth swing knows things the first one didn’t.', undefined, true);
+F('ember', 'Banked Fire', 'flame', 'surge', 50, 'Surge 50 times', 'The Surge fills 20% faster', 'The Mantle doesn’t need to be asked twice any more.', { surge: 0.2 });
+F('alone', 'Better Company', 'foot', 'alone', 250, 'Fell 250 foes with nobody beside you', '15% more damage and defence while you fight alone', 'You’ve heard all your own jokes, but you still laugh.');
+F('friends', 'Good Company', 'hand', 'together', 600, 'Fell 600 foes with companions beside you', 'Companions deal 12% more damage', 'They’ve stopped asking what the plan is. They’ve seen the plan.', { ally: 0.12 });
+F('green', 'Green Fingers', 'well', 'gather', 120, 'Gather 120 herbs and ores', 'You gather half as much again', 'You know where it grows. You won’t say where.');
+
+/* ---------- Premium: earned on Legend, or bought ---------- */
+X('diamond', 'Diamond Defense', 'turn', 5000, 'Parry or deflect 5,000 attacks', 'No damage while guarding. Perfect parries and deflects give back twice what was thrown at you, and red attacks can be stopped too', 'Takes zero damage when defending. Perfect parries and deflects strike the attacker for 200% of the original damage. Attacks with a red warning can also be blocked, or parried for normal counter damage. They’ve tried hammers.');
+X('burning', 'Burning Aura', 'surgekill', 2000, 'Fell 2,000 foes during a Surge', 'The Surge lasts two thirds longer, and its aura burns everything near you', 'The Mantle stops treating the Surge as an occasion and starts treating it as weather. Whoever stands close to you while it lasts is hurt by it, in whatever colour you burn.');
+X('sky', 'Skywalk', 'plunge', 2500, 'Hit 2,500 foes with plunging attacks', 'Jump again in the air, twice. Hold jump while moving to glide', 'Double and triple jumps, and the ground can wait: hold the jump button while you’re moving and you’ll glide for as long as you like. The swans have been informed.');
+X('flash', 'Flash Step', 'evade', 3000, 'Evade 3,000 attacks at the last moment', 'Dodging is a teleport and costs no stamina', 'You’re there, and then you’re over there. There’s no part in the middle for anybody to hit. It costs nothing, and can be done again at once.');
+X('notyet', 'Not Yet', 'brink', 150, 'Bring down 150 great foes with less than a fifth of your health left', 'A blow that would kill you doesn’t. You burst back with half your health, once every 90 seconds', 'Death comes to the door, and you tell it that you’re busy. Everything close by is thrown back by how busy you are. It can’t call again for 90 seconds.');
+X('tithe', 'Red Tithe', 'dry', 500, 'Fell 500 foes in a row without a draught, or dying', '6% of the damage you do comes back as health. What you can’t hold becomes a shield', 'Every wound you give pays a little rent. Once you’re full, the rest settles over you as a shield worth up to 30% of your health.', true);
+X('hands', 'The Choir’s Hands', 'combo', 400, 'Land 400 blows in a row without being hit', 'Every blow with your weapon is struck twice: once by you, and once by somebody who came before', 'A pale arm follows yours, a moment late, with the same weapon in it. It does 45% of the damage, and never gets tired. It isn’t always the same arm.', true);
+X('crown', 'Crown of Nine Bolts', 'stagger', 2000, 'Stagger 2,000 foes', 'Nine motes gather as you strike. The ninth calls lightning down on everybody near', 'Every blow lights one more mote above your head. At nine, the sky comes down on up to six foes at once for triple damage, and the crown starts again.');
+X('reach', 'The Long Arm', 'sweep', 1000, 'Hit five or more foes with one heavy attack, 1,000 times', 'Your weapon reaches half as far again, and a heavy attack drags foes in', 'The blade ends where it always did. The cut doesn’t. Heavy attacks also pull everything within nine strides toward you, which saves walking.');
+X('second', 'The Borrowed Second', 'bossturn', 1500, 'Parry, deflect or perfectly evade 1,500 attacks by great foes', 'A perfect evade or parry stops the world for three seconds. You aren’t included', 'Everybody else slows to a fifth of their pace, and you don’t. It can be done again after ten seconds. You’re not told whom you borrowed it from. (In fights against other people it only slows whoever attacked you.)');
+X('well', 'The Bottomless Well', 'cast', 12000, 'Use 12,000 skills', 'Skills cost no ki, and are ready 25% sooner', 'You let the bucket down, and keep letting it down. At some point you notice that you’ve stopped bringing it back up.', false, { cdr: 0.25 });
+X('host', 'One Heart, Many Hands', 'unbroken', 60, 'Clear 60 dungeons without anybody going down', 'Each companion near you adds 8% to your damage, and none of them can fall while you stand', 'They’ve decided, without telling you, that it isn’t going to happen today. Companions near you hold on with the last of their health for as long as you’re on your feet.');
+X('inch', 'The Last Inch', 'fell', 10000, 'Fell 10,000 foes', 'Ordinary foes under a quarter of their health die at your next blow. Great ones take half as much again', 'You know exactly how much is left, and you’ve stopped pretending that there’s any point in it. Each one you finish gives back a little ki.');
+X('other', 'The Other You', 'weak', 1500, 'Finish 1,500 foes with an element they’re weak to', 'Every skill you use is used again, a moment later, by a shade of you', 'Somebody with your face steps out from behind you and does it again at 50% strength. You’ve asked who it is. It asked you the same thing.');
+X('heavy', 'As Heavy as History', 'bossbreak', 400, 'Break the stance of great foes 400 times', 'Every third blow shakes the ground for five strides around, and nothing interrupts your attacks', 'The earth has started to take your side in arguments. Shockwaves do 120% damage and stagger quickly, and no blow but a red one will stop your swing.');
+X('golden', 'The Golden Hand', 'gold', 5000000, 'Earn 5,000,000 gold', 'Twice the gold, twice the loot, and it’s better', 'Everything you fell was apparently carrying its savings. Foes drop twice as often, and a step finer than they would have.', false, { gold: 1 });
+
+export const PASSIVE = Object.fromEntries(PASSIVES.map(p => [p.id, p])) as Record<string, Passive>;
+export const PREMIUM = PASSIVES.filter(p => p.src === 'prem');
+/** One glyph each for the premium ones, and a few shared by the rest. Drawn on a 24 grid, like every other mark in the game. */
+export const PGLYPH: Record<string, string> = {
+  guard: 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z', wind: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7', foot: 'M5 4v11l12 1a3 3 0 0 1 2 4H5zM5 15h8M9 7h-4', well: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11M9 14a3 3 0 0 0 3 3', edge: 'M5 19 19 5M19 5h-5M19 5v5M5 19l2-6M5 19l6-2', hour: 'M7 3h10M7 21h10M8 3c0 5 8 7 8 9s-8 4-8 9M16 3c0 5-8 7-8 9s8 4 8 9', stone: 'M4 19 8 8l5-3 7 7-1 7zM8 8l4 5 8-1M12 13l-2 6', heart: 'M12 20C5 15 3 11 4 8c1-4 6-4 8 0 2-4 7-4 8 0 1 3-1 7-8 12', eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5', flame: 'M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-6 1-10', coin: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16M12 8v8M9.500 10h4a1.500 1.500 0 0 1 0 4h-4', hand: 'M7 21v-6l-3-4 2-1 2 2V4h2v6h1V3h2v7h1V5h2v9l-2 7z',
+  diamond: 'M6 4h12l4 6-10 11L2 10zM2 10h20M8 10l4 11 4-11M6 4l2 6 4-6 4 6 2-6', burning: 'M12 7c.5 3 3 3.500 3 6a3 3 0 0 1-6 0c0-1.500 1-2 1-3.500M12 1v3M4.500 4.500l2 2M1 12h3M4.500 19.500l2-2M12 20v3M19.500 19.500l-2-2M20 12h3M19.500 4.500l-2 2', sky: 'M12 21V9M8 12l4-4 4 4M9 5l3-3 3 3M2 15c3-1 5 0 6 3M22 15c-3-1-5 0-6 3', flash: 'M3 6h5M2 12h4M3 18h5M13 3a2 2 0 1 1 0 .1M11 21l2-6-3-3 2-5 4 3h4M17 3h.01M20 6h.01M21 16h.01M18 20h.01', notyet: 'M5 21V8a7 7 0 0 1 14 0v4M3 21h9M9 9h6M12 6v8M15 18l3 3 4-6', tithe: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11M12 11v6M9 14h6', hands: 'M4 20 13 11M7 21l9-9M13 11l6-8 1 3-4 6M16 12l5-5M4 14l8-8 4-4', crown: 'M3 19h18M4 16 3 7l5 4 4-7 4 7 5-4-1 9zM12 11l-2 3h3l-2 3', reach: 'M3 12h13M12 7l5 5-5 5M20 4v16M3 7c3-3 8-4 12-3M3 17c3 3 8 4 12 3', second: 'M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16M12 9v4h4M10 2h4M4 5l2 2', host: 'M12 4a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5M5 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M19 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7 20c0-7 10-7 10 0M2 19c0-4 3-5 5-4M22 19c0-4-3-5-5-4', inch: 'M3 9h18v6H3zM7 9v3M11 9v4M15 9v3M19 9v2M17 18l4 4M21 18l-4 4', other: 'M8 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6M3 20c0-9 10-9 10 0M16 5a2.500 2.500 0 1 1 0 5M16 13c4 0 5 3 5 7M12 20h.01M15 20h.01M18 20h.01', heavy: 'M9 3h6v7H9zM12 10v4M3 21l4-5 3 3 2-5 2 5 3-3 4 5z', golden: 'M8 12v-6h1.500v5M9.500 5h1.500v6M11 4h1.500v7M12.500 6h1.500v7c0 3-1 4-3 4s-4-2-5-5l1.500-1zM18 4l.700 2 2 .700-2 .700-.700 2-.700-2-2-.700 2-.700zM6 21h10',
+};
+

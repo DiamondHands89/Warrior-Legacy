@@ -253,7 +253,7 @@ corvane: I accept. I’m going to use the rest of my leave. I’m told that peop
 == foe_corvane_fight
 corvane: Thank you. You’ve no idea how rarely anybody says yes to a thing and then simply does it. On three, then.
 @next foecorvane 1
-@foe corvane 56
+@foe corvane 50
 -> end
 
 == foe_corvane_beaten

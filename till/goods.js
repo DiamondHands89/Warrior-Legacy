@@ -10,7 +10,10 @@ const GOODS = {
   // Gear
   s_storm: ['Gear: Stormglass arms', 799], s_briar: ['Gear: Briar arms', 799], s_ember: ['Gear: Wyrmtooth arms', 799], s_moon: ['Gear: Halfmoon arms', 799], s_grave: ['Gear: Gravegilt arms', 799],
   // Experience
-  x_three: ['Keen Mind, 3 hours', 99], x_twelve: ['Keen Mind, 12 hours', 299], x_forty: ['Keen Mind, 40 hours', 799], x_drill: ['Company Drill, 10 hours', 299], x_seal: ['The Scholar’s Seal', 999],
+  x_three: ['Keen Mind, 3 hours', 99], x_twelve: ['Keen Mind, 12 hours', 299], x_forty: ['Keen Mind, 40 hours', 799],
+  // Twice the price of a Keen Mind, and twice that again
+  y_three: ['Sharp Mind, 3 hours', 198], y_twelve: ['Sharp Mind, 12 hours', 598], y_forty: ['Sharp Mind, 40 hours', 1598], z_three: ['Powerful Mind, 3 hours', 396], z_twelve: ['Powerful Mind, 12 hours', 1196], z_forty: ['Powerful Mind, 40 hours', 3196],
+  x_drill: ['Company Drill, 10 hours', 299], x_seal: ['The Scholar’s Seal', 999],
   // Materials and supplies
   p_smith: ['Smith’s crate', 199], p_forge: ['Master smith’s wagon', 499], p_silk: ['Bolt of Choir Silk', 599], p_field: ['Field surgeon’s chest', 199], p_camp: ['Quartermaster’s hamper', 199], p_grand: ['The whole supply train', 999],
   // Gilt Threads and auras

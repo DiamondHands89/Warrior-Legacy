@@ -127,7 +127,7 @@ You’ve answered one letter, and there are two left on the table. The table is 
 [if done.veil] You’re careful with cups of water now. You catch yourself putting them down gently and stepping back, in case you’ve startled them.
 [if done.perch] You’ve started to hear it when people lie. It isn’t magic. It’s only that you’ve been somewhere very loud, and now you notice what’s underneath.
 You used to think that a clan was something like a wall, with people on top of it. It turns out that it’s much more like a family with a very large pot. Everybody’s cross about who’s stirring it, and nobody will go home until it’s done.
-[if lv>=120] You’ve grown. You didn’t feel it happen. You only notice when you pick up something that used to be heavy.
+[if lv>=60] You’ve grown. You didn’t feel it happen. You only notice when you pick up something that used to be heavy.
 And while you were busy with that one, the other two have been getting worse on their own. It isn’t anybody’s fault. There’s only one of you, that’s all, and the winter doesn’t wait in a queue.
 Far to the south, the Concord is mending a road. It’s a wide road, and they’re making a very good job of it, and it’s pointing at everybody.
 -> end

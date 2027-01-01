@@ -616,7 +616,7 @@ sabela: She’s out by the north road, and she’s warmed up. She’s fighting f
 == champ_kiln_go
 @tele 43 292
 rusk: No hard feelings. If you win, I’ll follow you into a snowstorm with a lit match. If you don’t, then I’m going to feel *terrible* about this.
-@boss champ_kiln 41 280 =446
+@boss champ_kiln 41 280 =83
 -> end
 == champ_kiln_won
 rusk: All right! All right. That’ll do. You had me twice there, and you didn’t finish it. Everybody saw. I don’t have to say a thing to them.
@@ -630,7 +630,7 @@ ysolt: Halvard is waiting on the north road. He once carried a boat for nine mil
 == champ_veil_go
 @tele 43 292
 halvard: I’m not going to talk much. I’m going to push, and you’re going to push back. We’ll both know.
-@boss champ_veil 41 280 =448
+@boss champ_veil 41 280 =84
 -> end
 == champ_veil_won
 halvard: Hm. Yes. You could carry it.
@@ -645,7 +645,7 @@ tam: She’s out on the north road, standing on one leg. It’s supposed to make
 == champ_perch_go
 @tele 43 292
 veshna: You’ve had some time to practise. So have I. This time I’m not going to be *tidy*.
-@boss champ_perch 41 280 =452
+@boss champ_perch 41 280 =84
 -> end
 == champ_perch_won
 veshna: You rang true. I hit you eleven times, and every single time you sounded exactly like yourself. I’ll tell them. They’ll hear it in me.
@@ -692,9 +692,9 @@ ostler: I’ll put *declined*. It’s a better word for the records.
 [if flag.act2=none] Nothing happens. There’s no fire, and no snow, and no bell. There’s a road, and there’s you on it. Up on the hill, three people who can’t stand each other are holding hands.
 [if flag.act2=all] It gets warm, and then it snows, and then there’s a sound like a spoon on a cup. It isn’t much of anything. It’s only that all ten thousand of them stop walking, at the same moment, and look up. They look like people who’ve just remembered that they left something on the stove.
 The ones at the front come at you anyway. They’re the ones who’ve got the most to be frightened of.
-[if flag.act2=none] @wave vale concord,lancer,concord,concord_archer,lancer,concord_champion 8 150 =446
-[if flag.act2=fire|flag.act2=ice|flag.act2=bell] @wave vale concord,lancer,concord,concord_archer,concord,lancer 8 150 =420
-[if flag.act2=all] @wave vale concord,concord,concord,concord_archer,concord,concord 8 150 =400
+[if flag.act2=none] @wave vale concord,lancer,concord,concord_archer,lancer,concord_champion 8 150 =83
+[if flag.act2=fire|flag.act2=ice|flag.act2=bell] @wave vale concord,lancer,concord,concord_archer,concord,lancer 8 150 =81
+[if flag.act2=all] @wave vale concord,concord,concord,concord_archer,concord,concord 8 150 =80
 @next parley 6
 -> end
 == road_two
@@ -702,8 +702,8 @@ ostler: That’s enough. Stand down, all of you. I won’t have it said that I s
 She gets off her horse, and she gives the reins to somebody. She takes off her spectacles, and she folds them up, and she puts them away in a case.
 ostler: I’ll have to do this one myself, I’m afraid. Do forgive me if I’m rusty. It’s been mostly paperwork.
 kharuun: Do not be fooled. That one is not rusty.
-[if flag.act2=none] @boss ostler 8 140 =456
-[if !flag.act2=none] @boss ostler 8 140 =444
+[if flag.act2=none] @boss ostler 8 140 =85
+[if !flag.act2=none] @boss ostler 8 140 =83
 -> end
 == road_end
 The General sits down in the road. She’s lost, and she looks round for the place where that’s supposed to be written down.
@@ -728,10 +728,10 @@ ostler: Yes. I would have. I’d have made sure that they kept off the flower be
 She says it quite quietly. Then she hears herself, and her face does something that it hasn’t done in a very long time.
 -> road_e_end
 == road_e_end
-@gear ostlerseal =450
+@gear ostlerseal =84
 @gilt 50 Act Two complete
 @finish parley
-@grow =452
+@grow =84
 @flag act2done
 -> pas_act3
 `;

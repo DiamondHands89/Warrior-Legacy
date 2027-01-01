@@ -17,14 +17,14 @@ export const MODNAME: Record<ModKey, string> = { mig: 'Might', vig: 'Vigour', fi
 
 export interface Awaken { id: string; name: string; desc: string; mods: Mods; aura?: Element }
 export interface ClassDef { id: string; name: string; tag: string; desc: string; base: Record<Stat, number>; grow: Record<Stat, number>; weapon: WeaponType; skills: string[]; prof: WeaponType[]; el: Element; color: number; tree: [Awaken, Awaken][]; form: string }
-export const AWAKE_LV = [25, 100, 250, 500, 800];
+export const AWAKE_LV = [25, 60, 100, 200, 400];
 export const awakeCost = (t: number) => [600, 6000, 32000, 140000, 500000][t];
 const A = (id: string, name: string, desc: string, mods: Mods, aura?: Element): Awaken => ({ id, name, desc, mods, aura });
 
 export const CLASSES: ClassDef[] = [
   { id: 'vanguard', name: 'Vanguard', tag: 'Sword, shield and stubbornness', color: 0x9a4a34, el: 'radiant', weapon: 'sword', prof: ['sword', 'hammer', 'spear'], skills: ['cleave', 'shieldbash', 'mend'], form: 'Bastion',
     desc: 'You stand in front. Highest health and the widest parry window, with enough radiance to keep a party upright.',
-    base: { mig: 14, vig: 17, fin: 7, arc: 6, spi: 9, res: 17 }, grow: { mig: 1.6, vig: 2, fin: 0.7, arc: 0.7, spi: 1, res: 2 },
+    base: { mig: 14, vig: 18, fin: 7, arc: 6, spi: 10, res: 17 }, grow: { mig: 1.7, vig: 2, fin: 0.8, arc: 0.8, spi: 1.1, res: 2 },
     tree: [
       [A('v1a', 'Oathkeeper', 'Your guard becomes a promise. Parries come easier and blocks cost less.', { res: 0.12, vig: 0.08, parry: 0.3, radiant: 0.1 }, 'radiant'), A('v1b', 'Breaker', 'The best shield is an enemy who cannot lift their arms.', { mig: 0.14, break: 0.3, melee: 0.12 }, 'stone')],
       [A('v2a', 'Lantern Knight', 'Light answers when you stand between harm and someone else.', { radiant: 0.25, support: 0.3, hp: 0.12, spi: 0.12 }, 'radiant'), A('v2b', 'Siege Hand', 'Stone and steel hit harder, and staggered foes stay down.', { stone: 0.25, physical: 0.18, mig: 0.15, poise: 0.3 }, 'stone')],
@@ -34,7 +34,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'duelist', name: 'Duelist', tag: 'Twin blades, one opening', color: 0x3f7c8a, el: 'wind', weapon: 'daggers', prof: ['daggers', 'sword', 'spear'], skills: ['lunge', 'galestep', 'spit'], form: 'Zephyr',
     desc: 'Speed, critical strikes and the longest evade window. You win by not being where the axe lands.',
-    base: { mig: 13, vig: 12, fin: 18, arc: 8, spi: 10, res: 9 }, grow: { mig: 1.5, vig: 1.7, fin: 2.2, arc: 0.9, spi: 1.1, res: 1.6 },
+    base: { mig: 13, vig: 13, fin: 18, arc: 8, spi: 10, res: 10 }, grow: { mig: 1.5, vig: 1.7, fin: 2.2, arc: 0.6, spi: 0.8, res: 1.6 },
     tree: [
       [A('d1a', 'Swallow', 'You learn to turn in the air.', { spd: 0.08, dodge: 0.3, wind: 0.12, fin: 0.1 }, 'wind'), A('d1b', 'Adder', 'You learn where the soft places are.', { venom: 0.18, crit: 0.06, melee: 0.1 }, 'venom')],
       [A('d2a', 'Gale Dancer', 'Your steps leave cuts behind.', { wind: 0.28, aspd: 0.12, sregen: 0.3, fin: 0.12 }, 'wind'), A('d2b', 'Nightglass', 'Critical hits land deeper and quieter.', { shadow: 0.22, critd: 0.4, crit: 0.05 }, 'shadow')],
@@ -44,7 +44,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'fist', name: 'Ki Fist', tag: 'Bare hands, bright spirit', color: 0xc9822f, el: 'storm', weapon: 'gauntlets', prof: ['gauntlets', 'hammer', 'staff'], skills: ['stormfist', 'gust', 'flamewave'], form: 'Ascendant',
     desc: 'Rushing combos that mix fists with raw elemental ki. Builds Surge fastest, and transforms most often.',
-    base: { mig: 15, vig: 14, fin: 11, arc: 12, spi: 12, res: 9 }, grow: { mig: 1.8, vig: 1.9, fin: 1, arc: 1.5, spi: 1.5, res: 1.7 },
+    base: { mig: 15, vig: 14, fin: 10, arc: 12, spi: 12, res: 9 }, grow: { mig: 1.8, vig: 1.9, fin: 0.6, arc: 1.3, spi: 1.1, res: 1.7 },
     tree: [
       [A('f1a', 'Ember Fist', 'Anger, warmed to a working temperature.', { fire: 0.18, mig: 0.1, aspd: 0.06 }, 'fire'), A('f1b', 'Thunder Palm', 'Stillness, and then not.', { storm: 0.18, arc: 0.1, surge: 0.2 }, 'storm')],
       [A('f2a', 'Kiln Heart', 'Your blood runs like poured metal.', { fire: 0.3, hp: 0.12, melee: 0.15 }, 'fire'), A('f2b', 'Bellringer', 'Every blow rings on after it lands.', { storm: 0.3, cdr: 0.1, kregen: 0.3 }, 'storm')],
@@ -54,7 +54,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'strider', name: 'Windstrider', tag: 'Bow, distance and patience', color: 0x5c7a3c, el: 'physical', weapon: 'bow', prof: ['bow', 'daggers', 'spear'], skills: ['volley', 'windblades', 'spit'], form: 'Longeye',
     desc: 'The strongest physical ranged fighter. Kite, pierce and rain arrows; leave the shoving to your friends.',
-    base: { mig: 8, vig: 11, fin: 19, arc: 10, spi: 12, res: 8 }, grow: { mig: 0.8, vig: 1.2, fin: 2.4, arc: 1.2, spi: 1.2, res: 0.9 },
+    base: { mig: 9, vig: 12, fin: 19, arc: 11, spi: 12, res: 9 }, grow: { mig: 1, vig: 1.4, fin: 2.4, arc: 1.2, spi: 1.3, res: 1.1 },
     tree: [
       [A('s1a', 'Fletcher', 'You make each arrow yourself, and it shows.', { ranged: 0.14, physical: 0.12, fin: 0.08 }, 'physical'), A('s1b', 'Fenwalker', 'You make each arrow yourself, and then you dip it.', { venom: 0.2, ranged: 0.08, spd: 0.06 }, 'venom')],
       [A('s2a', 'Hawkmark', 'The first shot tells you everything about the second.', { crit: 0.1, critd: 0.25, fin: 0.14 }, 'physical'), A('s2b', 'Rimeshot', 'Cold arrows fly truer.', { frost: 0.3, ranged: 0.12, arc: 0.12 }, 'frost')],
@@ -64,7 +64,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'caller', name: 'Emberwright', tag: 'Staff, element and appetite', color: 0x7a4a9a, el: 'fire', weapon: 'staff', prof: ['staff', 'scythe', 'gauntlets'], skills: ['ember', 'icelance', 'spark'], form: 'Conflux',
     desc: 'Highest elemental damage and the deepest ki pool. Fragile, dramatic, usually on fire.',
-    base: { mig: 6, vig: 9, fin: 9, arc: 20, spi: 17, res: 7 }, grow: { mig: 0.6, vig: 1, fin: 0.9, arc: 2.6, spi: 1.9, res: 0.8 },
+    base: { mig: 7, vig: 10, fin: 9, arc: 20, spi: 18, res: 8 }, grow: { mig: 0.7, vig: 1.2, fin: 0.9, arc: 2.6, spi: 2, res: 1 },
     tree: [
       [A('c1a', 'Pyrist', 'You stop asking fire and start telling it.', { fire: 0.2, arc: 0.08 }, 'fire'), A('c1b', 'Tidewitch', 'Slow is a kind of strong.', { frost: 0.2, spi: 0.1, def: 0.06 }, 'frost')],
       [A('c2a', 'Stormcaller', 'The clouds learn your name.', { storm: 0.28, kregen: 0.25, arc: 0.12 }, 'storm'), A('c2b', 'Rootspeaker', 'The ground learned it long ago.', { stone: 0.28, venom: 0.24, hp: 0.12 }, 'venom')],
@@ -74,7 +74,7 @@ export const CLASSES: ClassDef[] = [
     ] },
   { id: 'reaver', name: 'Hollow Reaver', tag: 'Scythe, shadow and debt', color: 0x5a2f4a, el: 'shadow', weapon: 'scythe', prof: ['scythe', 'greatsword', 'daggers'], skills: ['reap', 'hexbolt', 'shadowstep'], form: 'Eclipse',
     desc: 'Trade health for power and take it back with interest. The Choir likes you more than it should.',
-    base: { mig: 16, vig: 13, fin: 9, arc: 14, spi: 9, res: 9 }, grow: { mig: 1.9, vig: 1.4, fin: 0.9, arc: 1.6, spi: 0.9, res: 1 },
+    base: { mig: 16, vig: 14, fin: 9, arc: 14, spi: 10, res: 9 }, grow: { mig: 1.9, vig: 1.6, fin: 1, arc: 1.6, spi: 1.1, res: 1.2 },
     tree: [
       [A('r1a', 'Debt Collector', 'What they lose, you keep.', { ls: 0.03, shadow: 0.14, vig: 0.08 }, 'shadow'), A('r1b', 'Gravehand', 'Heavy tools, heavy work.', { mig: 0.14, melee: 0.12, poise: 0.2 }, 'stone')],
       [A('r2a', 'Hexblade', 'The curse and the cut arrive together.', { shadow: 0.28, arc: 0.14, cdr: 0.08 }, 'shadow'), A('r2b', 'Red Harvester', 'Blood is only a crop.', { physical: 0.28, crit: 0.07, ls: 0.02 }, 'fire')],

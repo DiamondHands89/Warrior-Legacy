@@ -11,7 +11,7 @@ export const RARITY = [
   { name: 'Common', c: '#b9b0a2', m: 1, n: 0 }, { name: 'Fine', c: '#7fb069', m: 1.1, n: 1 }, { name: 'Rare', c: '#5aa0d8', m: 1.22, n: 2 }, { name: 'Epic', c: '#b07be0', m: 1.36, n: 3 }, { name: 'Legendary', c: '#f0a63c', m: 1.55, n: 4 }, { name: 'Mythic', c: '#ff5a48', m: 1.8, n: 5 },
 ];
 export interface Gear { uid: number; slot: Slot; wt?: WeaponType; name: string; ilv: number; rar: number; el?: Element; mods: Mods; up: number; lore?: string; uniq?: string; /** The bought set it belongs to. Its level follows its owner's. */ set?: string }
-export const gearTier = (ilv: number) => (ilv < 40 ? 0 : ilv < 150 ? 1 : ilv < 380 ? 2 : ilv < 700 ? 3 : 4);
+export const gearTier = (ilv: number) => (ilv < 34 ? 0 : ilv < 68 ? 1 : ilv < 120 ? 2 : ilv < 260 ? 3 : 4);
 
 const WNAMES: Record<WeaponType, string[]> = {
   sword: ['Militia Sword', 'Marchman’s Blade', 'Concord Longsword', 'Gilded Arbiter', 'Loomforged Edge'], greatsword: ['Rusted Zweihander', 'Orchard Cleaver', 'Iron Vale Claymore', 'Oathbreaker', 'Threadsunder'],
@@ -45,17 +45,17 @@ export const UNIQUES: Record<string, Omit<Gear, 'uid' | 'up'>> = {
   aldric: G('Aldric’s Empty Scabbard', 'charm', 58, 4, { parry: 0.4, res: 0.18, melee: 0.18, ally: 0.2 }, 'He threw the sword away long before the end. He could not explain why he kept this.'),
   tusk: G('Tuskfather’s Regret', 'weapon', 46, 4, { mig: 0.2, break: 0.4, critd: 0.3 }, 'Still warm. Still angry.', 'hammer', 'stone'),
   ledger: G('Morrow’s Ledger', 'charm', 50, 4, { venom: 0.25, support: 0.35, arc: 0.12 }, 'Every name, every dose, every outcome. The handwriting never wavers.'),
-  mireveil: G('Mire Mother’s Veil', 'head', 150, 4, { venom: 0.3, hp: 0.2, sregen: 0.3 }, 'Reeds, mostly. Some of the rest is hair.', undefined, 'venom'),
-  slagcore: G('Slagheart', 'charm', 280, 4, { fire: 0.4, mig: 0.2, hp: 0.15 }, 'It beats about once an hour.'),
-  whitefang: G('White Hunger’s Teeth', 'weapon', 580, 5, { frost: 0.4, ls: 0.05, crit: 0.12, aspd: 0.12 }, 'Two of them were loose. You are welcome to the rest.', 'daggers', 'frost'),
-  skarnbow: G('Skarn’s Sinew', 'weapon', 760, 5, { storm: 0.45, ranged: 0.35, critd: 0.5 }, 'Drawing it feels like the second before lightning.', 'bow', 'storm'),
-  colossushelm: G('Helm of the Unthreaded Colossus', 'head', 420, 4, { def: 0.35, hp: 0.25, poise: 0.5 }, 'Far too large, until you put it on.'),
-  kilnband: G('Great-Grandmother’s Oven Gloves', 'hands', 140, 4, { fire: 0.35, melee: 0.15, hp: 0.12 }, 'Woven out of something that used to be a mountain. They smell of toast.', undefined, 'fire'),
-  tidecoat: G('The Second-Best Diving Coat', 'chest', 140, 4, { frost: 0.3, def: 0.25, hp: 0.18 }, 'It has never once been dry. It does not seem to hold it against anybody.', undefined, 'frost'),
-  belltongue: G('A Splinter of the Last Bell', 'charm', 140, 4, { storm: 0.35, crit: 0.1, ki: 0.2 }, 'It hums when people lie. It hums rather a lot.', undefined, 'storm'),
-  ostlerseal: G('The First Hand’s Spectacles', 'head', 450, 4, { crit: 0.14, critd: 0.4, parry: 0.3 }, 'Every order for thirty years was read through these. The lenses are quite clean.'),
-  flowerpot: G('A Perfectly Good Flower Pot', 'head', 455, 5, { def: 0.35, hp: 0.25, sregen: 0.3, xp: 0.1 }, 'There is still some earth in the seams. It has had milk in it, and a geranium, and you.'),
-  ownhands: G('Your Own Two Hands', 'hands', 560, 5, { dmg: 0.25, aspd: 0.12, parry: 0.4, hp: 0.15 }, 'Nobody is holding them up any more. They seem to be managing.'),
+  mireveil: G('Mire Mother’s Veil', 'head', 82, 4, { venom: 0.3, hp: 0.2, sregen: 0.3 }, 'Reeds, mostly. Some of the rest is hair.', undefined, 'venom'),
+  slagcore: G('Slagheart', 'charm', 72, 4, { fire: 0.4, mig: 0.2, hp: 0.15 }, 'It beats about once an hour.'),
+  whitefang: G('White Hunger’s Teeth', 'weapon', 84, 5, { frost: 0.4, ls: 0.05, crit: 0.12, aspd: 0.12 }, 'Two of them were loose. You are welcome to the rest.', 'daggers', 'frost'),
+  skarnbow: G('Skarn’s Sinew', 'weapon', 86, 5, { storm: 0.45, ranged: 0.35, critd: 0.5 }, 'Drawing it feels like the second before lightning.', 'bow', 'storm'),
+  colossushelm: G('Helm of the Unthreaded Colossus', 'head', 160, 4, { def: 0.35, hp: 0.25, poise: 0.5 }, 'Far too large, until you put it on.'),
+  kilnband: G('Great-Grandmother’s Oven Gloves', 'hands', 64, 4, { fire: 0.35, melee: 0.15, hp: 0.12 }, 'Woven out of something that used to be a mountain. They smell of toast.', undefined, 'fire'),
+  tidecoat: G('The Second-Best Diving Coat', 'chest', 64, 4, { frost: 0.3, def: 0.25, hp: 0.18 }, 'It has never once been dry. It does not seem to hold it against anybody.', undefined, 'frost'),
+  belltongue: G('A Splinter of the Last Bell', 'charm', 64, 4, { storm: 0.35, crit: 0.1, ki: 0.2 }, 'It hums when people lie. It hums rather a lot.', undefined, 'storm'),
+  ostlerseal: G('The First Hand’s Spectacles', 'head', 84, 4, { crit: 0.14, critd: 0.4, parry: 0.3 }, 'Every order for thirty years was read through these. The lenses are quite clean.'),
+  flowerpot: G('A Perfectly Good Flower Pot', 'head', 85, 5, { def: 0.35, hp: 0.25, sregen: 0.3, xp: 0.1 }, 'There is still some earth in the seams. It has had milk in it, and a geranium, and you.'),
+  ownhands: G('Your Own Two Hands', 'hands', 100, 5, { dmg: 0.25, aspd: 0.12, parry: 0.4, hp: 0.15 }, 'Nobody is holding them up any more. They seem to be managing.'),
   spoon: G('Goodwife Tarrow’s Ladle', 'weapon', 10, 5, { support: 0.5, gold: 0.2, break: 0.5, xp: 0.2 }, 'Three generations of discipline. The balance is, frankly, superb.', 'hammer'),
 };
 /** `ilv` is for things that are as strong as whoever was carrying them. */
@@ -76,6 +76,8 @@ export const ITEMS: Consumable[] = [
   { id: 'feather', name: 'Swan Feather', desc: 'If you fall while carrying one, you rise once with half health.', price: 400, icon: '❧', use: { revive: true } },
   { id: 'elixir', name: 'Scholar’s Elixir', desc: '+50% experience for ten minutes.', price: 900, icon: '★', use: { xpMul: 0.5, dur: 600 } },
   { id: 'keen', name: 'Keen Mind', desc: 'Doubles experience for an hour of play. Several in a row add up.', price: 2400, icon: '✦', use: { xpMul: 1, dur: 3600 } },
+  { id: 'sharp', name: 'Sharp Mind', desc: 'Triples experience for an hour of play. Several in a row add up.', price: 4800, icon: '✧', use: { xpMul: 2, dur: 3600 } },
+  { id: 'power', name: 'Powerful Mind', desc: 'Five times the experience for an hour of play. Several in a row add up.', price: 9600, icon: '✹', use: { xpMul: 4, dur: 3600 } },
   { id: 'drill', name: 'Company Drill', desc: 'For an hour of play, your companions learn twice as fast.', price: 1800, icon: '⚑', use: { drill: 3600 } },
   { id: 'herb', name: 'Redthread Herb', desc: 'Grows where people have been buried in a hurry. Alchemists buy it.', price: 12, icon: '❀', mat: true },
   { id: 'ore', name: 'Dull Ore', desc: 'Smiths use it to improve gear.', price: 35, icon: '⬟', mat: true },
@@ -87,7 +89,8 @@ export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i])) as Record<stri
 export interface StoreEntry { id: string; name: string; desc: string; cost: number; kind: 'gold' | 'boost' | 'mantle' | 'outfit' | 'aura' | 'item'; v: any; cash?: boolean }
 export const STORE: StoreEntry[] = [
   { id: 'g1', name: 'Purse of gold', desc: 'Gold scaled to your level.', cost: 10, kind: 'gold', v: 1 }, { id: 'g2', name: 'Strongbox of gold', desc: 'Six purses for the price of five.', cost: 50, kind: 'gold', v: 6 }, { id: 'g3', name: 'Tax wagon of gold', desc: 'Nobody will ask.', cost: 200, kind: 'gold', v: 28 },
-  { id: 'x1', name: 'Keen Mind, 30 minutes', desc: 'Doubles experience while you play.', cost: 20, kind: 'boost', v: 1800 }, { id: 'x2', name: 'Keen Mind, 3 hours', desc: 'Doubles experience while you play.', cost: 90, kind: 'boost', v: 10800 },
+  { id: 'x1', name: 'Keen Mind, 30 minutes', desc: 'Doubles experience while you play.', cost: 20, kind: 'boost', v: [1800, 1] }, { id: 'x2', name: 'Keen Mind, 3 hours', desc: 'Doubles experience while you play.', cost: 90, kind: 'boost', v: [10800, 1] },
+  { id: 'x3', name: 'Sharp Mind, 30 minutes', desc: 'Triples experience while you play.', cost: 40, kind: 'boost', v: [1800, 2] }, { id: 'x4', name: 'Sharp Mind, 3 hours', desc: 'Triples experience while you play.', cost: 180, kind: 'boost', v: [10800, 2] }, { id: 'x5', name: 'Powerful Mind, 30 minutes', desc: 'Five times the experience while you play.', cost: 80, kind: 'boost', v: [1800, 4] }, { id: 'x6', name: 'Powerful Mind, 3 hours', desc: 'Five times the experience while you play.', cost: 360, kind: 'boost', v: [10800, 4] },
   { id: 'i1', name: 'Swan Feather trio', desc: 'Three second chances.', cost: 25, kind: 'item', v: ['feather', 3] }, { id: 'i2', name: 'Choir Silk, five threads', desc: 'For work past +10.', cost: 40, kind: 'item', v: ['silk', 5] },
   { id: 'm_red', name: 'Mantle: As Found', desc: 'Old red, the colour it chose.', cost: 0, kind: 'mantle', v: 0xa8261c }, { id: 'm_black', name: 'Mantle: Widow’s Weeds', desc: 'Black lines, with coals at the bottom of them.', cost: 60, kind: 'mantle', v: 0x1c1618 }, { id: 'm_white', name: 'Mantle: First Snow', desc: 'White as an old scar, and accusing.', cost: 60, kind: 'mantle', v: 0xe4e2da }, { id: 'm_teal', name: 'Mantle: Drowned Ink', desc: 'Still damp, somehow.', cost: 80, kind: 'mantle', v: 0x1f6a6a }, { id: 'm_gold', name: 'Mantle: Coronation', desc: 'For people with plans.', cost: 150, kind: 'mantle', v: 0xc9942c }, { id: 'm_violet', name: 'Mantle: Bruised Dusk', desc: 'The sky, shortly after losing an argument.', cost: 80, kind: 'mantle', v: 0x6a3aa8 }, { id: 'm_green', name: 'Mantle: Verdigris', desc: 'What happens to copper, and to promises.', cost: 80, kind: 'mantle', v: 0x3a8a5a }, { id: 'm_rose', name: 'Mantle: Rose Court', desc: 'It blushes. You will not be told why.', cost: 110, kind: 'mantle', v: 0xd84a78 },
   { id: 'o_class', name: 'Outfit: Class Colours', desc: 'What you set out in.', cost: 0, kind: 'outfit', v: null }, { id: 'o_road', name: 'Outfit: Road Dust', desc: 'Ochre and leather, honestly earned.', cost: 40, kind: 'outfit', v: [0xa9803f, 0x4b3826] }, { id: 'o_night', name: 'Outfit: Roofrunner', desc: 'Dark greys. Very difficult to have an alibi in.', cost: 70, kind: 'outfit', v: [0x2e3036, 0x17181c] }, { id: 'o_court', name: 'Outfit: Vale Courtier', desc: 'Plum and cream.', cost: 90, kind: 'outfit', v: [0x6a2f55, 0xe0d4bd] }, { id: 'o_sea', name: 'Outfit: Tidebound', desc: 'Deep blue with salt-white trim.', cost: 90, kind: 'outfit', v: [0x24506e, 0xcfd9dc] },
