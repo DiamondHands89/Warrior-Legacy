@@ -6,7 +6,8 @@ import { features, hairLength, type Lips, type Nose, type Skull } from './figure
 import type { Build } from './body';
 import type { Look } from './rig';
 import { beardOf } from './face';
-import { LID, hat } from './attire';
+import { SHUT, hat } from './attire';
+import { settleHat, type Span } from './settle';
 
 const PI = Math.PI, bell = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2)), ease = (x: number, a: number, b: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, _v = new THREE.Vector3(), css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 
@@ -59,22 +60,21 @@ export const colAt = (i: number, y: number) => { const t = FX[i], m = clamp(0.09
 /** Styles that leave the forehead in the light. */
 export const BARE = new Set(['bald', 'thin', 'crop', 'waves', 'swept', 'rows', 'rowtail', 'raider', 'bantu', 'puff', 'topknot', 'hightop', 'frohawk', 'locbun', 'boxbun', 'loctail', 'mohawk', 'buns']);
 
-/** Styles that stand up, and have to be worn down under a hat. */
-const UP = new Set(['spiky', 'mohawk', 'hightop', 'frohawk', 'afro', 'bigafro', 'puff', 'puffs', 'buns', 'bantu', 'topknot', 'bun', 'locbun', 'boxbun', 'tail', 'twin', 'crown', 'lochalf', 'loctail', 'swept', 'raider']);
-
 /* ---------- The head itself ---------- */
 export interface Tone { skin: number; hair: number; cl: number; c2: number; mt: number; trim: number; fem: boolean; kid: boolean; r: () => number; lie: (x: number, y: number, s: number) => number }
-export function head(S: Skin, L: Look, B: Build, C: Tone) {
+/** Grows the head, and says where its hair is, so that the clothes can settle with it. */
+export function head(S: Skin, L: Look, B: Build, C: Tone): [Span, Span] {
   const { I, hs } = B, K = bonesOf(L), { skin, cl, mt, trim, fem, r } = C, N = B.D[I.n], gl = L.glow, wn: Wt = [[I.n, 1]], w0 = S.w0; S.w0 = wn;
   const g = (p: V3): V3 => [N[0] + p[0] * hs, N[1] + p[1] * hs, N[2] + p[2] * hs], cen = g([0, 0.11, -0.01]), at = (an: number, y: number, o = 0) => hp(an, y, o, K), nb = S.detail < 0.6 ? 7 : 10, na = FX.length + nb - 1;
   S.grid(na, HY.length, (u, v) => ({ p: g(at(u < FX.length ? colAt(u, HY[v]) : EDGE + ((u - FX.length + 1) / nb) * (PI * 2 - EDGE * 2), HY[v])), c: skin, /* Only a hair's breadth around the nose and the lips, or it would look like a moustache. */ ow: u < FX.length ? 1 - 0.82 * bell(FX[u], 0, 0.42) * bell(HY[v], 0.045, 0.045) : 1 }), { wrapU: true, mt: MT.skin, ref: () => cen, nfn: (p, n) => spherical(p, n, cen, 0.66) });
   const helm = L.helm ?? ''; if (!helm || helm === 'mask') for (const s of [-1, 1]) { // ears: a rim, and a hollow inside it
     const E = (y: number, x = 0, z = 0): V3 => g([s * (at(1.62, y)[0] * 0 + (0.098 + K.tem * 0.05) + (y - 0.07) * 0.12 + x), y, -0.012 - (y - 0.07) * 0.25 + z]);
     S.tube([[0.066, 0.005, 0.007], [0.078, 0.011, 0.013], [0.09, 0.013, 0.018], [0.112, 0.014, 0.026], [0.13, 0.0115, 0.022], [0.141, 0.006, 0.012], [0.144, 0.002, 0.005]].map(([y, a, b]) => ({ p: E(y), a: a * hs, b: b * hs })), { c: skin, mt: MT.skin, seg: 8 }); if (S.detail > 0.6) S.ball(shade(skin, 0.66), E(0.107, 0.0095, 0.004), [0.006 * hs, 0.017 * hs, 0.012 * hs], { mt: MT.skin, seg: 7, ow: 0 }); }
-  const worn = L.wear?.hat?.[0], lid = !!worn && LID.has(worn); if (!helm || helm === 'mask') hairdo(S, lid && UP.has(L.hairStyle ?? '') ? { ...L, hairStyle: 'fringe', hlen: undefined } : L, B, C, K, g, at, wn); else if (helm === 'hood' && !L.hollow) hairdo(S, { ...L, hairStyle: 'fringe', hlen: undefined }, B, C, K, g, at, wn);
-  if (helm !== 'mask' && helm !== 'great' && !L.hollow) beards(S, L, B, C, K, g, at, wn);
+  const worn = L.wear?.hat?.[0], h0 = S.pos.length, f0 = S.idx.length; if (worn && SHUT.has(worn)) { /* nothing shows */ } else if (!helm || helm === 'mask') hairdo(S, L, B, C, K, g, at, wn); else if (helm === 'hood' && !L.hollow) hairdo(S, { ...L, hairStyle: 'fringe', hlen: undefined }, B, C, K, g, at, wn);
+  const own: [Span, Span] = [[h0, S.pos.length], [f0, S.idx.length]], lift = worn ? settleHat(S, own[0], N, hs, worn) : 0;
+  if (helm !== 'mask' && helm !== 'great' && !L.hollow && !(worn && SHUT.has(worn))) beards(S, L, B, C, K, g, at, wn);
   /* Headgear */
-  hat(S, L, { g, at, wn, j: I.j1, n: I.n, mt, trim });
+  hat(S, L, { g: lift ? p => g([p[0], p[1] + lift, p[2]]) : g, at, wn, j: I.j1, n: I.n, mt, trim });
   const dome = (grow: number, c: number, lo: (a: number) => number, o: { mt?: number; hem?: number } = {}) => S.sheet(27, 8, (u, v) => { const an = (u - 0.5) * PI * 2, y0 = lo(Math.abs(an)), y = y0 + (0.25 - y0) * Math.sin((1 - v) * PI / 2); return { p: g(at(an, y, grow)), c: v > 0.9 ? o.hem ?? c : c }; }, { th: 0.006, mt: o.mt });
   if (helm === 'pot') { dome(0.026, mt, a => (a < 1.0 ? 0.172 : a < 1.5 ? 0.172 - (a - 1) * 0.24 : 0.052), { mt: MT.metal, hem: trim }); for (const s of [-1, 1]) S.sheet(4, 6, (u, v) => ({ p: g(at(s * (0.86 + u * 0.62 - v * 0.06), 0.16 - v * (0.125 - u * 0.02), 0.022)), c: v > 0.86 || u < 0.1 ? trim : mt }), { th: 0.006, mt: MT.metal }); S.lock([g([0, 0.262, 0.1]), g([0, 0.31, 0]), g([0, 0.2, -0.17])], 0.024, { c: trim, mt: MT.metal, out: [1, 0, 0], flat: 0.5, fat: 0.4, n: 9 }); }
   if (helm === 'great') {
@@ -85,7 +85,7 @@ export function head(S: Skin, L: Look, B: Build, C: Tone) {
   if (helm === 'mask') { S.sheet(17, 5, (u, v) => { const an = (u - 0.5) * 3.7; return { p: g(at(an, 0.074 - v * 0.084 + Math.cos(an * 0.8) * 0.004, 0.0075)), c: v < 0.1 ? trim : cl }; }, { th: 0.004 }); if (L.horns === undefined) { S.sheet(25, 3, (u, v) => { const an = (u - 0.5) * PI * 2; return { p: g(at(an, 0.156 + v * 0.036, 0.034)), c: v > 0.4 && v < 0.6 ? trim : cl }; }, { th: 0.005 }); for (const s of [-1, 1]) S.lock([g([s * 0.02, 0.17, -0.145]), g([s * 0.05, 0.1, -0.2]), g([s * 0.03, -0.05, -0.19])], 0.026, { c: cl, mt: MT.cloth, flat: 0.25, w: t => (t < 0.1 ? wn : [[I.j1, 1]]) }); } }
   if (L.horns !== undefined) for (const s of [-1, 1]) S.lock([g([s * 0.075, 0.2, 0.0]), g([s * 0.15, 0.25, -0.01]), g([s * 0.19, 0.33, 0.01]), g([s * 0.16, 0.44, 0.05])], 0.032, { c: shade(vivid(L.horns, 1, 0.05), 0.7), tip: vivid(L.horns, 1, 0.2), mt: MT.cloth, flat: 0.95, n: 9 });
   if (L.crown !== undefined) { const cr = vivid(L.crown, 1.3, 0.1); S.grid(18, 2, (u, v) => ({ p: g(at((u / 18) * PI * 2, 0.19 + v * 0.03, 0.034)), c: cr }), { wrapU: true, mt: MT.metal, ref: () => cen }); for (let i = 0; i < 9; i++) { const a = i * 0.698, p = at(a, 0.205, 0.032); S.lock([g(p), g([p[0] * 1.08, 0.27, p[2] * 1.08]), g([p[0] * 1.22, 0.33 + (i % 2) * 0.06, p[2] * 1.22])], 0.026, { c: cr, mt: MT.metal, out: [Math.sin(a), 0, Math.cos(a)], g: 0.15 }); } }
-  S.w0 = w0; void fem;
+  S.w0 = w0; void fem; return own;
 }
 
 /* ---------- Hair ---------- */
