@@ -12,7 +12,7 @@
 | Companions | Loyalty and romance. They can leave, betray you or die. Up to six travel with you; the party fills slowly as the story goes on |
 | Voice | Dry wit, in full and natural sentences. Short lines are for effect, not habit |
 | Combat | Souls-like defence, anime offence |
-| Money | Gold, plus Gilt Threads, earned in play. Gilt buys gold, XP boosts and cosmetics. No real-money purchases exist |
+| Money | Gold, plus Gilt Threads, which are earned in play and can also be bought. A shop for real money sells outfits, gear that keeps to its owner’s level, experience, materials and Gilt. Nothing in the story, no skill and no place is behind it |
 
 ## Systems
 
@@ -25,6 +25,15 @@
 - **Dungeons:** built from a seed. Rooms already cleared stay clear after a defeat, until the whole place is done.
 - **Fairness:** hits within 0.28 seconds of each other are cut to 35%, so volleys cannot kill in one go. Few enemies attack at once.
 - **Dying:** you wake with at least two draughts, so a hard fight does not get harder each time you lose it.
+
+## Shop
+
+- **What is sold** is in `src/data/shop.ts`, and what it costs in `till/goods.js`. The pictures in `src/ui/fits/` come from `node tools/fits.mjs`.
+- **Rules:** the price and the exact contents are shown before paying. No chance, no countdowns, no prices in an invented currency for what costs real money. Everything can be tried on first, on your own hero.
+- **Outfits** (`src/data/outfits.ts`, shapes in `src/game/attire.ts`) change looks only, and each has its own outline. **Sets** (`src/data/arms.ts`) are a weapon, gloves and a charm at their owner’s level, so the best finds stay better. Balanced arena fights ignore all gear.
+- **Experience** comes as vials that run only while you play. The Scholar’s Seal adds a quarter for good.
+- **Orders** are kept by `src/game/shop.ts`. Lasting things count for every legacy on the device; supplies go once to the legacy they were bought for.
+- **Opening it** needs the owner’s own accounts: see `till/README.md`. Until then it is closed, or open for practice with `?shop=practice`.
 
 ## Companions
 

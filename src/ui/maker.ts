@@ -44,7 +44,11 @@ export function maker(ui: Ui, g: Game, h: Hero, o: { slot?: number; over?: (keep
     diff: set(v => { diff = +v; }, false), rnd: set(() => { h.name = pick(NAMES.filter(n => n !== h.name)); }, false), begin: () => close(true)
   };
   stage(); draw();
-  // Dragging anywhere beside the panel turns the figure.
+  spin(ui, g);
+}
+
+/** Dragging anywhere beside the panel turns the figure. */
+export function spin(ui: Ui, g: Game) {
   let px: number | null = null; const P = ui.panel, on = () => P.classList.contains('make'); P.onpointerdown = e => { px = on() && !(e.target as HTMLElement).closest('.mk, button') ? e.clientX : null; }; P.onpointermove = e => { if (px === null || !on()) return; g.turnStage((e.clientX - px) * 0.011, true); px = e.clientX; }; P.onpointerup = P.onpointercancel = P.onpointerleave = () => { px = null; };
 }
 

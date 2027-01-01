@@ -1,0 +1,9 @@
+name = "warrior-legacy-till"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITES = "https://diamondhands89.github.io/Warrior-Legacy/"
+MANAGED = "off"
+
+# STRIPE_KEY is a secret. It is typed in on Cloudflare's own page and never written down here.

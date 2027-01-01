@@ -2,13 +2,15 @@ import type { Element } from '../game/vfx';
 import type { WeaponType } from '../game/rig';
 import type { ModKey, Mods, Stat } from './classes';
 import { pick, rand, type Rng } from '../core/util';
+import { OUTFITS } from './outfits';
+import { ARM } from './arms';
 
 export type Slot = 'weapon' | 'head' | 'chest' | 'hands' | 'legs' | 'charm';
 export const SLOTS: { id: Slot; name: string }[] = [{ id: 'weapon', name: 'Weapon' }, { id: 'head', name: 'Head' }, { id: 'chest', name: 'Chest' }, { id: 'hands', name: 'Hands' }, { id: 'legs', name: 'Legs' }, { id: 'charm', name: 'Charm' }];
 export const RARITY = [
   { name: 'Common', c: '#b9b0a2', m: 1, n: 0 }, { name: 'Fine', c: '#7fb069', m: 1.1, n: 1 }, { name: 'Rare', c: '#5aa0d8', m: 1.22, n: 2 }, { name: 'Epic', c: '#b07be0', m: 1.36, n: 3 }, { name: 'Legendary', c: '#f0a63c', m: 1.55, n: 4 }, { name: 'Mythic', c: '#ff5a48', m: 1.8, n: 5 },
 ];
-export interface Gear { uid: number; slot: Slot; wt?: WeaponType; name: string; ilv: number; rar: number; el?: Element; mods: Mods; up: number; lore?: string; uniq?: string }
+export interface Gear { uid: number; slot: Slot; wt?: WeaponType; name: string; ilv: number; rar: number; el?: Element; mods: Mods; up: number; lore?: string; uniq?: string; /** The bought set it belongs to. Its level follows its owner's. */ set?: string }
 export const gearTier = (ilv: number) => (ilv < 40 ? 0 : ilv < 150 ? 1 : ilv < 380 ? 2 : ilv < 700 ? 3 : 4);
 
 const WNAMES: Record<WeaponType, string[]> = {
@@ -58,11 +60,12 @@ export const UNIQUES: Record<string, Omit<Gear, 'uid' | 'up'>> = {
 };
 /** `ilv` is for things that are as strong as whoever was carrying them. */
 export const uniqueGear = (id: string, ilv?: number): Gear => { const g = { ...JSON.parse(JSON.stringify(UNIQUES[id])), uid: nextUid(), up: 0 }; if (ilv) g.ilv = Math.round(ilv); return g; };
-export const gearPrice = (g: Gear) => Math.round((30 + g.ilv * 9) * [1, 1.8, 3.4, 7, 16, 34][g.rar] * (g.slot === 'weapon' ? 1.3 : 1));
+/** A bought set can be fetched again at any time, so nobody pays gold for it. */
+export const gearPrice = (g: Gear) => g.set ? 0 : Math.round((30 + g.ilv * 9) * [1, 1.8, 3.4, 7, 16, 34][g.rar] * (g.slot === 'weapon' ? 1.3 : 1));
 export const upCost = (g: Gear) => ({ gold: Math.round((40 + g.ilv * 7) * (1 + g.up * 0.6)), ore: 1 + Math.floor(g.up / 2) + Math.floor(g.ilv / 120) });
 export const MAX_UP = 15;
 
-export interface Consumable { id: string; name: string; desc: string; price: number; icon: string; use?: { heal?: number; ki?: number; stam?: number; cure?: boolean; mods?: Mods; dur?: number; xpMul?: number; revive?: boolean; bomb?: Element }; mat?: boolean }
+export interface Consumable { id: string; name: string; desc: string; price: number; icon: string; use?: { heal?: number; ki?: number; stam?: number; cure?: boolean; mods?: Mods; dur?: number; xpMul?: number; drill?: number; revive?: boolean; bomb?: Element }; mat?: boolean }
 export const ITEMS: Consumable[] = [
   { id: 'draught', name: 'Health Draught', desc: 'Restores 40% of health. Tastes of iron and thyme.', price: 40, icon: '♥', use: { heal: 0.4 } },
   { id: 'kidraught', name: 'Ki Draught', desc: 'Restores 50% of ki.', price: 45, icon: '✧', use: { ki: 0.5 } },
@@ -72,20 +75,29 @@ export const ITEMS: Consumable[] = [
   { id: 'firepot', name: 'Kiln Pot', desc: 'A clay pot of bad temper. Explodes in fire at your target.', price: 55, icon: '●', use: { bomb: 'fire' } },
   { id: 'feather', name: 'Swan Feather', desc: 'If you fall while carrying one, you rise once with half health.', price: 400, icon: '❧', use: { revive: true } },
   { id: 'elixir', name: 'Scholar’s Elixir', desc: '+50% experience for ten minutes.', price: 900, icon: '★', use: { xpMul: 0.5, dur: 600 } },
+  { id: 'keen', name: 'Keen Mind', desc: 'Doubles experience for an hour of play. Several in a row add up.', price: 2400, icon: '✦', use: { xpMul: 1, dur: 3600 } },
+  { id: 'drill', name: 'Company Drill', desc: 'For an hour of play, your companions learn twice as fast.', price: 1800, icon: '⚑', use: { drill: 3600 } },
   { id: 'herb', name: 'Redthread Herb', desc: 'Grows where people have been buried in a hurry. Alchemists buy it.', price: 12, icon: '❀', mat: true },
   { id: 'ore', name: 'Dull Ore', desc: 'Smiths use it to improve gear.', price: 35, icon: '⬟', mat: true },
   { id: 'silk', name: 'Choir Silk', desc: 'A thread that hums. Needed to improve gear past +10.', price: 1200, icon: '∿', mat: true },
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i])) as Record<string, Consumable>;
 
-/** Gilt Threads: the premium currency. Earned in play; no real-money purchase exists in this build. */
-export interface StoreEntry { id: string; name: string; desc: string; cost: number; kind: 'gold' | 'boost' | 'mantle' | 'outfit' | 'aura' | 'item'; v: any }
+/** Gilt Threads are earned in play, and can also be bought. What is marked `cash` is only sold in the shop that takes real money: see shop.ts. */
+export interface StoreEntry { id: string; name: string; desc: string; cost: number; kind: 'gold' | 'boost' | 'mantle' | 'outfit' | 'aura' | 'item'; v: any; cash?: boolean }
 export const STORE: StoreEntry[] = [
   { id: 'g1', name: 'Purse of gold', desc: 'Gold scaled to your level.', cost: 10, kind: 'gold', v: 1 }, { id: 'g2', name: 'Strongbox of gold', desc: 'Six purses for the price of five.', cost: 50, kind: 'gold', v: 6 }, { id: 'g3', name: 'Tax wagon of gold', desc: 'Nobody will ask.', cost: 200, kind: 'gold', v: 28 },
   { id: 'x1', name: 'Keen Mind, 30 minutes', desc: 'Doubles experience while you play.', cost: 20, kind: 'boost', v: 1800 }, { id: 'x2', name: 'Keen Mind, 3 hours', desc: 'Doubles experience while you play.', cost: 90, kind: 'boost', v: 10800 },
   { id: 'i1', name: 'Swan Feather trio', desc: 'Three second chances.', cost: 25, kind: 'item', v: ['feather', 3] }, { id: 'i2', name: 'Choir Silk, five threads', desc: 'For work past +10.', cost: 40, kind: 'item', v: ['silk', 5] },
-  { id: 'm_red', name: 'Mantle: As Found', desc: 'Old red, the colour it chose.', cost: 0, kind: 'mantle', v: 0xa8261c }, { id: 'm_black', name: 'Mantle: Widow’s Weeds', desc: 'Black lines, with coals at the bottom of them.', cost: 60, kind: 'mantle', v: 0x1c1618 }, { id: 'm_white', name: 'Mantle: First Snow', desc: 'White as an old scar, and accusing.', cost: 60, kind: 'mantle', v: 0xe4e2da }, { id: 'm_teal', name: 'Mantle: Drowned Ink', desc: 'Still damp, somehow.', cost: 80, kind: 'mantle', v: 0x1f6a6a }, { id: 'm_gold', name: 'Mantle: Coronation', desc: 'For people with plans.', cost: 150, kind: 'mantle', v: 0xc9942c },
+  { id: 'm_red', name: 'Mantle: As Found', desc: 'Old red, the colour it chose.', cost: 0, kind: 'mantle', v: 0xa8261c }, { id: 'm_black', name: 'Mantle: Widow’s Weeds', desc: 'Black lines, with coals at the bottom of them.', cost: 60, kind: 'mantle', v: 0x1c1618 }, { id: 'm_white', name: 'Mantle: First Snow', desc: 'White as an old scar, and accusing.', cost: 60, kind: 'mantle', v: 0xe4e2da }, { id: 'm_teal', name: 'Mantle: Drowned Ink', desc: 'Still damp, somehow.', cost: 80, kind: 'mantle', v: 0x1f6a6a }, { id: 'm_gold', name: 'Mantle: Coronation', desc: 'For people with plans.', cost: 150, kind: 'mantle', v: 0xc9942c }, { id: 'm_violet', name: 'Mantle: Bruised Dusk', desc: 'The sky, shortly after losing an argument.', cost: 80, kind: 'mantle', v: 0x6a3aa8 }, { id: 'm_green', name: 'Mantle: Verdigris', desc: 'What happens to copper, and to promises.', cost: 80, kind: 'mantle', v: 0x3a8a5a }, { id: 'm_rose', name: 'Mantle: Rose Court', desc: 'It blushes. You will not be told why.', cost: 110, kind: 'mantle', v: 0xd84a78 },
   { id: 'o_class', name: 'Outfit: Class Colours', desc: 'What you set out in.', cost: 0, kind: 'outfit', v: null }, { id: 'o_road', name: 'Outfit: Road Dust', desc: 'Ochre and leather, honestly earned.', cost: 40, kind: 'outfit', v: [0xa9803f, 0x4b3826] }, { id: 'o_night', name: 'Outfit: Roofrunner', desc: 'Dark greys. Very difficult to have an alibi in.', cost: 70, kind: 'outfit', v: [0x2e3036, 0x17181c] }, { id: 'o_court', name: 'Outfit: Vale Courtier', desc: 'Plum and cream.', cost: 90, kind: 'outfit', v: [0x6a2f55, 0xe0d4bd] }, { id: 'o_sea', name: 'Outfit: Tidebound', desc: 'Deep blue with salt-white trim.', cost: 90, kind: 'outfit', v: [0x24506e, 0xcfd9dc] },
   { id: 'a_none', name: 'Aura: Choir', desc: 'Surge in the colour of your loudest voice.', cost: 0, kind: 'aura', v: null }, { id: 'a_radiant', name: 'Aura: Sunborn', desc: 'A gold blaze when you Surge.', cost: 120, kind: 'aura', v: 'radiant' }, { id: 'a_storm', name: 'Aura: Stormborn', desc: 'Violet lightning when you Surge.', cost: 120, kind: 'aura', v: 'storm' }, { id: 'a_shadow', name: 'Aura: Nightborn', desc: 'Black fire when you Surge.', cost: 120, kind: 'aura', v: 'shadow' },
+  ...([['u_fire', 'Emberborn', 'Sparks and a rising heat when you Surge.', 'fire'], ['u_frost', 'Rimeborn', 'Frost runs along the ground when you Surge.', 'frost'], ['u_wind', 'Galeborn', 'A pale, turning wind when you Surge.', 'wind'], ['u_stone', 'Stoneborn', 'The ground takes your side when you Surge.', 'stone'], ['u_venom', 'Thornborn', 'Green and patient, when you Surge.', 'venom']] as const).map(([id, n, desc, v]): StoreEntry => ({ id, name: `Aura: ${n}`, desc, cost: 0, kind: 'aura', v, cash: true })),
+  ...OUTFITS.map((o): StoreEntry => ({ id: o.id, name: o.name, desc: o.desc, cost: 0, kind: 'outfit', v: o.look, cash: true })),
 ];
+/** One thing that is worn, whichever shop it came from. */
+export const WORN = Object.fromEntries(STORE.map(e => [e.id, e])) as Record<string, StoreEntry>;
+
+/** The pieces of a bought set, made for one hero. */
+export function armsFor(id: string, lv: number, wt: WeaponType): Gear[] { const a = ARM[id]; return (['weapon', 'hands', 'charm'] as const).map(slot => ({ uid: nextUid(), slot, ...(slot === 'weapon' ? { wt } : {}), name: a[slot], ilv: lv, rar: 4, el: a.el, mods: { ...a.mods[slot] }, up: 0, lore: a.desc, set: id })); }
 export const statOf = (m: ModKey) => m as Stat;

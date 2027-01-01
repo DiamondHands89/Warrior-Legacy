@@ -31,7 +31,7 @@ export const ahead = (s: GameState, id: string) => (dealOf(s, id) ? 2 + Math.flo
 /** Everyone learns from a fight they were in, and a little from the stories told about it at camp. They trail you slightly, and never pass you unless they joined ahead or are paid to. `n` is what is left for you. */
 export function teach(s: GameState, n: number): { id: string; lv: number }[] {
   const up: { id: string; lv: number }[] = [];
-  for (const id of s.roster) { const m = mate(s, id), here = s.party.includes(id), D = dealOf(s, id), top = s.lv + ahead(s, id), gap = top - m.lv, k = (here ? 0.6 : 0.3) * (D ? D.learn / (1 - D.cut) : 1) * clamp(1 + gap / (3 + s.lv * 0.04), 0.15, 5); m.xp += Math.round(n * k); if (here) m.fights++;
+  for (const id of s.roster) { const m = mate(s, id), here = s.party.includes(id), D = dealOf(s, id), top = s.lv + ahead(s, id), gap = top - m.lv, k = (here ? 0.6 : 0.3) * (D ? D.learn / (1 - D.cut) : 1) * clamp(1 + gap / (3 + s.lv * 0.04), 0.15, 5); m.xp += Math.round(n * k * (s.drill > 0 ? 2 : 1)); if (here) m.fights++;
     const was = m.lv; while (m.xp >= need(m.lv)) { if (m.lv >= Math.max(top, COMP[id].joins)) { m.xp = Math.min(m.xp, need(m.lv) - 1); break; } m.xp -= need(m.lv); m.lv++; m.pts[m.focus]++; } if (m.lv > was) up.push({ id, lv: m.lv }); }
   return up;
 }

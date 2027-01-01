@@ -11,6 +11,12 @@ Act Four waits for a look at Acts Two and Three, and for these:
 
 The questions with their options are in `src/map/plan.ts` and can be answered on the story map.
 
+## The shop, for the owner to do
+
+- Open the accounts and connect the till, first with test payments (`till/README.md`).
+- Look over the prices in `till/goods.js`.
+- Decide about sales tax, refunds, and an address for questions.
+
 ## Only real devices can show
 - Two or more people on different networks. Everything between players has been tested between separate browsers on one computer.
 - The game on an iPhone: sound with the silent switch on, frame rate in a raid, and whether the page stays connected while an answer is being sent from another app.

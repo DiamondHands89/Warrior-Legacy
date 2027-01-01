@@ -1,0 +1,22 @@
+// Everything that is sold for real money: what it is called on the receipt, and its price in US cents.
+// The game and the payment service both read this file, so the price on the button is the price that is charged.
+// To change a price, change it here: nothing else has to be touched.
+const GOODS = {
+  // Outfits
+  w_ronin: ['Outfit: The Straw Hat’s Debt', 499], w_swan: ['Outfit: Swan of the Ninth Lake', 799], w_drake: ['Outfit: Cinderwyrm', 799], w_fox: ['Outfit: Five-Tail Shrinekeeper', 799], w_moth: ['Outfit: The Moth Witch', 799], w_drums: ['Outfit: Thunder’s Apprentice', 699],
+  w_corsair: ['Outfit: Admiral of No Fleet', 499], w_frost: ['Outfit: The Winter Sovereign', 699], w_gear: ['Outfit: Keeper of the Hours', 699], w_lantern: ['Outfit: The Lamplighter’s Long Walk', 599], w_wolf: ['Outfit: Last of the Grey Pack', 599], w_bone: ['Outfit: The Ossuary Prince', 699],
+  w_rose: ['Outfit: Duellist of the Rose Court', 599], w_sun: ['Outfit: Herald of the Long Noon', 799], w_shade: ['Outfit: Nobody in Particular', 399], w_stag: ['Outfit: The Hollow Stag', 599], w_tide: ['Outfit: Court of the Sunken Bell', 699], w_fool: ['Outfit: The Regent’s Last Fool', 399],
+  w_banner: ['Outfit: Marshal of Two Banners', 599], w_kite: ['Outfit: The Kitemaker’s Child', 499], w_glass: ['Outfit: Saint of Broken Glass', 599], w_sand: ['Outfit: Walker of the Glass Dunes', 499], w_scale: ['Outfit: What the River Kept', 699],
+  // Gear
+  s_storm: ['Gear: Stormglass arms', 799], s_briar: ['Gear: Briar arms', 799], s_ember: ['Gear: Wyrmtooth arms', 799], s_moon: ['Gear: Halfmoon arms', 799], s_grave: ['Gear: Gravegilt arms', 799],
+  // Experience
+  x_three: ['Keen Mind, 3 hours', 99], x_twelve: ['Keen Mind, 12 hours', 299], x_forty: ['Keen Mind, 40 hours', 799], x_drill: ['Company Drill, 10 hours', 299], x_seal: ['The Scholar’s Seal', 999],
+  // Materials and supplies
+  p_smith: ['Smith’s crate', 199], p_forge: ['Master smith’s wagon', 499], p_silk: ['Bolt of Choir Silk', 599], p_field: ['Field surgeon’s chest', 199], p_camp: ['Quartermaster’s hamper', 199], p_grand: ['The whole supply train', 999],
+  // Gilt Threads and auras
+  g_100: ['100 Gilt Threads', 99], g_550: ['550 Gilt Threads', 499], g_1200: ['1,200 Gilt Threads', 999], g_2600: ['2,600 Gilt Threads', 1999],
+  u_fire: ['Surge aura: Emberborn', 199], u_frost: ['Surge aura: Rimeborn', 199], u_wind: ['Surge aura: Galeborn', 199], u_stone: ['Surge aura: Stoneborn', 199], u_venom: ['Surge aura: Thornborn', 199],
+  // Bundles
+  k_start: ['Traveller’s bundle', 799], k_arms: ['The full armoury', 2499], k_robe: ['The full wardrobe', 4999],
+};
+export default GOODS;

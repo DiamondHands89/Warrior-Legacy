@@ -1,3 +1,4 @@
+import { ARM } from '../data/arms';
 import { AWAKE_LV, CLASS, CLASSES, STATS, type ModKey, type Stat, MODNAME } from '../data/classes';
 import { ITEM, STORE, type Gear, type Slot } from '../data/items';
 import { COMP, VOICES } from '../data/people';
@@ -38,7 +39,7 @@ function readHero(o: any): Hero | null {
 }
 const SLOTS: Slot[] = ['weapon', 'head', 'chest', 'hands', 'legs', 'charm'], WT = ['sword', 'greatsword', 'daggers', 'spear', 'staff', 'bow', 'gauntlets', 'hammer', 'scythe'], EL = ['physical', 'fire', 'frost', 'storm', 'stone', 'wind', 'shadow', 'radiant', 'venom'];
 function readGear(o: any, slot: Slot): Gear | undefined {
-  if (!o || typeof o !== 'object') return; const g: Gear = { uid: 0, slot, name: tidy(o.name, 'Gear', 48), ilv: int(o.ilv, 1, MAX_LV + 60), rar: int(o.rar, 0, 5), up: int(o.up, 0, 20), mods: {} }; if (slot === 'weapon') { if (!WT.includes(o.wt)) return; g.wt = o.wt; } if (EL.includes(o.el)) g.el = o.el;
+  if (!o || typeof o !== 'object') return; const g: Gear = { uid: 0, slot, name: tidy(o.name, 'Gear', 48), ilv: int(o.ilv, 1, MAX_LV + 60), rar: int(o.rar, 0, 5), up: int(o.up, 0, 20), mods: {} }; if (slot === 'weapon') { if (!WT.includes(o.wt)) return; g.wt = o.wt; } if (EL.includes(o.el)) g.el = o.el; if (has(ARM, o.set)) g.set = o.set;
   for (const [k, v] of Object.entries(obj(o.mods)).slice(0, 14)) if (has(MODNAME, k)) g.mods[k as ModKey] = num(v, -1, 2, 0); return g;
 }
 /** Known skills only, each once. */

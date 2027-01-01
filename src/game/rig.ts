@@ -3,6 +3,7 @@ import type { V3 } from '../world/geo';
 import { arrowGeo, humanBuild, markPatch, weaponGeo, type Build } from './body';
 import { BB, BEAST, BI, HI, HUM, WB, WI, WISP } from './tailor';
 import { body, bodyKey, wear, mien, mienKey, type Face } from './fitting';
+import type { Wear } from './attire';
 import { hasFace } from './face';
 import { EYE, LIP } from './facemap';
 import { Mark } from './mark';
@@ -17,6 +18,7 @@ import { clamp, damp, lerp, hashStr } from '../core/util';
 export interface Look {
   kind?: 'human' | 'beast' | 'wisp' | 'drake';
   skin?: number; hair?: number; hairStyle?: string; cloth?: number; cloth2?: number; metal?: number; armor?: number; helm?: string;
+  /** What an outfit adds to the outline: a hat, something on the back, the shoulders, the hem. */ wear?: Wear;
   cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; /** What a giant of stone is overgrown with, or was once part of. */ crust?: 'moss' | 'slag' | 'ice' | 'bell' | 'loom' | 'ruin'; /** Something that stands where it was put, instead of a spirit. */ post?: 'vent' | 'anchor'; scale?: number; bulk?: number; fem?: boolean;
   fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; /** Which beard, by name; `true` is a full one. */ beard?: boolean | string; crown?: number; eye?: number; scar?: boolean;
   /* Physique and face; the names are in figure.ts. Whatever is missing is chosen from the other features. */
@@ -28,7 +30,7 @@ export type { BoneDef } from './tailor';
 
 /* ---------- Weapons ---------- */
 export type WeaponType = 'sword' | 'greatsword' | 'daggers' | 'spear' | 'staff' | 'bow' | 'gauntlets' | 'hammer' | 'scythe';
-export interface WeaponLook { type: WeaponType; tier?: number; tint?: number; glow?: number; shield?: number; /** A gauntlet that stops at the wrist. */ short?: boolean }
+export interface WeaponLook { type: WeaponType; tier?: number; tint?: number; glow?: number; shield?: number; /** Ornaments of a set that was bought. */ skin?: 'storm' | 'briar' | 'ember' | 'moon' | 'grave'; /** A gauntlet that stops at the wrist. */ short?: boolean }
 export const WLEN: Record<WeaponType, number> = { sword: 0.98, greatsword: 1.52, daggers: 0.55, spear: 1.6, staff: 1.2, bow: 0.3, gauntlets: 0.15, hammer: 1.15, scythe: 1.25 };
 
 interface Spring { a: number; v: number }

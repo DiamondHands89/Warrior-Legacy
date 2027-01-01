@@ -22,7 +22,7 @@ export interface GameState {
   skills: Record<string, number>; load: (string | null)[]; page: number; equip: Partial<Record<Slot, Gear>>; bag: Gear[]; items: Record<string, number>; quick: string; gold: number; gilt: number;
   axes: [number, number, number, number]; voices: Record<string, number>; flags: Record<string, any>; quests: Record<string, QuestSt>; track: string;
   party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; mates: Record<string, Mate>; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
-  x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
+  x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; /** Seconds in which companions learn twice as fast. */ drill: number; /** The Scholar's Seal: a quarter more experience, for good. */ seal: boolean; /** Purchases already handed over to this legacy, by order, and the orders whose lasting things it may use. */ got: string[]; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
   /** Every choice so far, every option ever tried (replays included), and when each chapter ended: level, seconds played. */
   past: Memory[]; seen: Record<string, number[]>; ended: Record<string, [number, number]>;
 }
@@ -31,7 +31,7 @@ export function newState(hero: Hero, slot: number, diff: number): GameState {
   return { v: SAVE_V, slot, hero, diff, lv: 1, xp: 0, sp: 3, kp: 1, alloc: { mig: 0, vig: 0, fin: 0, arc: 0, spi: 0, res: 0 }, awake: [], skills, load: [...c.skills, null, null, null, null, null], page: 0,
     equip: { weapon: { ...makeGear(1, 0, 'weapon', c.weapon, () => 0.5) }, chest: makeGear(1, 0, 'chest', undefined, () => 0.5) }, bag: [], items: { draught: 3, kidraught: 1 }, quick: 'draught', gold: 25, gilt: 20,
     axes: [0, 0, 0, 0], voices: Object.fromEntries(VOICES.map(v => [v.id, 0])), flags: {}, quests: {}, track: '', party: [], roster: [], bonds: {}, romance: '', mates: {}, found: [], opened: [], kills: {}, slain: 0, deaths: 0,
-    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {}, past: [], seen: {}, ended: {} };
+    x: 3, z: 711, time: 0.33, hp: 1, play: 0, boost: 0, boostMul: 1, drill: 0, seal: false, got: [], cos: { mantle: 'm_red', outfit: 'o_class', aura: 'a_none', own: ['m_red', 'o_class', 'a_none'] }, feats: [], codex: [], tut: {}, past: [], seen: {}, ended: {} };
 }
 
 /* ---------- Progression ---------- */
@@ -64,9 +64,13 @@ export const mitigate = (raw: number, def: number, atkLv: number) => raw * (1 - 
 export const foeHp = (lv: number, m: number, diff: number) => Math.round((95 + lv * 41) * m * [0.75, 1, 1.35][diff]);
 export const foeAtk = (lv: number, m: number, diff: number) => (27 + lv * 5) * m * [0.65, 1, 1.4][diff];
 
+/** Adds a spell of faster learning to whatever is left of the last one. The stronger of the two sets the pace, and the time is stretched or shortened so that nothing is lost. */
+export function hasten(s: GameState, secs: number, mul: number) { const had = s.boost > 0 ? s.boost * s.boostMul : 0, top = Math.max(mul, s.boost > 0 ? s.boostMul : 0); s.boost = Math.round((had + secs * mul) / top); s.boostMul = top; }
+/** Bought gear is always as strong as its owner's level. */
+export function keepPace(s: GameState) { for (const g of [...s.bag, ...Object.values(s.equip)]) if (g?.set) g.ilv = Math.max(g.ilv, s.lv); }
 export function gainXp(s: GameState, n: number) {
-  if (s.lv >= MAX_LV) return 0; n *= 1 + (s.boost > 0 ? s.boostMul : 0); s.xp += Math.round(n); let up = 0;
-  while (s.lv < MAX_LV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 3; s.kp++; up++; } if (s.lv >= MAX_LV) s.xp = 0; return up;
+  if (s.lv >= MAX_LV) return 0; n *= 1 + (s.boost > 0 ? s.boostMul : 0) + (s.seal ? 0.25 : 0); s.xp += Math.round(n); let up = 0;
+  while (s.lv < MAX_LV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 3; s.kp++; up++; } if (up) keepPace(s); if (s.lv >= MAX_LV) s.xp = 0; return up;
 }
 export const canAwaken = (s: GameState) => { const t = s.awake.length; return t < 5 && s.lv >= AWAKE_LV[t]; };
 export function awaken(s: GameState, id: string) { const t = s.awake.length; if (!canAwaken(s) || s.gold < awakeCost(t) || !CLASS[s.hero.cls].tree[t].some(a => a.id === id)) return false; s.gold -= awakeCost(t); s.awake.push(id); return true; }

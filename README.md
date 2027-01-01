@@ -45,5 +45,6 @@ Gamepads work too.
 - `src/core/`: sound (all generated in code), input
 - `src/ui/`: HUD, menus, icons
 - `src/map/`: the story map, a flow chart of every scene and choice that can be played without the combat. See [docs/STORY_MAP.md](docs/STORY_MAP.md)
+- `till/`: the prices of the shop, and the small service that takes payments. See [till/README.md](till/README.md) for how to open it. `?shop=practice` behind the address of the game opens it with pretend money
 - [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned
 - [docs/TODO.md](docs/TODO.md): what is still open
