@@ -7,6 +7,12 @@ const GOODS = {
   w_corsair: ['Outfit: Admiral of No Fleet', 499], w_frost: ['Outfit: The Winter Sovereign', 699], w_gear: ['Outfit: Keeper of the Hours', 699], w_lantern: ['Outfit: The Lamplighter’s Long Walk', 599], w_wolf: ['Outfit: Last of the Grey Pack', 599], w_bone: ['Outfit: The Ossuary Prince', 699],
   w_rose: ['Outfit: Duellist of the Rose Court', 599], w_sun: ['Outfit: Herald of the Long Noon', 799], w_shade: ['Outfit: Nobody in Particular', 399], w_stag: ['Outfit: The Hollow Stag', 599], w_tide: ['Outfit: Court of the Sunken Bell', 699], w_fool: ['Outfit: The Regent’s Last Fool', 399],
   w_banner: ['Outfit: Marshal of Two Banners', 599], w_kite: ['Outfit: The Kitemaker’s Child', 499], w_glass: ['Outfit: Saint of Broken Glass', 599], w_sand: ['Outfit: Walker of the Glass Dunes', 499], w_scale: ['Outfit: What the River Kept', 699],
+  w_peacock: ['Outfit: The Ambassador’s Better Half', 899], w_scare: ['Outfit: The Scarecrow Who Left', 599], w_diver: ['Outfit: Salvage Rights', 799], w_puppet: ['Outfit: Cut the Strings', 699], w_spider: ['Outfit: Lady of Eight Appointments', 899], w_tin: ['Outfit: The Tin Lieutenant', 699],
+  w_shogun: ['Outfit: General of the Empty Castle', 799], w_bee: ['Outfit: Her Majesty’s Beekeeper', 799], w_rabbit: ['Outfit: The Rabbit in the Moon', 799], w_toad: ['Outfit: The Toadstool Parson', 599], w_phoenix: ['Outfit: Third Time’s the Charm', 999], w_plague: ['Outfit: The Doctor Will See You', 599],
+  w_ram: ['Outfit: The Shepherd Who Won', 499], w_opera: ['Outfit: The Ghost in Box Five', 499], w_pumpkin: ['Outfit: The Harvest Collects', 599], w_koi: ['Outfit: The Carp That Climbed', 799], w_stars: ['Outfit: The Night Accountant', 899], w_queen: ['Outfit: The Queen of Somewhere', 699],
+  w_lion: ['Outfit: Pride of the Southern Gate', 699], w_parasol: ['Outfit: Rain on the Ninth Bridge', 599], w_crow: ['Outfit: The Seventh of Seven Crows', 799], w_organ: ['Outfit: The One-Person Choir', 799], w_tree: ['Outfit: The Orchard Walks at Night', 899], w_needle: ['Outfit: The Tailor’s Revenge', 599],
+  w_wax: ['Outfit: Vigil', 599], w_bull: ['Outfit: The Maze’s Only Resident', 499], w_turtle: ['Outfit: Older Than the River', 699], w_scorp: ['Outfit: The Sting in the Tale', 699], w_ship: ['Outfit: The Ship Herself', 899], w_storm: ['Outfit: Partly Cloudy', 499],
+  w_weigher: ['Outfit: The Weigher of Hearts', 799], w_chef: ['Outfit: Knife Skills', 499], w_cuckoo: ['Outfit: On the Hour', 699], w_letters: ['Outfit: Dead Letter Office', 599], w_cactus: ['Outfit: The Last Green Thing', 499], w_fans: ['Outfit: Four Winds, One Dancer', 799],
   // Gear
   s_storm: ['Gear: Stormglass arms', 799], s_briar: ['Gear: Briar arms', 799], s_ember: ['Gear: Wyrmtooth arms', 799], s_moon: ['Gear: Halfmoon arms', 799], s_grave: ['Gear: Gravegilt arms', 799],
   // Experience
@@ -30,6 +36,6 @@ const GOODS = {
   t_stormeye: ['Skill: The Eye of It', 699], t_swansover: ['Skill: The Swans Go Over', 699], t_nineofyou: ['Skill: Nine of You', 699], t_looksback: ['Skill: What Looks Back', 699], t_letmorning: ['Skill: Let There Be Morning', 699],
   t_sixwings: ['Skill: Six Wings', 699], t_gardenwakes: ['Skill: The Garden Wakes', 699], t_threeheads: ['Skill: Three Polite Heads', 699],
   // Bundles
-  k_start: ['Traveller’s bundle', 799], k_arms: ['The full armoury', 2499], k_robe: ['The full wardrobe', 4999], k_pass: ['All sixteen premium passives', 10000], k_arts: ['All eighteen premium skills', 7999],
+  k_start: ['Traveller’s bundle', 799], k_arms: ['The full armoury', 2499], k_robe: ['The full wardrobe', 9999], k_pass: ['All sixteen premium passives', 10000], k_arts: ['All eighteen premium skills', 7999],
 };
 export default GOODS;

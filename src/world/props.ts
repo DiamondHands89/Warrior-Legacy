@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DYES } from '../data/clothes';
 import { Geo, P, paintMat, type V3 } from './geo';
 import { Terrain } from './terrain';
 import { fbm, hashStr, rand, rng, type Rng } from '../core/util';
@@ -116,11 +117,14 @@ function house(g: Geo, S: typeof STYLE.farm, st: string, w: number, d: number, h
   if (st !== 'storm' && r() > 0.3) g.add(P.box(), S.stone, [w * 0.28, lift + h * 1.6, -d * 0.2], [0.8, h * 1.1, 0.8], [0, 0, 0], { jit: 0.05 });
 }
 function lamp(g: Geo, c: number, x: number, y: number, z: number) { g.add(P.cyl(0.8, 5), 0x3a332d, [x, y + 1.4, z], [0.09, 2.8, 0.09]); g.add(P.oct(), c, [x, y + 2.95, z], [0.22, 0.32, 0.22], [0, 0, 0], { glow: 1.6 }); g.add(P.cone(5), 0x3a332d, [x, y + 3.35, z], [0.32, 0.25, 0.32]); }
-function stall(g: Geo, cloth: number, x: number, y: number, z: number, a: number) {
+function stall(g: Geo, cloth: number, x: number, y: number, z: number, a: number, hung?: number[]) {
   const b = g.base.clone(); g.base.multiply(new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z));
   g.add(P.box(), 0x6d5038, [0, 0.55, 0.5], [3, 1.1, 0.9]); for (const i of [-1, 1]) { g.add(P.box(), 0x59402f, [i * 1.45, 1.3, 0.9], [0.12, 2.6, 0.12]); g.add(P.box(), 0x59402f, [i * 1.45, 1.5, -0.9], [0.12, 3, 0.12]); }
   for (let i = 0; i < 6; i++) g.add(P.box(), i % 2 ? 0xe5d9bf : cloth, [-1.38 + i * 0.55, 2.8, 0], [0.55, 0.07, 2.5], [0.2, 0, 0]);
-  for (let i = 0; i < 6; i++) g.add(P.ico(0), [0xb8483a, 0xd8a440, 0x5a7a45, 0x6a8a9c][i % 4], [-1.2 + i * 0.48, 1.22, 0.45], 0.17, [i, i, 0]);
+  if (hung) { // rolls of cloth on the table, and finished things on a rail to either side
+    hung.slice(0, 6).forEach((c, i) => g.add(P.cyl(1, 8), c, [-1.15 + i * 0.46, 1.24, 0.5], [0.15, 0.8, 0.15], [1.57, 0, 0]));
+    for (const s of [-1, 1]) { g.add(P.box(), 0x59402f, [s * 2.45, 1.05, 0.75], [0.1, 2.1, 0.1]); g.add(P.box(), 0x59402f, [s * 1.95, 2.02, 0.75], [1.1, 0.08, 0.08]); for (let i = 0; i < 2; i++) { const c = hung[(i * 2 + (s > 0 ? 4 : 0)) % hung.length], X = s * (1.72 + i * 0.44); g.add(P.box(), c, [X, 1.66, 0.75], [0.36, 0.62, 0.14]); g.add(P.box(), hung[(i * 2 + 1 + (s > 0 ? 4 : 0)) % hung.length], [X, 1.08, 0.75], [0.42, 0.56, 0.17]); g.add(P.box(), 0x4a382c, [X, 1.35, 0.75], [0.38, 0.05, 0.16]); } }
+  } else for (let i = 0; i < 6; i++) g.add(P.ico(0), [0xb8483a, 0xd8a440, 0x5a7a45, 0x6a8a9c][i % 4], [-1.2 + i * 0.48, 1.22, 0.45], 0.17, [i, i, 0]);
   g.base.copy(b);
 }
 
@@ -160,8 +164,12 @@ export class Settlements {
     this.circles.push({ x: p.x + 6, z: p.z + 5, r: 1.6 });
     if (st === 'town' || st === 'iron') { g.add(P.cyl(0.9, 8), S.stone, [p.x + 6, y + 0.6, p.z + 5], [1.6, 1.4, 1.6]); g.add(P.cyl(0.7, 6), 0x7d8a82, [p.x + 6, y + 2.6, p.z + 5], [0.5, 2.8, 0.5]); g.add(P.ico(0), 0x7d8a82, [p.x + 6, y + 4.3, p.z + 5], 0.4); g.add(P.box(), 0x7d8a82, [p.x + 6.7, y + 3.7, p.z + 5], [0.14, 3.4, 0.2], [0, 0, 0.1]); }
     else { g.add(P.cyl(0.95, 9), S.stone, [p.x + 6, y + 0.4, p.z + 5], [1.3, 1.1, 1.3]); g.add(P.cyl(1, 9), 0x2a3d44, [p.x + 6, y + 0.96, p.z + 5], [1, 0.03, 1]); for (const i of [-1, 1]) g.add(P.box(), S.wood, [p.x + 6 + i * 1.15, y + 1.4, p.z + 5], [0.16, 2.4, 0.16]); g.add(P.prism(), S.roof, [p.x + 6, y + 2.5, p.z + 5], [3, 0.8, 1.8]); }
-    const ns = st === 'town' || st === 'iron' ? 4 : 2;
+    const big4 = st === 'town' || st === 'iron', ns = big4 ? 4 : 2;
     for (let i = 0; i < ns; i++) { const a = 2.2 + i * (st === 'town' || st === 'iron' ? 0.62 : 0.75), d = F * 0.27, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, f = Math.atan2(p.x - x, p.z - z); stall(g, [0xa8392e, 0x2f6a72, 0xb98a34, 0x5b7a48][i], x, y, z, f); this.boxes.push({ x, z, hw: 1.7, hd: 1.1, a: f }); sp.stalls.push({ x: x + Math.sin(f) * 2.3, z: z + Math.cos(f) * 2.3, a: f, bx: x - Math.sin(f) * 0.5, bz: z - Math.cos(f) * 0.5 }); }
+    { // The tailor sets up wherever there is room left round the square
+      for (let i = 0; i < 40; i++) { const a = 2.2 + (big4 ? 2.48 : 1.5) + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.14, d = F * (big4 ? 0.31 : 0.33), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, f = Math.atan2(p.x - x, p.z - z), side = (k: number) => this.t.onRoad(x + Math.cos(f) * k, z - Math.sin(f) * k); if (i < 39 && (side(0) > 0 || side(2.6) > 0 || side(-2.6) > 0 || this.boxes.some(b => Math.hypot(b.x - x, b.z - z) < 3.4 + Math.max(b.hw, b.hd)) || this.circles.some(c => Math.hypot(c.x - x, c.z - z) < 3 + c.r))) continue;
+        stall(g, DYES[p.id][1].c[0], x, y, z, f, DYES[p.id].flatMap(q => [q.c[0], q.c[2]])); this.boxes.push({ x, z, hw: 2.6, hd: 1.1, a: f }); sp.stalls.push({ x: x + Math.sin(f) * 2.3, z: z + Math.cos(f) * 2.3, a: f, bx: x - Math.sin(f) * 0.5, bz: z - Math.cos(f) * 0.5 }); break; }
+    }
     for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.2, d = F * (i % 2 ? 0.36 : 0.68), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (this.t.onRoad(x, z) > 0.5 || this.boxes.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 1)) continue; lamp(g, S.lamp, x, y, z); this.lamps.push(new THREE.Vector3(x, y + 3, z)); this.circles.push({ x, z, r: 0.2 }); }
     for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = F * rand(0.3, 0.95, r), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (this.t.onRoad(x, z) > 0.1 || this.boxes.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 1.4)) continue; const k = r(); if (k < 0.4) g.add(P.cyl(0.9, 8), S.wood, [x, y + 0.5, z], [0.42, 1, 0.42], [0, 0, 0], { top: 0x8a6a4a }); else if (k < 0.7) g.add(P.box(), 0x7d5f42, [x, y + 0.4, z], [0.9, 0.8, 0.9], [0, r() * 3, 0]); else g.add(P.cyl(1, 8), 0xc9a95a, [x, y + 0.45, z], [0.7, 1, 0.7], [1.57, r() * 3, 0]); this.circles.push({ x, z, r: 0.5 }); }
     // Walls or fences

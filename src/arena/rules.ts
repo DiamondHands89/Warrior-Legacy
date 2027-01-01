@@ -1,6 +1,6 @@
 import { ARM } from '../data/arms';
 import { AWAKE_LV, CLASS, CLASSES, STATS, type ModKey, type Stat, MODNAME } from '../data/classes';
-import { ITEM, STORE, type Gear, type Slot } from '../data/items';
+import { ITEM, WORN, type Gear, type Slot } from '../data/items';
 import { COMP, VOICES } from '../data/people';
 import { HIRED } from './hired';
 import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
@@ -52,7 +52,7 @@ export function readCard(o: any): Card | null {
   try {
     const hero = readHero(o?.hero); if (!hero) return null; const lv = int(o.lv, 1, MAX_LV), skills: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(o.skills)).slice(0, 90)) if (has(SKILL, k)) skills[k] = int(v, 1, MAX_RANK); const equip: Card['equip'] = {}; for (const k of SLOTS) { const g = readGear(o.equip?.[k], k); if (g) equip[k] = g; }
     const comps = [...new Set(list(o.comps, PARTY_MAX).filter(c => has(COMP, c)))] as string[], mates: Record<string, Mate> = {}, bonds: Record<string, number> = {}; for (const c of comps) { bonds[c] = num(o.bonds?.[c], -100, 100, 0); const m = obj(o.mates?.[c]), p = obj(m.pts); mates[c] = { lv: int(m.lv, 1, MAX_LV, lv), xp: 0, focus: has(FOCUS, m.focus) ? m.focus : 'strike', pts: { strike: int(p.strike, 0, MAX_LV), guard: int(p.guard, 0, MAX_LV), craft: int(p.craft, 0, MAX_LV) }, steps: int(m.steps, 0, COMP[c].steps.length), fights: 0, since: 0, log: [] }; }
-    const cos = (k: string, kind: string, d: string) => (STORE.some(q => q.id === o.cos?.[k] && q.kind === kind) ? o.cos[k] : d), alloc = Object.fromEntries(STATS.map(q => [q.id, int(o.alloc?.[q.id], 0, 3 * MAX_LV + 60)])) as Record<Stat, number>; if (Object.values(alloc).reduce((a, b) => a + b, 0) > 3 * lv + 60) for (const k in alloc) alloc[k as Stat] = 0;
+    const cos = (k: string, kind: string, d: string) => (typeof o.cos?.[k] === 'string' && Object.hasOwn(WORN, o.cos[k]) && WORN[o.cos[k]].kind === kind ? o.cos[k] : d), alloc = Object.fromEntries(STATS.map(q => [q.id, int(o.alloc?.[q.id], 0, 3 * MAX_LV + 60)])) as Record<Stat, number>; if (Object.values(alloc).reduce((a, b) => a + b, 0) > 3 * lv + 60) for (const k in alloc) alloc[k as Stat] = 0;
     return { v: 1, hero, lv, alloc, awake: readAwake(hero.cls, o.awake, AWAKE_LV.filter(q => q <= lv).length), skills, know: lv < PASSIVE_LV ? [] : ([...new Set(list(o.know, 60).filter(k => has(PASSIVE, k)))] as string[]), load: readLoad(o.load, id => has(skills, id)), equip, voices: Object.fromEntries(VOICES.map(q => [q.id, num(o.voices?.[q.id], 0, 100, 0)])), mantle: !!o.mantle, helm: !!o.helm, cos: { mantle: cos('mantle', 'mantle', 'm_red'), outfit: cos('outfit', 'outfit', 'o_class'), aura: cos('aura', 'aura', 'a_none') }, comps, mates, bonds, items: Object.fromEntries(['draught', 'kidraught', 'firepot'].map(k => [k, int(o.items?.[k], 0, 99, 0)])), even: o.even ? { load: readLoad(o.even.load, id => EVEN_POOL.includes(id)), awake: readAwake(hero.cls, o.even.awake, 2) } : undefined };
   } catch { return null; }
 }

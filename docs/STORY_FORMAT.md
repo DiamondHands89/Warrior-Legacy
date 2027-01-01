@@ -40,7 +40,7 @@ Compare with `= > < >= <=`. `!` negates, `&` is and, `|` is or.
 
 ## Levels
 
-A level in a command or a quest can be a number, which rises a little with the player, `=450`, which never moves, or `cinder.6`, which means six tenths of the way up that land's range and never moves either. The three lands of Act Two get stronger in the order you choose them: 60 to 150, 160 to 290, 300 to 440. Nothing in them looks at the player's level. The numbers are in `src/game/lands.ts`.
+A level in a command or a quest can be a number, which rises a little with the player, `=150`, which never moves, or `cinder.6`, which means six tenths of the way up that land's range and never moves either. The three lands of Act Two get stronger in the order you choose them: 60 to 150, 160 to 290, 300 to 440. Nothing in them looks at the player's level. The numbers are in `src/game/lands.ts`.
 
 ## Quest steps
 

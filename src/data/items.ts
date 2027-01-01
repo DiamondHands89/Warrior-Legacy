@@ -4,6 +4,7 @@ import type { ModKey, Mods, Stat } from './classes';
 import { pick, rand, type Rng } from '../core/util';
 import { OUTFITS } from './outfits';
 import { ARM } from './arms';
+import { GARBS } from './clothes';
 
 export type Slot = 'weapon' | 'head' | 'chest' | 'hands' | 'legs' | 'charm';
 export const SLOTS: { id: Slot; name: string }[] = [{ id: 'weapon', name: 'Weapon' }, { id: 'head', name: 'Head' }, { id: 'chest', name: 'Chest' }, { id: 'hands', name: 'Hands' }, { id: 'legs', name: 'Legs' }, { id: 'charm', name: 'Charm' }];
@@ -86,7 +87,7 @@ export const ITEMS: Consumable[] = [
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i])) as Record<string, Consumable>;
 
 /** Gilt Threads are earned in play, and can also be bought. What is marked `cash` is only sold in the shop that takes real money: see shop.ts. */
-export interface StoreEntry { id: string; name: string; desc: string; cost: number; kind: 'gold' | 'boost' | 'mantle' | 'outfit' | 'aura' | 'item'; v: any; cash?: boolean }
+export interface StoreEntry { id: string; name: string; desc: string; cost: number; kind: 'gold' | 'boost' | 'mantle' | 'outfit' | 'aura' | 'item'; v: any; cash?: boolean; /** What a tailor sells for gold. */ gold?: boolean }
 export const STORE: StoreEntry[] = [
   { id: 'g1', name: 'Purse of gold', desc: 'Gold scaled to your level.', cost: 10, kind: 'gold', v: 1 }, { id: 'g2', name: 'Strongbox of gold', desc: 'Six purses for the price of five.', cost: 50, kind: 'gold', v: 6 }, { id: 'g3', name: 'Tax wagon of gold', desc: 'Nobody will ask.', cost: 200, kind: 'gold', v: 28 },
   { id: 'x1', name: 'Keen Mind, 30 minutes', desc: 'Doubles experience while you play.', cost: 20, kind: 'boost', v: [1800, 1] }, { id: 'x2', name: 'Keen Mind, 3 hours', desc: 'Doubles experience while you play.', cost: 90, kind: 'boost', v: [10800, 1] },
@@ -99,7 +100,7 @@ export const STORE: StoreEntry[] = [
   ...OUTFITS.map((o): StoreEntry => ({ id: o.id, name: o.name, desc: o.desc, cost: 0, kind: 'outfit', v: o.look, cash: true })),
 ];
 /** One thing that is worn, whichever shop it came from. */
-export const WORN = Object.fromEntries(STORE.map(e => [e.id, e])) as Record<string, StoreEntry>;
+export const WORN = Object.fromEntries([...STORE, ...GARBS.map((q): StoreEntry => ({ id: q.id, name: `${q.cut.name}, ${q.dye.name}`, desc: q.cut.desc, cost: q.cost, kind: 'outfit', v: q.look, gold: true }))].map(e => [e.id, e])) as Record<string, StoreEntry>;
 
 /** The pieces of a bought set, made for one hero. */
 export function armsFor(id: string, lv: number, wt: WeaponType): Gear[] { const a = ARM[id]; return (['weapon', 'hands', 'charm'] as const).map(slot => ({ uid: nextUid(), slot, ...(slot === 'weapon' ? { wt } : {}), name: a[slot], ilv: lv, rar: 4, el: a.el, mods: { ...a.mods[slot] }, up: 0, lore: a.desc, set: id })); }

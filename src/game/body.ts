@@ -205,7 +205,7 @@ export function buildHuman(L: Look, B: Build, q: number) {
     settleCape(S, mane[0], zb, I.c, L.hairStyle); const nx = 1 + (b - 1) * 0.5 + Math.max(0, dm) * 0.15; S.grid(16, 7, (u, v) => { const a = (u / 16) * PI * 2, q2 = (v / 7) * PI * 2, k = 0.098 + Math.cos(q2) * 0.026; return { p: [Math.sin(a) * k * 1.26 * nx, 1.507 + Math.sin(q2) * 0.02 - Math.cos(a) * 0.018, Math.cos(a) * k * nx - 0.008], c: cc, w: w('c') }; }, { wrapU: true, wrapV: true, ref: u => [Math.sin(u / 16 * 6.2832) * 0.123 * nx, 1.507 - Math.cos(u / 16 * 6.2832) * 0.018, Math.cos(u / 16 * 6.2832) * 0.098 * nx - 0.008] }); S.ball(GOLD, [0.0, 1.49, 0.118 * nx], [0.02, 0.02, 0.012], { mt: MT.metal, w: w('c') });
   }
   if (B.leg[0] === THIGH) S.lift(stretch);
-  return S.build(true);
+  const made = S.build(true); made.userData.hair = mane[0]; return made;
 }
 
 /* ---------- Beasts and spirits ---------- */
