@@ -26,6 +26,13 @@
 - **Fairness:** hits within 0.28 seconds of each other are cut to 35%, so volleys cannot kill in one go. Few enemies attack at once.
 - **Dying:** you wake with at least two draughts, so a hard fight does not get harder each time you lose it.
 
+## Controls
+
+- Every key, mouse button and gamepad button can be moved (`src/core/binds.ts`). Up to three keys for each thing. A key that is given to something is taken from whatever had it, and the page says so; on a gamepad the two trade places. Esc always opens the menu, and Ctrl is refused because Ctrl and W together would close the browser tab.
+- Only changes are stored, with the other settings, so new defaults reach everybody who has not touched them.
+- Texts name keys by what they do (`{attack}`, `{walk}`), so tips and labels show the player's own keys.
+- Touch has four layouts and a free one (`src/core/layouts.ts`). Standard is the first and the default. Upright and sideways are arranged separately. `tests/data.mjs` checks that no two buttons touch, leave a small phone or lie under the small map.
+
 ## Shop
 
 - **What is sold** is in `src/data/shop.ts`, and what it costs in `till/goods.js`. The pictures in `src/ui/fits/` come from `node tools/fits.mjs`.

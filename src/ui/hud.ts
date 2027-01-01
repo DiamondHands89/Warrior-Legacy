@@ -9,14 +9,19 @@ import { POIS } from '../data/world';
 import { MAX_LV, settings, titleOf, xpNeed } from '../game/state';
 import { clamp, damp, esc, fmt } from '../core/util';
 import type { Act } from '../core/input';
+import { keyCap, keyed, padName, padOf, type Bind, type PadBind } from '../core/binds';
+import { TNAME, TOUCH, layout, type Spot, type TouchAct } from '../core/layouts';
 import { hex, icon, skillIcon } from './icons';
 
 interface Num { x: number; y: number; z: number; t: number; dur: number; s: string; cls: string; c: string; vx: number; vy: number; ox: number; oy: number }
 const v = new THREE.Vector3();
 const $ = (h: string) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild as HTMLElement; };
-/** Offsets are from the lower corner on the action side. */
-const BTN: [Act, string, number, number, number, string?][] = [['attack', 'attack', 64, 64, 76, 'big'], ['dodge', 'dodge', 142, 48, 56], ['block', 'block', 46, 146, 56], ['jump', 'jump', 206, 36, 42, 'sm'], ['heavy', 'heavy', 122, 118, 52], ['lock', 'lock', 182, 212, 44, 'sm'], ['page', 'page', 236, 128, 36, 'sm'], ['surge', 'surge', 122, 246, 48], ['item', '', 58, 264, 48]];
-const SK: [number, number][] = [[196, 92], [178, 150], [126, 184], [64, 206]];
+/** What is drawn on a touch button. The skills and the item show what is in them. */
+export const FACE: Partial<Record<Act, string>> = { attack: 'attack', dodge: 'dodge', block: 'block', jump: 'jump', heavy: 'heavy', lock: 'lock', page: 'page', surge: 'surge' };
+/** The looks of a button: the big red one, the small ones, and the ones with something in them. */
+export const dress = (a: Act) => 'pb ' + (a === 'attack' ? 'big' : a === 'item' ? 'itm' : a === 'surge' ? 'srg' : /^s\d/.test(a) ? 'sk' : ['jump', 'lock', 'page'].includes(a) ? 'sm' : '');
+/** Which side of the screen a corner is on, for either hand. */
+export const sideOf = (c: 'r' | 'l') => ((c === 'r') !== settings.lefty ? 'R' : 'L');
 
 export class Hud {
   root: HTMLElement; cv: HTMLCanvasElement; c: CanvasRenderingContext2D; mm: HTMLCanvasElement; mc: CanvasRenderingContext2D; bossF: Fighter | null = null;
@@ -34,19 +39,28 @@ export class Hud {
       <div class="round"><span class="pa"></span><b></b><span class="pb2"></span><em></em></div>
       <div class="feed"></div><div class="skn"></div><div class="rate"></div>
       <button class="prompt"><kbd>E</kbd><span></span></button>
-      <div class="belt"></div><div class="pad"></div><div class="stick"><i></i></div>`;
-    for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'pad', 'stick', 'vig', 'call', 'round', 'rate']) this.e[k] = this.root.querySelector('.' + k)!;
+      <div class="belt"></div><div class="pad R"></div><div class="pad L"></div><div class="stick"><i></i></div><div class="dock"><i></i></div>`;
+    for (const k of ['plate', 'lvl', 'nm', 'ti', 'buffs', 'comps', 'mini', 'track', 'boss', 'banner', 'act', 'lvup', 'feed', 'toasts', 'hint', 'skn', 'prompt', 'belt', 'stick', 'dock', 'vig', 'call', 'round', 'rate']) this.e[k] = this.root.querySelector('.' + k)!;
     this.cv = this.root.querySelector('.ov')!; this.c = this.cv.getContext('2d')!; this.mm = this.root.querySelector('.mini canvas')!; this.mc = this.mm.getContext('2d')!;
     const tap = (el: HTMLElement, f: () => void) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); };
     tap(this.e.prompt, () => this.g.input.press('interact')); tap(this.root.querySelector('.mb')!, () => { if (this.g.mode === 'play') this.g.ui.openMenu(); }); tap(this.mm, () => { if (this.g.mode === 'play') this.g.ui.openMenu('map'); });
     for (const k of ['banner', 'lvup', 'act', 'call']) this.e[k].addEventListener('animationend', () => this.e[k].classList.remove('go'));
-    this.buildPad(); this.g.input.onDevice = () => this.device(); this.device(); this.show(false);
+    this.g.input.onDevice = () => this.device(); this.device(); this.show(false);
   }
-  private btn(a: Act, x: number, y: number, s: number, cls: string, html: string) { const b = document.createElement('button'); b.className = 'pb ' + cls; b.dataset.a = a; b.innerHTML = html; b.style.cssText = `--x:${x}px;--y:${y}px;--s:${s}px`; b.setAttribute('aria-label', a); const I = this.g.input; const up = (e: Event) => { e.preventDefault(); b.classList.remove('on'); I.release(a); }; b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (!I.enabled) return; b.classList.add('on'); I.press(a); }, { passive: false }); b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); this.e.pad.append(b); return b; }
-  private pads: HTMLElement[] = []; private itemB!: HTMLElement; private surgeB!: HTMLElement;
-  private buildPad() { this.e.pad.innerHTML = ''; for (const [a, ic, x, y, s, c] of BTN) { const b = this.btn(a, x, y, s, c ?? '', ic ? icon(ic) : ''); if (a === 'item') { this.itemB = b; b.classList.add('itm'); } if (a === 'surge') { this.surgeB = b; b.classList.add('srg'); } } this.pads = SK.map(([x, y], i) => this.btn(('s' + i) as Act, x, y, 52, 'sk', '')); }
+  private btn(a: TouchAct, p: Spot) {
+    const b = document.createElement('button'), I = this.g.input; b.className = dress(a); b.dataset.a = a; b.innerHTML = FACE[a] ? icon(FACE[a]!) : ''; b.style.cssText = `--x:${p.x}px;--y:${p.y}px;--s:${p.s}px`; b.setAttribute('aria-label', TNAME[a]); const stays = () => a === 'block' && settings.guard, up = (e: Event) => { e.preventDefault(); if (!stays()) b.classList.remove('on'); I.tapOff(a); };
+    b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (!I.enabled) return; if (!stays()) b.classList.add('on'); I.tapOn(a); }, { passive: false }); b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); this.root.querySelector('.pad.' + sideOf(p.c))!.append(b); return b;
+  }
+  private pads: HTMLElement[] = []; private itemB!: HTMLElement; private surgeB!: HTMLElement; private blockB!: HTMLElement; private built = '';
+  /** Puts the touch buttons where the chosen layout has them. Only when something about it has changed. */
+  private buildPad() {
+    const at = layout(), sig = JSON.stringify([at, settings.lefty, settings.fixed]); if (sig === this.built) return; this.built = sig; this.root.querySelectorAll('.pad').forEach(p => { p.innerHTML = ''; }); const B = Object.fromEntries(TOUCH.map(a => [a, this.btn(a, at[a])])) as unknown as Record<TouchAct, HTMLElement>; this.itemB = B.item; this.surgeB = B.surge; this.blockB = B.block; this.pads = [B.s0, B.s1, B.s2, B.s3];
+    const d = this.e.dock, k = at.stick; d.className = `dock ${sideOf(k.c)}${settings.fixed ? ' set' : ''}`; d.style.cssText = `--x:${k.x}px;--y:${k.y}px`; this.g.input.home = () => { const q = d.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; }; if (this.g.s) this.slots(); this.prev = {}; this.clear();
+  }
+  /** Lifts the line about talking above any button that would lie under it on a phone held upright. */
+  private clear() { const W = innerWidth; let top = 296; for (const b of this.root.querySelectorAll<HTMLElement>('.pb')) { const q = b.getBoundingClientRect(); if (q.width && q.right > W / 2 - 75 && q.left < W / 2 + 75) top = Math.max(top, innerHeight - q.top); } document.documentElement.style.setProperty('--over', `${Math.min(top + 10, innerHeight * 0.62)}px`); }
   device() { document.body.dataset.dev = this.g.input.lastDevice; if (this.g.s) this.slots(); if (this.hintO) this.hint(this.hintO); }
-  resize() { this.dpr = Math.min(devicePixelRatio, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr; document.documentElement.style.setProperty('--ui', String(settings.text)); document.documentElement.style.setProperty('--btn', String(settings.btn)); document.body.classList.toggle('lefty', settings.lefty); document.body.dataset.msg = String(settings.msg); }
+  resize() { this.dpr = Math.min(devicePixelRatio, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr; document.documentElement.style.setProperty('--ui', String(settings.text)); document.documentElement.style.setProperty('--btn', String(settings.btn)); document.body.classList.toggle('lefty', settings.lefty); document.body.dataset.msg = String(settings.msg); this.buildPad(); this.clear(); }
   show(on: boolean) { this.root.classList.toggle('off', !on); if (on) this.prev = {}; }
   dialog(on: boolean) { this.root.classList.toggle('talk', on); }
 
@@ -65,7 +79,7 @@ export class Hud {
   loot(t: string, c: string, big = false) { const d = $(`<div class="${big ? 'big' : ''}" style="--c:${c}">${esc(t)}</div>`), f = this.e.feed; f.append(d); while (f.children.length > 6) f.firstElementChild!.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, big ? 4800 : 2800); }
   level(lv: number, up: number) { const b = this.e.lvup; b.children[0].textContent = lv >= MAX_LV ? 'Max Level' : `Level ${lv}`; b.children[1].textContent = `+${up * 3} stat points, +${up} skill point${up > 1 ? 's' : ''}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   /** A tip about the controls. It stays as long as it takes to read twice, and grows fainter after the first time. */
-  hint(o: { kb: string; touch: string }) { if (!settings.tips) return; const t = this.g.input.lastDevice === 'touch' ? o.touch : o.kb, d = this.e.hint; if (this.hintO !== o) this.hintT = 5 + t.length * 0.09; this.hintO = o; d.textContent = t; d.classList.add('on'); }
+  hint(o: { kb: string; touch: string }) { if (!settings.tips) return; const t = this.g.input.lastDevice === 'touch' ? o.touch : keyed(o.kb), d = this.e.hint; if (this.hintO !== o) this.hintT = 5 + t.length * 0.09; this.hintO = o; d.textContent = t; d.classList.add('on'); }
   skillName(n: string, el: Element) { const d = this.e.skn; d.textContent = n; d.style.color = hex(EL[el].c); d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); }
   bark(f: Fighter | null, t: string) { if (!f) return; this.barks = this.barks.filter(b => b.f !== f); this.barks.push({ f, t, e: this.g.time + 2.6 + t.length * 0.045, l: [] }); }
   prompt(l: string) { if (this.prev.pr === l) return; this.prev.pr = l; this.e.prompt.classList.toggle('on', !!l); if (l) this.e.prompt.lastElementChild!.textContent = l; }
@@ -77,8 +91,8 @@ export class Hud {
   slots() {
     const g = this.g, s = g.s; if (!s) return; const touch = g.input.lastDevice === 'touch', pad = g.input.lastDevice === 'pad', html = (id: string | null) => (id ? skillIcon(SKILL[id].b, SKILL[id].el) : '<u></u>') + '<i class="cd"></i><em></em>', it = ITEM[s.quick], n = s.items[s.quick] ?? 0;
     if (touch) { this.slotsE = this.pads; this.pads.forEach((b, i) => { b.innerHTML = html(s.load[i + s.page * 4]); }); this.itemB.innerHTML = `<b>${it?.icon ?? ''}</b><small>${n}</small>`; }
-    else { const k = pad ? ['RB+A', 'RB+B', 'RB+X', 'RB+Y'] : ['1', '2', '3', '4']; this.e.belt.innerHTML = [0, 1, 2, 3].map(i => `<div class="sl sk">${html(s.load[i + s.page * 4])}<kbd>${k[i]}</kbd></div>`).join('') + `<div class="pg"><kbd>${pad ? 'R3' : 'Q'}</kbd><span>${s.page + 1}/2</span></div><div class="sl itm"><b>${it?.icon ?? ''}</b><small>${n}</small><kbd>${pad ? '↑' : 'R'}</kbd></div><div class="sl srg">${icon('surge')}<kbd>${pad ? 'L3' : 'V'}</kbd></div>`; this.slotsE = Array.from(this.e.belt.querySelectorAll('.sk')); }
-    this.prev = {};
+    else { const cap = (b: Bind, q: PadBind) => esc(pad ? padName(padOf(q)) : keyCap(b)), k = ['A', 'B', 'X', 'Y'].map((n, i) => (pad ? `${padName(padOf('skills'))}+${n}` : esc(keyCap(('s' + i) as Bind)))); this.e.belt.innerHTML = [0, 1, 2, 3].map(i => `<div class="sl sk">${html(s.load[i + s.page * 4])}<kbd>${k[i]}</kbd></div>`).join('') + `<div class="pg"><kbd>${cap('page', 'page')}</kbd><span>${s.page + 1}/2</span></div><div class="sl itm"><b>${it?.icon ?? ''}</b><small>${n}</small><kbd>${cap('item', 'item')}</kbd></div><div class="sl srg">${icon('surge')}<kbd>${cap('surge', 'surge')}</kbd></div>`; this.slotsE = Array.from(this.e.belt.querySelectorAll('.sk')); }
+    this.e.prompt.firstElementChild!.textContent = pad ? padName(padOf('interact')) : keyCap('interact'); this.prev = {};
   }
   private set(k: string, val: string, f: () => void) { if (this.prev[k] !== val) { this.prev[k] = val; f(); } }
 
@@ -100,7 +114,7 @@ export class Hud {
     this.set('bf', p.buffs.map(b => b.id + Math.ceil(b.t)).join() + Object.keys(p.st).join() + Math.ceil(Math.max(0, s.boost) / 60) + '.' + Math.ceil(Math.max(0, s.drill) / 60), () => { e.buffs.innerHTML = p.buffs.map(b => `<span>${esc(SKILL[b.id]?.name ?? ITEM[b.id]?.name ?? b.id)} ${Math.ceil(b.t)}s</span>`).join('') + Object.keys(p.st).map(k => `<span class="bad">${k}</span>`).join('') + (s.boost > 0 ? `<span>Keen Mind ${Math.ceil(s.boost / 60)}m</span>` : '') + (s.drill > 0 ? `<span>Drill ${Math.ceil(s.drill / 60)}m</span>` : ''); });
     const b = this.bossF; if (b) { if (!b.alive || !g.fighters.includes(b)) this.boss(null); else this.set('bs', (b.hp / b.maxHp).toFixed(3) + b.hpLag.toFixed(3) + (b.poise / b.poiseMax).toFixed(2), () => { (e.boss.querySelector('.fl') as HTMLElement).style.transform = `scaleX(${clamp(b.hp / b.maxHp)})`; (e.boss.querySelector('.lag') as HTMLElement).style.transform = `scaleX(${clamp(b.hpLag)})`; (e.boss.querySelector('.po i') as HTMLElement).style.transform = `scaleX(${clamp(b.poise / b.poiseMax)})`; }); }
     this.hurtT = Math.max(0, this.hurtT - dt * 1.8); const vg = Math.max(this.hurtT * 0.85, hp < 0.28 && p.alive ? 0.45 + Math.sin(g.time * 5) * 0.15 : 0); this.set('vg', vg.toFixed(2), () => { e.vig.style.opacity = String(vg); });
-    const sp = touch && g.mode === 'play' ? g.input.stickPos : null; this.set('sk', sp ? `${sp.x | 0},${sp.y | 0},${sp.dx.toFixed(2)},${sp.dy.toFixed(2)}` : '', () => { e.stick.classList.toggle('on', !!sp); if (sp) { e.stick.style.transform = `translate(${sp.x}px,${sp.y}px)`; (e.stick.firstElementChild as HTMLElement).style.transform = `translate(${sp.dx * 44}px,${sp.dy * 44}px)`; } });
+    if (touch && settings.guard) this.set('gd', String(g.input.down.has('block')), () => this.blockB.classList.toggle('on', this.prev.gd === 'true')); const sp = touch && g.mode === 'play' ? g.input.stickPos : null; this.set('sk', sp ? `${sp.x | 0},${sp.y | 0},${sp.dx.toFixed(2)},${sp.dy.toFixed(2)}` : '', () => { e.stick.classList.toggle('on', !!sp); if (sp) { e.stick.style.transform = `translate(${sp.x}px,${sp.y}px)`; (e.stick.firstElementChild as HTMLElement).style.transform = `translate(${sp.dx * 44}px,${sp.dy * 44}px)`; } });
 
     /* World overlay */
     if (this.clean && g.mode === 'dialog') return; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); this.clean = g.mode === 'dialog'; if (this.clean) { this.nums.length = 0; return; } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';

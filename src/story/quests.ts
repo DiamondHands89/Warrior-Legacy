@@ -20,10 +20,10 @@ export interface Quest { id: string; name: string; lv: number; /** A land and ho
 export const QUESTS: Quest[] = [
   /* ---------- Prologue and Act One ---------- */
   { id: 'scrap', name: 'Scrap and Supper', lv: 3, main: true, desc: 'The levy’s due today, and the village is forty-one crowns short. Iron still sells, and there’s plenty of it lying about in the field where the war stopped.', reward: { xp: 2, gold: 60, gilt: 10 }, stages: [
-    { text: 'Speak to Maeve by the well', mark: 'maeve', hint: { kb: 'WASD to walk, mouse to look, E to talk. Click the world to capture the mouse.', touch: 'Left side of the screen to walk, right side to look. Tap the talk button when you are close.' } },
-    { text: 'Take the west path to the Broken Shields', goal: { t: 'goto', at: [-92, 598], r: 24 }, hint: { kb: 'Hold Shift to run. Space to jump. The red thread on your compass marks the way.', touch: 'Push the stick all the way to run. The red thread on your compass marks the way.' } },
-    { text: 'Dig where the iron shows', goal: { t: 'dig', n: 3 }, hint: { kb: 'Click to attack, F or right mouse to block, Shift to evade, Tab to lock on.', touch: 'Lock on with the eye button. Swipe the right side to change target.' } },
-    { text: 'Find a way out of the dark', hint: { kb: 'Keys 1 to 4 are your skills. Block at the last instant to parry.', touch: 'The four round buttons are skills. Tap the shield at the last instant to parry.' } },
+    { text: 'Speak to Maeve by the well', mark: 'maeve', hint: { kb: '{walk} to walk, mouse to look, {interact.1} to talk. Click the world to capture the mouse.', touch: 'Left side of the screen to walk, right side to look. Tap the talk button when you are close.' } },
+    { text: 'Take the west path to the Broken Shields', goal: { t: 'goto', at: [-92, 598], r: 24 }, hint: { kb: 'Hold {run.1} to run. {jump.1} to jump. The red thread on your compass marks the way.', touch: 'Push the stick all the way to run. The red thread on your compass marks the way.' } },
+    { text: 'Dig where the iron shows', goal: { t: 'dig', n: 3 }, hint: { kb: '{attack.1} to attack, {block} to block, {dodge.1} to evade, {lock.1} to lock on.', touch: 'Lock on with the eye button. Swipe the right side to change target.' } },
+    { text: 'Find a way out of the dark', hint: { kb: '{s0.1}, {s1.1}, {s2.1} and {s3.1} are your skills. Block at the last instant to parry.', touch: 'The four round buttons are skills. Tap the shield at the last instant to parry.' } },
     { text: 'Get past the Warden', goal: { t: 'kill', id: 'warden' }, then: ['flag wardenDead', 'gear gravegift'], hint: { kb: 'A white glint can be parried. A red glint must be evaded.', touch: 'A white glint can be parried. A red glint must be evaded.' } },
     { text: 'Go home to Hollowmere', goal: { t: 'goto', at: [-14, 668], r: 30 }, then: ['start levy', 'scene pas_home'] },
   ] },
@@ -39,7 +39,7 @@ export const QUESTS: Quest[] = [
     { text: 'Look in the barn, where somebody is apologising to a hinge', mark: 'brannoc_npc' },
   ] },
   { id: 'road', name: 'The Road to Marrowgate', lv: 10, main: true, desc: 'There’s a doctor in Marrowgate who studies the Hollow. If anybody can tell you what you’ve got on your arm, it’ll be somebody like him.', reward: { xp: 2, gold: 100, gilt: 10 }, stages: [
-    { text: 'Take the north road to Marrowgate', goal: { t: 'goto', at: [62, 424], r: 22 }, hint: { kb: 'Touch waystones to heal, travel and set where you wake. Press I for your menu, M for the map.', touch: 'Touch waystones to heal, travel and set where you wake. The menu button holds your gear, skills and map.' } },
+    { text: 'Take the north road to Marrowgate', goal: { t: 'goto', at: [62, 424], r: 22 }, hint: { kb: 'Touch waystones to heal, travel and set where you wake. Press {menu.1} for your menu, {map.1} for the map.', touch: 'Touch waystones to heal, travel and set where you wake. The menu button holds your gear, skills and map.' } },
     { text: 'Enter Marrowgate', mark: 'marrowgate', auto: { scene: 'purse_cut', near: [60, 384], r: 24 } },
     { text: 'Find whoever has your purse', mark: [100, 336] },
   ] },

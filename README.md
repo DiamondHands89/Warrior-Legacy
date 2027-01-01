@@ -33,12 +33,13 @@ Serve the build rather than opening the file straight from disk: Chrome can drop
 | Surge | V when full | The mark |
 | Menu, map | I, M | Menu button, minimap |
 
-Gamepads work too.
+Gamepads work too. These are the keys to begin with: **Settings, Change the controls** lets a player move every one of them, on the keyboard, the mouse and the gamepad. On a touch screen the same page offers four button layouts and one to arrange freely, a stick that stays in place, a block that goes on and off, and a left-handed side.
 
 ## Where things are
 
 - `src/story/`: scenes, quests and people, as plain text. See [docs/STORY_FORMAT.md](docs/STORY_FORMAT.md)
 - `src/data/`: classes, skills, items, enemies, the world map
+- `src/core/binds.ts`, `src/core/layouts.ts`: which key does what, and where the touch buttons are. Texts name keys as `{attack}`, so they follow the player's own
 - `src/game/`: combat, AI, player, characters, effects, saves
 - `src/arena/`: duels, team battles and raids, and the direct connection between players
 - `src/world/`: terrain, buildings, weather, dungeons
