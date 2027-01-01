@@ -13,7 +13,7 @@ import { keyCap, keyed, padName, padOf, type Bind, type PadBind } from '../core/
 import { TNAME, TOUCH, layout, type Spot, type TouchAct } from '../core/layouts';
 import { hex, icon, skillIcon } from './icons';
 
-interface Num { x: number; y: number; z: number; t: number; dur: number; s: string; cls: string; c: string; vx: number; vy: number; ox: number; oy: number }
+interface Num { of: Fighter; x: number; y: number; z: number; t: number; dur: number; s: string; cls: string; c: string; vx: number; vy: number; ox: number; oy: number }
 const v = new THREE.Vector3();
 const $ = (h: string) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild as HTMLElement; };
 /** What is drawn on a touch button. The skills and the item show what is in them. */
@@ -65,7 +65,7 @@ export class Hud {
   dialog(on: boolean) { this.root.classList.toggle('talk', on); }
 
   /* ---------- Messages ---------- */
-  num(f: Fighter, s: string, cls: string, c?: number) { if (this.nums.length > 60) this.nums.shift(); const p = f.pos, wd = cls === 'word' || cls === 'shield'; this.nums.push({ x: p.x, y: p.y + f.rig.height * (wd ? 1.02 : 0.8), z: p.z, t: 0, dur: wd ? 1.1 : cls === 'dot' ? 0.6 : 0.85, s, cls, c: c !== undefined ? hex(c) : '#fff', vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 30, ox: (Math.random() - 0.5) * 26, oy: 0 }); }
+  num(f: Fighter, s: string, cls: string, c?: number) { if (cls === 'word' && this.nums.some(n => n.cls === cls && n.s === s && n.of === f && n.t < 0.8)) return; if (this.nums.length > 60) this.nums.shift(); const p = f.pos, wd = cls === 'word' || cls === 'shield'; this.nums.push({ of: f, x: p.x, y: p.y + f.rig.height * (wd ? 1.02 : 0.8), z: p.z, t: 0, dur: wd ? 1.1 : cls === 'dot' ? 0.6 : 0.85, s, cls, c: c !== undefined ? hex(c) : '#fff', vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 30, ox: (Math.random() - 0.5) * 26, oy: 0 }); }
   hurt() { this.hurtT = 1; }
   /** Darkens, or lights, the edges of the picture for so many seconds. */
   veil(col: string, secs: number) { const v = this.e.veil; v.classList.remove('go'); void v.offsetWidth; v.style.cssText = `--v:${col};animation-duration:${secs}s`; v.classList.add('go'); }

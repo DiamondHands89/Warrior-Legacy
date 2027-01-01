@@ -14,7 +14,8 @@ import { EVEN_LOAD, EVEN_LV, EVEN_POOL, MODES, READY, cardOf, dressed, evenOf, f
 import type { Entry, Rule } from '../arena/arena';
 import { clamp, esc, fmt, pick } from '../core/util';
 import { Meet } from './meet';
-import { elC, skillIcon } from './icons';
+import { elC, skillIcon, elIcon } from './icons';
+import { ROAD, awakeOf, choices, walked } from '../data/roads';
 import { about, clanPanel, climb, draft, ladder, rungOf, tally } from './raids';
 import { LADDER, cleared } from '../data/raids';
 import { clanName, keepClan, mergeClan, newClan, openClan } from '../arena/clan';
@@ -72,7 +73,7 @@ export function arenaPage(ui: Ui, g: Game, home: GameState | null, out: () => vo
     const c = R.card(b.who, 100, []), e = evenOf(c), C = CLASS[c.hero.cls], pool = EVEN_POOL.map(k => SKILL[k]).sort((p, q) => +(q.el === C.el) - +(p.el === C.el) || p.el.localeCompare(q.el) || p.lv - q.lv);
     return `<button class="bk2" data-do="kit:">‹ Back to the fight</button><h2>${esc(c.hero.name)}, balanced</h2><p class="dim">Everybody fights at level ${raids() ? rungOf(rule()).lv : EVEN_LV} here, and everybody may bring any of these skills, found or not. Tap a place, then what should go there.</p><div class="load">${e.load.map((id, i) => `<button data-do="slot:${i}" class="${i === 4 ? 'gap' : ''} ${i === slot ? 'tgt' : ''}" aria-label="Place ${i + 1}${id ? ', ' + esc(SKILL[id].name) : ''}">${id ? skillIcon(SKILL[id]) : '<u></u>'}<small>${i + 1}</small></button>`).join('')}</div>
       <div class="list grid sks">${pool.map(k => { const at = e.load.indexOf(k.id); return `<div class="it sk ${at >= 0 ? 'has' : ''}" style="--c:${elC(k.el)}"><button data-do="put:${k.id}">${skillIcon(k)}<div><b>${esc(k.name)}</b><small>${EL[k.el].name}, ${k.type}, ${k.cost} ki, ${k.cd}s</small></div>${at >= 0 ? `<span class="at">${at + 1}</span>` : ''}</button></div>`; }).join('')}</div>
-      <h3>Awakenings</h3>${[0, 1].map(t => `<div class="aws">${C.tree[t].map(a => `<button class="opt ${e.awake[t] === a.id ? 'on' : ''}" aria-pressed="${e.awake[t] === a.id}" data-do="aw:${t}:${a.id}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></button>`).join('')}</div>`).join('')}<button class="pl" data-do="std">Back to the usual set</button>`;
+      <h3>Awakenings</h3>${[0, 1].map(t => { const cur = awakeOf(c.hero.cls, t, e.awake[t])!, n = walked(c.hero.cls, e.awake.slice(0, t + 1))[cur.aura!] ?? 1; return `<h4>${t ? 'The second' : 'The first'}: ${esc(cur.name)}</h4><div class="mods">${ui.mods(cur.mods)}</div><p class="dim">${ROAD[cur.aura!].say(n)}.</p><div class="tiles">${choices(c.hero.cls, t).map((a, i) => `<button class="tile ${e.awake[t] === a.id ? 'on' : ''}" aria-pressed="${e.awake[t] === a.id}" data-do="aw:${t}:${a.id}" style="--c:${elC(a.aura!)}">${elIcon(a.aura!)}<span><b>${esc(a.name)}</b><small>${i < 2 ? C.name : EL[a.aura!].name}</small></span></button>`).join('')}</div>`; }).join('')}<button class="pl" data-do="std">Back to the usual set</button>`;
   };
   /** The page for raids: the ladder, your hero, who comes along, and the clan. */
   const board = (Q: Rule, me: string, net: boolean, there: string, here: { card: Card | null }[], late: { card: Card | null } | undefined, go: (act: string, t: string, off?: boolean) => string) => {

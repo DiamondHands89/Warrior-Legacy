@@ -72,7 +72,7 @@ export class Combat {
   }
   /** Diamond Defense: what was thrown at you goes back, `k` times over. */
   repay(t: Fighter, a: Fighter, h: Hit, k: number) {
-    const g = this.g, K = t.kit!, full = this.power(a, h.type, h.el) * h.m * g.arena.scale(a, t) * k, r = K.riposte, run = K.run; K.riposte = 0; const from = t.chest.clone(), to = a.chest.clone(); g.vfx.bolt('radiant', from, to, 0.16, 0.3, 3); g.vfx.p(to.x, to.y, to.z, { n: 20, c: 0xd8f6ff, shape: 5, size: 0.7, end: 0.1, r: 0.3, sp: 7, life: 0.45, drag: 3 });
+    const g = this.g, K = t.kit!, full = this.power(a, h.type, h.el) * h.m * g.arena.scale(a, t) * k / (a.act?.tag === 'stagger' ? 1.4 : 1), r = K.riposte, run = K.run; K.riposte = 0; const from = t.chest.clone(), to = a.chest.clone(); g.vfx.bolt('radiant', from, to, 0.16, 0.3, 3); g.vfx.p(to.x, to.y, to.z, { n: 20, c: 0xd8f6ff, shape: 5, size: 0.7, end: 0.1, r: 0.3, sp: 7, life: 0.45, drag: 3 });
     this.hit(t, a, { m: full / Math.max(1, this.power(t, 'melee', h.el)), el: h.el, type: 'melee', k: 'skill', heavy: true, poise: 12, kb: 4 }); K.riposte = r; K.run = run;
   }
   /** What an attacker gets back out of a blow that landed. */

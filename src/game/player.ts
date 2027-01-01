@@ -58,11 +58,14 @@ export class PlayerCtl {
     if (!L.alive || L.downT > 0) { g.lock = this.best(Math.atan2(L.pos.x - f.pos.x, L.pos.z - f.pos.z), L); if (g.lock) g.sfx2('ui'); return; } if (f.dist(L) > 33) g.lock = null; else if (g.dungeon && !g.dungeon.clear(f.pos.x, f.pos.z, L.pos.x, L.pos.z)) { this.lockT += dt; if (this.lockT > 1.6) g.lock = null; } else this.lockT = 0; }
 
   /* ---------- Camera ---------- */
+  /** Steps back for a while, so that something large fits into the picture. */
+  wide(secs: number) { this.wideT = Math.max(this.wideT, secs); } private wideT = 0; private wideK = 0;
   camera(dt: number) {
     const g = this.g, f = g.player, c = g.camera, [lx, ly] = g.input.lookDelta(), port = innerHeight > innerWidth, free = g.mode === 'play'; const L = g.lock;
     if (free) { if (L) { const a = Math.atan2(L.pos.x - f.pos.x, L.pos.z - f.pos.z), d = f.distP(L.pos.x, L.pos.z); this.yaw += angDiff(this.yaw, a) * damp(d < 2 ? 2.5 : 7, dt); const want = clamp(0.2 + (L.rig.height > 3 ? -0.08 : 0.04) + (d < 4 ? 0.1 : 0), 0.05, 0.5); this.pitch = lerp(this.pitch, want, damp(4, dt)); } else { this.yaw -= lx; this.pitch = clamp(this.pitch + ly, -0.6, 1.25); const I = g.input; if (I.lastDevice === 'touch' && Math.abs(I.mx) > 0.25 && !lx) this.yaw -= I.mx * dt * 0.75; } }
     let D = (g.dungeon ? 4.7 : 5.6) * (port ? 1.12 : 1) + (L ? clamp(L.rig.height - 2.4, 0, 5) * 0.75 + 0.5 : 0), H = 1.55, yaw = this.yaw, pit = this.pitch; const T = v.set(f.pos.x, f.pos.y + H, f.pos.z); if (f.downT > 0) T.y -= 0.7;
     if (L) T.lerp(w2.copy(L.chest), clamp(1.6 / Math.max(3, f.distP(L.pos.x, L.pos.z)), 0, 0.3));
+    this.wideT -= dt; this.wideK = lerp(this.wideK, this.wideT > 0 && free ? 1 : 0, damp(this.wideT > 0 ? 3.2 : 2, dt)); if (this.wideK > 0.01) { const k = this.wideK * (g.dungeon ? 0.45 : 1); D += 7 * k; T.y += 3 * k; pit = lerp(pit, Math.min(pit, 0.2), k); }
     if (g.talking && g.mode === 'dialog') { const n = g.talking.pos; T.set((f.pos.x + n.x) / 2, f.pos.y + (port ? 1.0 : 1.35), (f.pos.z + n.z) / 2); const a = Math.atan2(n.x - f.pos.x, n.z - f.pos.z); yaw = a + 0.95; pit = 0.1; D = port ? 4.4 : 3.5; }
     const far = g.telling && g.mode === 'dialog'; if (far) { const t = g.time - g.telling; T.y += 7; yaw = this.yaw + 0.5 + t * 0.035; pit = 0.3 - Math.min(0.14, t * 0.0025); D = 34 + Math.min(20, t * 0.35); }
     if (g.mode === 'title') { const t = g.time * 0.03; T.set(0, 34, 560); yaw = Math.PI + Math.sin(t) * 0.22; pit = 0.02; D = 60; }
