@@ -4,6 +4,7 @@ import type { Shot } from '../game/combat';
 import type { Room, Why } from './room';
 import { perform, type Deed } from '../game/deeds';
 import { EL, type Element } from '../game/vfx';
+import { REACT } from '../game/react';
 import { ITEM } from '../data/items';
 import { MAX_RANK, SKILL } from '../data/skills';
 import { angDiff, clamp, damp, fmt, has } from '../core/util';
@@ -76,7 +77,7 @@ export class Link {
   private read(f: Fighter, q: any): Deed | null {
     if (!q || typeof q !== 'object') return null; const y = num(q.y, -7, 7), t = this.who(q.t), K = f.kit;
     switch (q.k) {
-      case 'stop': case 'jump': return { k: q.k }; case 'surge': return K && !K.surging ? { k: 'surge' } : null; case 'rage': return f.def ? { k: 'rage' } : null; case 'dodge': return { k: 'dodge', y, b: !!q.b }; case 'plunge': case 'roll': return { k: q.k, y }; case 'reel': case 'flinch': return { k: q.k, s: num(q.s, 0.1, 6, 0.4) };
+      case 'stop': case 'jump': return { k: q.k }; case 'surge': return K && !K.surging ? { k: 'surge' } : null; case 'rage': return f.def ? { k: 'rage' } : null; case 'dodge': return { k: 'dodge', y, b: !!q.b }; case 'plunge': case 'roll': return { k: q.k, y }; case 'reel': case 'flinch': return { k: q.k, s: num(q.s, 0.1, 6, 0.4), v: has(REACT, q.v) ? q.v : undefined };
       case 'swing': return { k: 'swing', h: !!q.h, c: int(q.c, 0, 9999), d: !!q.d, y, l: num(q.l, 0, 20), p: num(q.p, -1.6, 1.6), t };
       case 'skill': { if (!has(SKILL, q.id) || (K && !K.s.load.includes(q.id))) return null; return { k: 'skill', id: q.id, r: K ? K.s.skills[q.id] ?? 1 : int(q.r, 1, MAX_RANK), y, t }; }
       case 'drink': case 'throw': return has(ITEM, q.id) && ITEM[q.id].use && (q.k === 'drink' || ITEM[q.id].use!.bomb) ? (q.k === 'drink' ? { k: 'drink', id: q.id } : { k: 'throw', id: q.id, y, t }) : null;

@@ -11,6 +11,7 @@ import type { Mold } from './figure';
 import { sewColours } from './body';
 import { sewn } from './cloth';
 import { LINE, toonMat } from './toon';
+import { BREACT, REACT, SHAKE } from './react';
 import { AIR, BCLIPS, BMAP, CALM, CLIPS, GRIP2, GUARD, HEAVY, HOLD, HURT, LETGO, STILL, TALK, gait, herm, hump, lay, moveOf, soft, type Gait, type Leg, type Pose } from './moves';
 import { clamp, damp, lerp, hashStr } from '../core/util';
 
@@ -80,6 +81,7 @@ export class Rig {
     if (w.type === 'bow') { this.off = mk(true, 'wL'); this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.72, -0.2, 0, 0, -0.2, 0, -0.72, -0.2], 3)), STRING); this.string.frustumCulled = false; this.nock = new THREE.Mesh(arrowGeo(w.glow), WMAT); this.nock.add(new THREE.Mesh(this.nock.geometry, WLINE)); this.nock.visible = false; this.off.add(this.string, this.nock); } else { this.weapon = mk(false, 'wR'); if (w.type === 'daggers' || w.type === 'gauntlets') this.off = mk(false, 'wL'); if (w.type === 'sword' && w.shield !== undefined) { this.off = mk(true, 'wL'); this.off.position.y = 0.1; } }
   }
   /** World positions of blade base and tip, for trails. */
+  head(v: THREE.Vector3) { this.bones[this.I.n ?? 0].getWorldPosition(v); }
   tip(a: THREE.Vector3, b: THREE.Vector3) { const m = this.weapon ?? null; if (!m) { this.bones[this.I.wR ?? 0].getWorldPosition(b); a.copy(b); a.y += 0.12; return; } const L = this.wt === 'none' ? 0.3 : WLEN[this.wt as WeaponType]; m.localToWorld(a.set(0, 0, L * 0.35)); m.localToWorld(b.set(0, 0, L)); }
   /** How brightly the Mantle burns, from 0 at rest to 1, and in what colour. */
   surge(k: number, c?: number) { this.mark?.blaze(k, c); }
@@ -96,6 +98,13 @@ export class Rig {
     const T = this.tgt, n = this.bones.length * 3;
     for (const k in p) { const v = p[k]; if (k === 'sp' || k === 'fl') continue; const q = k === 'hp' ? n : this.I[k] * 3; if (q !== q) continue; T[q] = lerp(T[q], v[0], w); T[q + 1] = lerp(T[q + 1], v[1], w); T[q + 2] = lerp(T[q + 2], v[2], w); }
   }
+  /** What the last blows are still doing to the trunk, on top of everything else: a spring in each direction, seen from the body itself. */
+  private jolt = { f: 0, vf: 0, s: 0, vs: 0 };
+  kick(f: number, s: number) { const J = this.jolt; J.vf = clamp(J.vf + f * 9, -11, 11); J.vs = clamp(J.vs + s * 9, -11, 11); }
+  private recoil(T: Float32Array, dt: number) {
+    const J = this.jolt; if (!J.f && !J.s && !J.vf && !J.vs) return; for (let k = Math.ceil(dt / 0.012), h = dt / k; k > 0; k--) { J.vf += (-240 * J.f - 19 * J.vf) * h; J.f += J.vf * h; J.vs += (-240 * J.s - 19 * J.vs) * h; J.s += J.vs * h; } if (Math.abs(J.f) + Math.abs(J.s) + Math.abs(J.vf) * 0.05 + Math.abs(J.vs) * 0.05 < 0.002) J.f = J.s = J.vf = J.vs = 0;
+    const I = this.I, n = this.bones.length * 3, add = (b: string, k: number) => { const q = I[b]; if (q === undefined) return; T[q * 3] -= J.f * k; T[q * 3 + 2] += J.s * k; }; add('s', 0.45); add('c', 1); add(this.human ? 'n' : 'nk', this.human ? -0.55 : 1.1); add('h', this.human ? 0.12 : 0.3); T[n + 2] -= J.f * 0.16; T[n] -= J.s * 0.16;
+  }
   /** Advance the figure. Where the body should be is worked out afresh every time; when that changes suddenly, because a blow began
    *  or a foot left the ground, the difference is carried over and dies away, so that one movement always grows out of the last. */
   update(dt: number, o: Going) {
@@ -103,13 +112,13 @@ export class Rig {
     const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; if (this.mark) { this.mark.update(dt, gone); this.mark.mesh.visible = gone < 0.98 && far < 1600 * Math.max(1, this.scale); } for (const l of this.inks) l.visible = ink && gone <= 0 && this.u.uSee.value < 0.05; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { if (this.body(lw)) this.lod = lw; else if (this.lod === 3 && this.body(2)) this.lod = 2; } else if (lw === 1 && far < (Rig.close * 1.9) ** 2 * big) this.want(0); this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); const arms = gone < 0.5 && this.u.uSee.value < 0.4; if (this.weapon) this.weapon.visible = arms; if (this.off) this.off.visible = arms;
     if ((gp.x - this.at.x) ** 2 + (gp.z - this.at.z) ** 2 > 9) this.fresh = true; this.at.copy(gp); this.acc += (clamp((o.sp - this.psp) / dt, -22, 22) - this.acc) * damp(9, dt); this.psp = o.sp; const v = o.sp / this.unit, vs = this.vs = this.fresh ? v : this.vs + (v - this.vs) * damp(v > this.vs ? 15 : 8.5, dt);
     // What is going on
-    const clip = this.clip, c = this.human ? CLIPS[clip] : BCLIPS[BMAP[clip] ?? clip], act = !!(clip && c), hurt = act && HURT.has(clip), calm = act && CALM.has(clip), blow = act && !hurt && !calm, held = !act && this.hold && this.human && HOLD[this.hold] ? this.hold : '', wisp = this.look.kind === 'wisp', walks = o.ground && !this.look.float && !wisp;
+    const clip = this.clip, c = this.human ? CLIPS[clip] ?? REACT[clip] : BCLIPS[BMAP[clip] ?? clip] ?? BREACT[clip], act = !!(clip && c), hurt = act && (HURT.has(clip) || !!REACT[clip]), calm = act && CALM.has(clip), blow = act && !hurt && !calm, held = !act && this.hold && this.human && HOLD[this.hold] ? this.hold : '', wisp = this.look.kind === 'wisp', walks = o.ground && !this.look.float && !wisp;
     const go = +(walks && !STILL.has(held) && v > (this.going ? 0.12 : 0.25) && (!act || (!hurt && clip !== 'death' && (calm ? v > 1 && this.ct > 0.68 : !!o.walk)))); if (go > 0 && !this.going) { this.lead = !this.lead; this.phase = 6.2832 * (this.lead ? 0.62 : 0.12); this.twist.a = this.twist.v = 0; } this.going = go > 0; this.flag = 0; const G = go ? this.heading(v, vs, o, dt) : null, amp = this.human ? go : go * soft(clamp(vs / 1.1));
     if (this.human) this.humanBase(o, t, dt, vs, amp); else if (wisp && this.look.post) { /* it stands there */ } else if (wisp) { T[n + 1] = Math.sin(t * 2) * 0.12; T[I.r1 * 3 + 1] = t * 1.8; T[I.r2 * 3] = t * 2.3; } else this.beastBase(o, t, dt, vs, amp);
-    if (act) lay(moveOf(c, I, n), this.ct, T, n, blow, this.wind, 1 - go); else if (held && held !== 'talk') { this.set(HOLD[held]); if (held === 'work') T[I.aR * 3] += Math.sin(t * 5) * 0.4; }
+    if (act) { lay(moveOf(c, I, n), this.ct, T, n, blow, this.wind, 1 - go); const sh = SHAKE[clip]; if (sh) { const e = sh * clamp((0.62 - this.ct) * 9); for (let i = 0; i < n; i += 3) if (i) { T[i] += Math.sin(t * 61 + i * 1.7) * e; T[i + 2] += Math.sin(t * 53 + i * 2.9) * e * 0.7; } T[n] += Math.sin(t * 57) * e * 0.12; } } else if (held && held !== 'talk') { this.set(HOLD[held]); if (held === 'work') T[I.aR * 3] += Math.sin(t * 5) * 0.4; }
     if (!act && !o.combat && this.human && (this.talks || held === 'talk') && held !== 'down' && held !== 'slump' && held !== 'block') this.talk(t, dt);
     if (this.human && (blow || (!act && (o.combat || held === 'block'))) && clip !== 'shoot') { const q = I.n * 3; T[q + 1] -= 0.8 * (T[I.h * 3 + 1] + T[I.s * 3 + 1] + T[I.c * 3 + 1]); T[q] -= 0.6 * Math.max(0, T[I.h * 3] + T[I.s * 3] + T[I.c * 3]) * (act ? 1 : 0.5); }
-    if (this.human) this.regard(T, dt, !act && !STILL.has(held)); if (G) this.stride(T, G, vs, o, dt, act && !calm);
+    this.recoil(T, dt); if (this.human) this.regard(T, dt, !act && !STILL.has(held)); if (G) this.stride(T, G, vs, o, dt, act && !calm);
     // Join it to what the body was doing a moment ago
     const mode = +o.ground | (o.combat ? 2 : 0) | (this.rev ? 8 : 0) | (go > 0 ? 16 : 0) | (this.flag << 5), m = this.human ? I.p1 * 3 : n; let fresh = this.fresh;
     if (this.cut || clip !== this.was || held !== this.wasHeld || mode !== this.mode) {
@@ -129,7 +138,7 @@ export class Rig {
     const b0 = this.bones[0], r = this.rest[0]; b0.position.set(r[0] + C[n], r[1] + C[n + 1], r[2] + C[n + 2]);
     this.mesh.rotation.y = this.vy - this.group.rotation.y; const fl = C[n + 4]; this.mesh.rotation.x = fl; const hy = 0.62, tk = clamp(-C[n + 1] / 0.4), hz = 0.2 * tk, cf = Math.cos(fl), sf = Math.sin(fl); this.mesh.position.set(0, hy - hy * cf + hz * sf - 0.1 * tk, hz - hy * sf - hz * cf); if (!fl) this.mesh.position.set(0, 0, 0);
     if (this.look.float) this.mesh.position.y += 0.25 + Math.sin(t * 1.8) * 0.08;
-    const g2 = GRIP2[this.wt as WeaponType]; if (g2 !== undefined && this.weapon) { const want = act ? !LETGO.has(clip) : held === 'block' || (!held && o.combat && o.ground); this.ik += ((want ? 1 : 0) - this.ik) * damp(16, dt); if (this.ik > 0.02) this.secondHand(g2); } if (this.string) this.drawBow(); if (this.human) this.idleHand(o, act, dt);
+    const g2 = GRIP2[this.wt as WeaponType]; if (g2 !== undefined && this.weapon) { const want = act ? !LETGO.has(clip) && !hurt : held === 'block' || (!held && o.combat && o.ground); this.ik += ((want ? 1 : 0) - this.ik) * damp(16, dt); if (this.ik > 0.02) this.secondHand(g2); } if (this.string) this.drawBow(); if (this.human) this.idleHand(o, act, dt);
     // A little give in the body: it sinks on landing and stretches into a blow
     const hot = blow && this.ct > (c[0][0] || 0) && this.ct < (c[1]?.[0] ?? 1); if (hot && !this.struck) this.squash.v += 1.0; this.struck = hot; const sq = spring(this.squash, 0, 420, 22, dt) + 1; this.pitch.scale.set(this.unit * (2 - sq), this.unit * sq, this.unit * (2 - sq));
     if (this.face) { this.mien(far < 3600); this.blinkT -= dt; if (this.blinkT < -0.11) this.blinkT = 1.6 + Math.random() * 3.6; const F = this.fr, bad = hurt || held === 'down', hit = blow || held === 'block';

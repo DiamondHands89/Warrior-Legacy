@@ -136,7 +136,7 @@ export class Raid {
   }
   /** Something has fallen. */
   felled(f: Fighter) {
-    if (!this.W.keeps || this.won) return; const t = this.def.trick; if (this.parts.delete(f.id)) { const n = this.parts.size; if (t === 'fuel') return; if (n) { this.tell(t, n, this.say.s); return; } this.tell(''); this.S = 0; const b = this.bosses[0]; if (b) { b.stagger(t === 'vents' ? 5 : 4); this.g.hud.num(b, 'Staggered', 'word', 0xffd070); } if (this.step > 1 || t !== 'anchors') this.pause(0.2); return; }
+    if (!this.W.keeps || this.won) return; const t = this.def.trick; if (this.parts.delete(f.id)) { const n = this.parts.size; if (t === 'fuel') return; if (n) { this.tell(t, n, this.say.s); return; } this.tell(''); this.S = 0; const b = this.bosses[0]; if (b) { b.stagger(t === 'vents' ? 5 : 4, 'reelKnee'); this.g.hud.num(b, 'Staggered', 'word', 0xffd070); } if (this.step > 1 || t !== 'anchors') this.pause(0.2); return; }
     if (!f.def || !this.def.boss.includes(f.def.id)) return; if (t === 'twins' && this.bosses.length) { this.lost = f.def.id; this.S = 15 - this.rank * 2; this.tell(this.lost === 'raid_high' ? 'high' : 'low', 0, this.S); this.pause(0.2); return; }
     this.won = true; this.tell(''); this.due = []; for (const o of this.foes) this.g.combat.kill(o, undefined);
   }

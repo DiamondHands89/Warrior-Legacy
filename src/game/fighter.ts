@@ -35,7 +35,9 @@ export class Fighter {
   distP(x: number, z: number) { return Math.hypot(x - this.pos.x, z - this.pos.z); }
   get busy() { return !!this.act; }
   get stunned() { return !!(this.st.freeze || this.st.stun) || this.act?.tag === 'stagger' || this.act?.tag === 'hit'; }
-  stagger(t: number) { if (!this.alive) return; if (this.kit?.has('anvil')) t *= 0.5; this.g.arena.did(this, { k: 'reel', s: t }); this.do('stagger', t * 0.2, t, { tag: 'stagger' }); this.poise = 0; this.blocking = false; }
+  /** Loses its footing for so long. `v` is how that looks. */
+  stagger(t: number, v = 'reelF') { if (!this.alive) return; if (this.kit?.has('anvil')) t *= 0.5; this.g.arena.did(this, { k: 'reel', s: t, v }); this.do(v, t * 0.2, t, { tag: 'stagger' }); this.poise = 0; this.blocking = false; }
+  /** How it falls when it falls for good. */ fall = 'death';
 
   update(dt: number) {
     const g = this.g; if (this.freeze > 0) { this.freeze -= dt; this.shakeRig(); return; }
@@ -46,7 +48,9 @@ export class Fighter {
     if (this.st.chill) slow *= 0.62; if (this.st.slow) slow *= 0.5; const frozen = !!this.st.freeze; const el = this.st.freeze ? 'frost' : this.st.burn ? 'fire' : this.st.poison ? 'venom' : this.st.shock ? 'storm' : this.st.chill ? 'frost' : null; if (el && Math.random() < dt * 14) g.vfx.el(el as Element, this.pos.x, this.pos.y + Math.random() * this.rig.height, this.pos.z, 1, { r: this.r, sp: 0.6, size: 0.2 });
     // Action timeline
     const a = this.act; let spd = 1; if (a && !frozen) { spd = (1 + (this.kit?.aspd ?? 0)) * (this.st.chill && a.tag !== 'stagger' ? 0.75 : 1); a.t += dt * spd; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt * spd, clamp(a.t / a.dur)); this.rig.ct = this.clipTime(a); this.rig.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { const e = a.end; this.act = null; this.rig.clip = ''; e?.(); } } }
-    if (!this.alive && this.ai.yield) { this.rig.clip = ''; this.act = null; this.vel.multiplyScalar(Math.exp(-dt * 6)); } else if (!this.alive) { this.deadT += dt; this.rig.clip = 'death'; this.rig.ct = clamp(this.deadT / 0.9); this.vel.multiplyScalar(Math.exp(-dt * 6)); if (this.deadT > 1.1) this.rig.u.uDis.value = clamp((this.deadT - 1.1) / 0.9, 0.01, 1); }
+    if (!this.alive && this.ai.yield) { this.rig.clip = ''; this.act = null; this.vel.multiplyScalar(Math.exp(-dt * 6)); } else if (!this.alive) { this.deadT += dt; this.rig.clip = this.fall; this.rig.ct = clamp(this.deadT / 0.9); this.vel.multiplyScalar(Math.exp(-dt * 6)); if (this.deadT > 1.1) this.rig.u.uDis.value = clamp((this.deadT - 1.1) / 0.9, 0.01, 1); }
+    if (this.st.stun && !this.act && this.alive && !frozen && this.downT <= 0 && !this.npc) this.do('reelHead', 0.2, clamp(this.st.stun.t, 0.5, 2.6), { tag: 'hit' });
+    if (this.act?.clip === 'reelHead' && !frozen && Math.random() < dt * 16) { const q = g.time * 5 + (Math.random() < 0.5 ? 0 : Math.PI), r = 0.34 * this.rig.scale; this.rig.head(_a); g.vfx.p(_a.x + Math.cos(q) * r, _a.y + 0.24 * this.rig.scale, _a.z + Math.sin(q) * r, { c: 0xffe27a, shape: 5, size: 0.3 * Math.min(2, this.rig.scale), end: 0.1, sp: 0, life: 0.34 }); }
     // Motion
     if (this.far) g.arena.pull(this, dt); else this.walk(dt, frozen, slow);
     // Presentation
@@ -64,7 +68,7 @@ export class Fighter {
   }
   private shakeRig() { this.rig.group.position.x = this.pos.x + (Math.random() - 0.5) * 0.07; this.rig.group.position.z = this.pos.z + (Math.random() - 0.5) * 0.07; }
   /** Hold the wind-up pose until just before the blow, so attacks can be read. */
-  private clipTime(a: Action) { const c = CLIPS[a.clip]; if (!c || a.w <= 0) return clamp(a.t / a.dur); if (a.clip === 'roll' || a.clip === 'dash' || a.clip === 'stagger' || a.clip === 'chan' || a.clip === 'death') return clamp(a.t / a.dur); const k0 = c[0][0], k1 = c[1]?.[0] ?? 0.5, s = Math.min(0.15, a.w * 0.5), t = a.t; if (t < a.w - s) return Math.min(1, t / ((a.w - s) * 0.75)) * k0; if (t < a.w) return k0 + ((t - a.w + s) / s) * (k1 - k0); return k1 + ((t - a.w) / Math.max(0.01, a.dur - a.w)) * (1 - k1); }
+  private clipTime(a: Action) { if (a.tag === 'hit' || a.tag === 'stagger') return clamp(a.t / a.dur); const c = CLIPS[a.clip]; if (!c || a.w <= 0) return clamp(a.t / a.dur); if (a.clip === 'roll' || a.clip === 'dash' || a.clip === 'stagger' || a.clip === 'chan' || a.clip === 'death') return clamp(a.t / a.dur); const k0 = c[0][0], k1 = c[1]?.[0] ?? 0.5, s = Math.min(0.15, a.w * 0.5), t = a.t; if (t < a.w - s) return Math.min(1, t / ((a.w - s) * 0.75)) * k0; if (t < a.w) return k0 + ((t - a.w + s) / s) * (k1 - k0); return k1 + ((t - a.w) / Math.max(0.01, a.dur - a.w)) * (1 - k1); }
   dispose() { this.rig.dispose(); if (this.ribbon) { this.ribbon.m.removeFromParent(); this.ribbon.m.geometry.dispose(); } }
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();

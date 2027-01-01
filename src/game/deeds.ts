@@ -36,7 +36,7 @@ export type Deed =
   | { k: 'shoot'; el: Element; y: number; t: Fighter } | { k: 'cut'; n: number; y: number } | { k: 'roll'; y: number }
   | { k: 'foe'; i: number; y: number; t: Fighter } | { k: 'rage' }
   /* Not decided so much as suffered, for so many seconds. */
-  | { k: 'reel'; s: number } | { k: 'flinch'; s: number };
+  | { k: 'reel'; s: number; v?: string } | { k: 'flinch'; s: number; v?: string };
 
 /** Which attack of a weapon's chain comes next, or the lunge that opens from a run or a roll. */
 export function swing(f: Fighter, q: { h?: boolean; c: number; d?: boolean }): Move & { last: boolean } {
@@ -76,8 +76,8 @@ export function perform(g: Game, f: Fighter, q: Deed) {
     /* Everything else */
     case 'foe': g.combat.enemyAttack(f, f.def!.atk[q.i], q.t); return;
     case 'rage': g.enrage(f); return;
-    case 'reel': f.stagger(q.s); return;
-    case 'flinch': f.do('hit', Math.min(0.1, q.s / 4), q.s, { tag: 'hit' }); return;
+    case 'reel': f.stagger(q.s, q.v); return;
+    case 'flinch': f.do(q.v ?? 'hitF', Math.min(0.1, q.s / 4), q.s, { tag: 'hit' }); return;
   }
 }
 

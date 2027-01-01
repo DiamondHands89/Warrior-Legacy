@@ -4,6 +4,7 @@ import { Fighter } from './fighter';
 import { EL, shotMesh, type Element } from './vfx';
 import { SKILL, rankMul, type Skill } from '../data/skills';
 import { mitigate } from './state';
+import { reaction, side } from './react';
 import { TAU, angDiff, clamp, fmt, rand } from '../core/util';
 import type { Attack } from '../data/enemies';
 import type { Game } from './game';
@@ -47,7 +48,7 @@ export class Combat {
       const win = 0.2 * (1 + (K?.d.mod('parry') ?? 0)) * [1.35, 1, 0.8][g.s.diff];
       if (t.blockT < win && K) { g.parry(t, a, h); W.told(a, t, 'parry', h.type === 'melee' ? 1 : 0); if (dia) this.repay(t, a, h, red ? 1 : 2); return 0; }
       const raw = this.power(a, h.type, h.el) * h.m * W.scale(a, t), n = dia ? 0 : mitigate(raw, K ? K.d.def : t.lv * 3, a.lv) * (t.rig.wt === 'sword' ? 0.12 : 0.28), cost = (13 + h.m * 9) * (dia ? 0.5 : 1) * (K ? 1 / (1 + K.d.mod('def') * 0.5) : 1); t.stam -= cost; t.ai.stamT = 0.9; t.hp -= Math.min(n, t.hp - 1); t.kb.addScaledVector(v1.subVectors(t.pos, from).setY(0).normalize(), 4 + (h.kb ?? 0) * 0.5); this.guarded(a, t); if (dia) g.vfx.p(t.pos.x + Math.sin(t.yaw) * 0.7, t.pos.y + 1.2, t.pos.z + Math.cos(t.yaw) * 0.7, { n: 9, c: 0xcdf4ff, shape: 5, size: 0.5, end: 0.1, r: 0.5, sp: 2.5, life: 0.4 }); g.surge(2, t); W.told(a, t, 'guard', n);
-      if (t.stam <= 0) { t.stam = 0; t.stagger(1.5); g.hud.num(t, 'Guard broken', 'word', 0xff6a4a); g.sfx('crit', t.pos); W.told(a, t, 'broken'); } return n;
+      if (t.stam <= 0) { t.stam = 0; t.stagger(1.5, 'reelGuard'); g.hud.num(t, 'Guard broken', 'word', 0xff6a4a); g.sfx('crit', t.pos); W.told(a, t, 'broken'); } return n;
     }
     if (t.blocking && h.k === 'red' && K) { t.blocking = false; g.hud.num(t, 'Unblockable', 'word', 0xff5a40); }
     let raw = this.power(a, h.type, h.el) * h.m * rand(0.94, 1.06) * W.scale(a, t), word = ''; const df = t.def;
@@ -66,9 +67,9 @@ export class Combat {
     if (n > 0) STAT[h.el]?.(t, n, a); if (h.stun) t.addStatus('stun', h.stun * (K ? 0.6 : 1));
     // Poise and knockback
     const dir = v1.subVectors(t.pos, from).setY(0).normalize(), heavyT = t.def?.spd === 0 ? 0 : t.boss ? 0.05 : t.elite ? 0.3 : K ? 0.7 : 1; t.kb.addScaledVector(dir, (h.kb ?? 2.4) * heavyT); if (h.lift && !t.boss && !t.elite) { t.vel.y = h.lift * (K ? 0.7 : 1); t.ground = false; }
-    if (t.alive && t.hp > 0) { const p = (h.poise ?? 7 * h.m) * (1 + (A?.d.mod('break') ?? 0)) * (h.el === 'stone' ? 1.5 : 1); t.poise += p / (1 + (K ? K.d.mod('poise') + t.mod('poise') : 0)); if (t.poise >= t.poiseMax) { if (K) { t.poise = 0; t.blocking = false; if (!t.act?.armor && !(t.act && !red && K.has('heavy'))) g.deed(t, { k: 'flinch', s: 0.42 }); } else { t.stagger(t.boss ? 3.2 : 2); g.broke(t, a, h.el); g.hud.num(t, 'Staggered', 'word', 0xffd070); g.sfx('parry', t.pos, 0.5); W.told(a, t, 'stagger'); if (t.boss) g.slow(0.35, 0.4); } } else if (t.kind === 'enemy' && !t.boss && !t.elite && !t.act?.armor && (h.m > 0.8 || Math.random() < 0.4) && t.act?.tag !== 'stagger') { if (!t.act || t.act.t < t.act.w * 0.6) g.deed(t, { k: 'flinch', s: 0.32 }); } }
+    if (t.alive && t.hp > 0) { const p = (h.poise ?? 7 * h.m) * (1 + (A?.d.mod('break') ?? 0)) * (h.el === 'stone' ? 1.5 : 1); t.poise += p / (1 + (K ? K.d.mod('poise') + t.mod('poise') : 0)); if (t.poise >= t.poiseMax) { if (K) { t.poise = 0; t.blocking = false; if (!t.act?.armor && !(t.act && !red && K.has('heavy'))) g.deed(t, { k: 'flinch', s: h.heavy || h.m >= 2 ? 0.56 : 0.42, v: reaction(a, t, h, from, false) }); } else { t.stagger(t.boss ? 3.2 : 2, reaction(a, t, h, from, true)); g.broke(t, a, h.el); g.hud.num(t, 'Staggered', 'word', 0xffd070); g.sfx('parry', t.pos, 0.5); W.told(a, t, 'stagger'); if (t.boss) g.slow(0.35, 0.4); } } else if (t.kind === 'enemy' && !t.boss && !t.elite && !t.act?.armor && (h.m > 0.8 || Math.random() < 0.4) && t.act?.tag !== 'stagger') { if (!t.act || t.act.t < t.act.w * 0.6) g.deed(t, { k: 'flinch', s: 0.36, v: reaction(a, t, h, from, false) }); } }
     if (t.kind === 'enemy') { const who = a.real ?? a; if (!t.target) t.target = who; if (A && Math.random() < 0.25) t.target = who; t.ai.aggro = true; }
-    if (t.hp <= 0) this.kill(t, a); return n;
+    if (t.hp <= 0) { const s = side(t, from.x, from.z); t.fall = s === 'F' ? 'death' : 'death' + s; this.kill(t, a); } return n;
   }
   /** Diamond Defense: what was thrown at you goes back, `k` times over. */
   repay(t: Fighter, a: Fighter, h: Hit, k: number) {
@@ -79,7 +80,7 @@ export class Combat {
   drain(a: Fighter, n: number, el: Element, skill: boolean) { a = a.real ?? a; if (a.kit?.has('tithe') && !a.far && n > 0) { const got = Math.min(n * 0.06, a.maxHp * 0.05), room = a.maxHp - a.hp; a.hp = Math.min(a.maxHp, a.hp + got); if (got > room) { a.shield = Math.min(a.maxHp * 0.3, Math.max(0, a.shield) + got - Math.max(0, room)); a.shieldT = Math.max(a.shieldT, 20); } } const ls = (a.kit?.d.mod('ls') ?? 0) + a.mod('ls') + (el === 'shadow' && skill ? 0.04 : 0); if (ls && !a.far) a.hp = Math.min(a.maxHp, a.hp + Math.min(n * ls, a.maxHp * 0.06)); }
   /** Contact with somebody another machine speaks for: what it feels like at once, before that machine has said what came of it. */
   contact(a: Fighter, t: Fighter, h: Hit) {
-    const g = this.g, now = g.time, again = now - (t.ai.felt ?? -9) < 0.09; t.ai.felt = now; if (t.iframe > 0 || (again && h.quiet)) return; const from = h.from ?? a.pos, c = v2.copy(t.chest); v1.subVectors(t.pos, from).setY(0).normalize(); c.addScaledVector(v1, -t.r * 0.7); g.vfx.hit(h.el, c, clamp(0.6 + h.m * 0.18, 0.6, 1.5), false); if (!h.quiet) { g.sfx('hit', t.pos, 0.8); if (h.el !== 'physical') g.sfx(h.el, t.pos, 0.35); }
+    const g = this.g, now = g.time, again = now - (t.ai.felt ?? -9) < 0.09; t.ai.felt = now; if (t.iframe > 0 || (again && h.quiet)) return; const from = h.from ?? a.pos; this.jolt(t, from, h.m); const c = v2.copy(t.chest); v1.subVectors(t.pos, from).setY(0).normalize(); c.addScaledVector(v1, -t.r * 0.7); g.vfx.hit(h.el, c, clamp(0.6 + h.m * 0.18, 0.6, 1.5), false); if (!h.quiet) { g.sfx('hit', t.pos, 0.8); if (h.el !== 'physical') g.sfx(h.el, t.pos, 0.35); }
     if (a === g.player) { const stop = h.quiet ? 0.015 : h.heavy ? 0.075 : 0.045; if (h.type === 'melee') a.freeze = Math.max(a.freeze, stop); t.freeze = Math.max(t.freeze, stop * 0.6); g.vfx.quake(h.heavy ? 0.28 : 0.07, t.pos.x, t.pos.z); }
   }
   /** One of the shots in the air here has been sent back by somebody on another machine. */
@@ -91,10 +92,12 @@ export class Combat {
   answer(t: Fighter, m: number) { const g = this.g; g.sfx('parry', t.pos); t.do('spin', 0.16, 0.6, { trail: true, ev: [{ t: 0.16, f: () => { this.sweep(t, t.counterR, TAU, { m, el: 'physical', type: 'melee', poise: 60, kb: 7, k: 'skill', heavy: true }); g.vfx.arc('physical', t.pos.x, t.pos.y + 1, t.pos.z, t.yaw + Math.PI, 3.2); g.vfx.arc('physical', t.pos.x, t.pos.y + 1, t.pos.z, t.yaw, 3.2); } }] }); }
   /** A blow stopped on a guard: what everyone sees and hears of it. */
   guarded(a: Fighter, t: Fighter) { const g = this.g; g.sfx('block', t.pos); t.rig.handPos(v1); g.vfx.p(v1.x, v1.y, v1.z, { n: 10, c: 0xffd890, shape: 1, sp: 7, size: 0.25, life: 0.25 }); t.freeze = 0.04; a.freeze = Math.max(a.freeze, 0.04); }
+  /** The body gives a little in the direction of the blow, whatever else it is busy with. */
+  private jolt(t: Fighter, from: { x: number; z: number }, m: number) { const dx = from.x - t.pos.x, dz = from.z - t.pos.z, d = Math.hypot(dx, dz); if (d < 0.01) return; const s = Math.sin(t.yaw), c = Math.cos(t.yaw), k = clamp(0.28 + m * 0.2, 0.3, 1) * (t.rig.scale > 2.2 ? 0.45 : t.boss ? 0.7 : 1); t.rig.kick(((dx * s + dz * c) / d) * k, ((dx * c - dz * s) / d) * k); }
   /** A blow that landed: what everyone sees and hears of it. */
   struck(a: Fighter, t: Fighter, el: Element, m: number, n: number, crit: boolean, word: string, quiet: boolean, heavy: boolean, melee: boolean, from: THREE.Vector3, said = false) {
     const g = this.g, me = t === g.player, I = a === g.player, own = t.team === g.player.team; t.hurtShow = 4;
-    if (!said) { const c = v2.copy(t.chest); v1.subVectors(t.pos, from).setY(0).normalize(); c.addScaledVector(v1, -t.r * 0.7); g.vfx.hit(el, c, clamp(0.7 + m * 0.2, 0.7, 1.7), crit); t.flash = me ? 0.5 : 0.85; t.flashC.set(me ? 0xff3a2a : 0xffffff); if (!quiet) { g.sfx(crit ? 'crit' : me ? 'hurt' : 'hit', t.pos); if (el !== 'physical') g.sfx(el, t.pos, 0.45); } }
+    if (!said) { this.jolt(t, from, quiet ? m * 0.5 : m); const c = v2.copy(t.chest); v1.subVectors(t.pos, from).setY(0).normalize(); c.addScaledVector(v1, -t.r * 0.7); g.vfx.hit(el, c, clamp(0.7 + m * 0.2, 0.7, 1.7), crit); t.flash = me ? 0.5 : 0.85; t.flashC.set(me ? 0xff3a2a : 0xffffff); if (!quiet) { g.sfx(crit ? 'crit' : me ? 'hurt' : 'hit', t.pos); if (el !== 'physical') g.sfx(el, t.pos, 0.45); } }
     if (n > 0) g.hud.num(t, fmt(n) + (word === 'weak' ? '!' : ''), crit ? 'crit' : word === 'resist' ? 'resist' : me ? 'hurt' : own || !I ? 'ally' : 'hit', word === 'weak' ? EL[el].c : undefined);
     if (I && !said) { const stop = quiet ? 0.015 : heavy || crit ? 0.085 : 0.045; if (melee) a.freeze = Math.max(a.freeze, stop); t.freeze = Math.max(t.freeze, stop); g.vfx.quake(heavy ? 0.28 : crit ? 0.2 : 0.07, t.pos.x, t.pos.z); } if (me) { g.vfx.quake(0.3, t.pos.x, t.pos.z); g.hud.hurt(); }
   }
