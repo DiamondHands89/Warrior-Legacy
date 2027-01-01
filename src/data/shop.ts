@@ -1,6 +1,8 @@
 import GOODS from '../../till/goods.js';
 import { ARMS } from './arms';
 import { OUTFITS } from './outfits';
+import { PASSIVE_LV, PREMIUM } from './passives';
+import { PREMSKILLS } from './skills';
 
 /**
  * Where the payment service answers, for example `https://warrior-legacy-till.someone.workers.dev`. While this is empty nothing can be bought:
@@ -8,13 +10,14 @@ import { OUTFITS } from './outfits';
  */
 export const TILL: string = import.meta.env.VITE_TILL ?? '';
 
-export type Shelf = 'fits' | 'arms' | 'mind' | 'goods' | 'gilt' | 'packs';
+export type Shelf = 'fits' | 'arms' | 'skill' | 'mind' | 'goods' | 'gilt' | 'packs';
 /** One thing that is sold for real money. `items` and `gilt` are handed over once, to one legacy. `own` lasts, and counts for every legacy on the device. */
 export interface Good { id: string; shelf: Shelf; name: string; desc: string; cents: number; items?: [string, number][]; gilt?: number; own?: string[] }
 const S = (shelf: Shelf, id: string, name: string, desc: string, o: Pick<Good, 'items' | 'gilt' | 'own'>): Good => ({ id, shelf, name, desc, cents: GOODS[id][1], ...o });
 export const SHOP: Good[] = [
   ...OUTFITS.map(o => S('fits', o.id, o.name, o.desc, { own: [o.id] })),
   ...ARMS.map(a => S('arms', a.id, a.name, a.desc, { own: [a.id] })),
+  ...PREMIUM.map(p => S('skill', 'v_' + p.id, p.n, `${p.say}.`, { own: ['v_' + p.id] })), ...PREMSKILLS.map(k => S('skill', 't_' + k.id, k.name, k.desc, { own: ['t_' + k.id] })),
   S('mind', 'x_three', 'Keen Mind, 3 hours', 'Three vials. Each doubles experience for an hour of play, starting when you open it.', { items: [['keen', 3]] }),
   S('mind', 'x_twelve', 'Keen Mind, 12 hours', 'Twelve vials, for a long winter.', { items: [['keen', 12]] }),
   S('mind', 'x_forty', 'Keen Mind, 40 hours', 'Forty vials, and the crate they came in. The crate learns nothing.', { items: [['keen', 40]] }),
@@ -40,6 +43,8 @@ export const SHOP: Good[] = [
   S('packs', 'k_start', 'Traveller’s bundle', 'The Lamplighter’s outfit, a smith’s crate, three hours of Keen Mind and some Gilt. Everything a Nobody needs to be mistaken for somebody.', { own: ['w_lantern'], items: [['keen', 3], ['ore', 40], ['silk', 4]], gilt: 150 }),
   S('packs', 'k_arms', 'The full armoury', 'All five sets of gear.', { own: ARMS.map(a => a.id) }),
   S('packs', 'k_robe', 'The full wardrobe', `All ${OUTFITS.length} outfits that are in the shop today.`, { own: OUTFITS.map(o => o.id) }),
+  S('packs', 'k_pass', 'Everything That Nobody Is', `All ${PREMIUM.length} premium passives. They work from level ${PASSIVE_LV}, and every one of them can also be earned on Legend.`, { own: PREMIUM.map(p => 'v_' + p.id) }),
+  S('packs', 'k_arts', 'The End of the Argument', `All ${PREMSKILLS.length} premium skills, two of every element. They can be used from level ${PASSIVE_LV}, and every one of them can also be earned on Legend.`, { own: PREMSKILLS.map(k => 't_' + k.id) }),
 ];
 export const GOOD = Object.fromEntries(SHOP.map(g => [g.id, g])) as Record<string, Good>;
 export const price = (cents: number) => `$${(cents / 100).toFixed(2)}`;

@@ -34,6 +34,7 @@ import { fit, store } from './fitting';
 import { Pace, chip, type Chip } from '../core/pace';
 import { count, due, passives } from './feats';
 import { noShades } from './shade';
+import { walked } from '../data/roads';
 import { awakenings, derive, foeAtk, foeGold, foeHp, foeXp, gainXp, hasten, resonance, saveGame, setExtraMods, settings, titleOf, lesson, type Derived, type GameState } from './state';
 import { Story } from './story';
 import { EL, Ribbon, Vfx, type Element } from './vfx';
@@ -110,7 +111,7 @@ export class Game {
   /** The Mantle burns in the awakened colour while a Surge lasts, or while something has just woken it. When the Surge is ready it smoulders. */
   kindle(f = this.player) { const K = f?.kit; if (!K) return; const e = EL[this.auraEl(K.s)], r = resonance(K.s), lit = K.surging || this.time < K.lit; f.rig.surge(lit ? 1 : K.surgeG >= 100 ? 0.32 : 0, e.c); f.rig.u.uRim.value.set(K.surging ? e.c : r ? r.voice.c : 0x666677).multiplyScalar(K.surging ? 1.6 : 0.7); }
   /** Works out a hero's numbers again: after a level, a change of gear, or a buff that came or went. */
-  refresh(f = this.player) { const K = f?.kit ?? this.kit; K.pas = new Set(passives(K.s)); const d = (K.d = derive(K.s, (f?.buffs ?? []).map(b => b.mods))); K.aspd = d.mod('aspd'); K.buffs = f?.buffs.length ?? 0; if (!f) return; const k = f.maxHp > 1 ? f.hp / f.maxHp : 1; f.maxHp = Math.round(d.hp * f.mul.hp); f.hp = clamp(k, 0, 1) * f.maxHp; f.lv = K.s.lv; f.ki = Math.min(f.ki, d.ki); for (const c of f === this.player ? this.comps : this.arena.band(f)) this.scaleComp(c); }
+  refresh(f = this.player) { const K = f?.kit ?? this.kit; K.pas = new Set(passives(K.s)); K.road = walked(K.s.hero.cls, K.s.awake); const d = (K.d = derive(K.s, (f?.buffs ?? []).map(b => b.mods))); K.aspd = d.mod('aspd'); K.buffs = f?.buffs.length ?? 0; if (!f) return; const k = f.maxHp > 1 ? f.hp / f.maxHp : 1; f.maxHp = Math.round(d.hp * f.mul.hp); f.hp = clamp(k, 0, 1) * f.maxHp; f.lv = K.s.lv; f.ki = Math.min(f.ki, d.ki); for (const c of f === this.player ? this.comps : this.arena.band(f)) this.scaleComp(c); }
   /** The colour a hero's Mantle burns in. */
   auraC(f = this.player) { return EL[this.auraEl(f.kit?.s)].c; }
   auraEl(s = this.s): Element { const a = WORN[s.cos.aura]?.v; if (a) return a; const w = awakenings(s); return w[w.length - 1]?.aura ?? CLASS[s.hero.cls].el; }
@@ -196,7 +197,7 @@ export class Game {
   broke(t: Fighter, by: Fighter, el: Element) { if (!this.mine(by)) return; count(this, 'stagger'); count(this, 'stagger:' + el); if (t.boss) count(this, 'bossbreak'); }
   /** Something was turned aside or slipped at the last moment. */
   private clean(t: Fighter, a: Fighter, how: 'parry' | 'deflect' | 'evade') {
-    if (t === this.player) { count(this, how); if (how !== 'evade') count(this, 'turn'); if (a.boss) count(this, 'bossturn'); } const K = t.kit!;
+    if (t === this.player) { count(this, how); if (how !== 'evade') count(this, 'turn'); if (a.boss) count(this, 'bossturn'); } const K = t.kit!, lamp = K.habit('radiant'); if (lamp) for (const q of this.fighters) if (q.team === t.team && q.kind !== 'npc' && q.alive && q.downT <= 0 && !q.far && t.dist(q) < 24) { this.heal(q, lamp); this.vfx.el('radiant', q.pos.x, q.pos.y + 1, q.pos.z, 7, { r: 0.5, sp: 0.8, up: 1.6, size: 0.24 }); }
     if (K.has('second') && K.lend < this.time && a !== t) { K.lend = this.time + 10; if (this.arena.on) { if (!a.far) a.addStatus('slow', 3); } else if (t === this.player) { this.stillT = 3; this.sfx2('bell'); this.hud.banner('A borrowed second', 'Use it'); document.body.classList.add('still'); } this.vfx.shell('wind', 1, 0.6, (k, o) => { o.position.copy(t.chest); o.scale.setScalar(1 + k * 12); }); }
   }
   /** How much longer everybody else is slow. */ stillT = 0;
@@ -210,6 +211,7 @@ export class Game {
   /** What a Surge looks like from outside, and how it runs down. The mark on the forearm smoulders whenever there is one to spend. */
   private aura(f: Fighter, dt: number) {
     const K = f.kit!, p = f.pos; if (!f.alive || f.downT > 0) return; K.near = f === this.player ? this.comps.filter(c => c.alive && c.downT <= 0 && f.dist(c) < 14).length : 0; for (let i = 0; i < K.motes; i++) if (Math.random() < dt * 16) { const a = this.time * 1.6 + (i * TAU) / 9; this.vfx.p(p.x + Math.cos(a) * 0.55, p.y + 2.25 * f.rig.scale, p.z + Math.sin(a) * 0.55, { c: 0xd8c8ff, shape: 5, size: 0.3, end: 0.15, sp: 0, life: 0.2 }); } this.kindle(f); if (f.rig.mark && (K.surging || this.time < K.lit)) { const e = EL[this.auraEl(K.s)]; f.rig.markPos(_v); if (Math.random() < dt * 22) this.vfx.p(_v.x, _v.y, _v.z, { c: e.c, size: 0.085, end: 0.1, r: 0.07, sp: 0.45, up: 0.9, life: 0.7 }); if (Math.random() < dt * 9) this.vfx.light(e.c, _v.x, _v.y, _v.z, 9, 0.22); }
+    const hill = K.habit('stone'); if (hill && f.combatT > 0 && !f.far && (K.hillT -= dt) <= 0) { K.hillT = 10; f.shield = Math.max(f.shield, f.maxHp * hill); f.shieldT = 12; this.vfx.shell('stone', f.rig.height * 0.62, 0.8, (_, o) => o.position.copy(f.chest)); }
     if (!K.surging) return; K.surgeT -= dt; const e = this.auraEl(K.s); if (Math.random() < dt * 60) this.vfx.el(e, p.x, p.y + rand(0, 0.4), p.z, 2, { r: 0.6, sp: 0.5, up: 4, size: 0.42, life: 0.5 }); if (Math.random() < dt * 5) { this.vfx.light(EL[e].c, p.x, p.y + 1.2, p.z, 26, 0.4); if (e === 'storm') this.vfx.bolt('storm', f.chest.clone().add(_v.set(rand(-1, 1), rand(-0.6, 1), rand(-1, 1))), f.chest.clone().add(new THREE.Vector3(rand(-1.4, 1.4), rand(-1, 1.4), rand(-1.4, 1.4))), 0.03, 0.14, 0); } K.surgeG = Math.max(0, (K.surgeT / this.surgeLen(K)) * 100); if (K.has('burning')) { if (Math.random() < dt * 46) { const a = rand(0, TAU), q = rand(1, 4.6); this.vfx.el(e, p.x + Math.cos(a) * q, this.groundAt(p.x, p.z) + 0.1, p.z + Math.sin(a) * q, 1, { r: 0.2, sp: 0.4, up: 3.2, size: 0.5, life: 0.6 }); } if ((K.burnT -= dt) <= 0) { K.burnT = 0.5; this.vfx.ring(e, p.x, p.y, p.z, 4.6, 0.6); this.combat.area(f, p.x, p.z, 4.6, { m: 0.5, el: e, type: 'ranged', quiet: true, kb: 0.4, poise: 4, k: 'skill' }); } } if (K.surgeT <= 0) { K.surging = false; K.surgeG = 0; this.kindle(f); }
   }
   /** Lets a hero, or anybody else who acts, do something: here, and on every other machine in a shared fight. */

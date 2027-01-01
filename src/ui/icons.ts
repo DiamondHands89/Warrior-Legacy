@@ -3,6 +3,7 @@ import type { Behaviour, Skill } from '../data/skills';
 import type { Slot } from '../data/items';
 import type { WeaponType } from '../game/rig';
 import { KNOT, threadPath } from '../data/knot';
+import { PGLYPH, type Passive } from '../data/passives';
 
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 /** One glyph per kind of technique, tinted by its element. All drawn on a 24 grid. */
@@ -24,6 +25,13 @@ const ART: Record<string, string> = {
   sixwings: 'M12 8v10M12 8C9 3 5 3 2 4c2 4 6 5 10 5M12 8c3-5 7-5 10-4-2 4-6 5-10 5M12 12c-3-1-6 0-8 3 3 1 6 0 8-2M12 12c3-1 6 0 8 3-3 1-6 0-8-2M12 18l-2 3M12 18l2 3', gardenwakes: 'M12 22V10M12 10a2 2 0 1 1 0-.1M12 8c-1-3 1-5 0-6M10 10c-3 0-5-1-6-3M14 10c3 0 5-1 6-3M12 18c-3 0-5-2-6-4M12 18c3 0 5-2 6-4M5 21h14', threeheads: 'M12 22c-2-5 2-7 0-13M10 5l2 4 2-4-2-3zM8 21c-5-2-2-6-5-10M1.500 8 3 11l3-2-2-3zM16 21c5-2 2-6 5-10M22.500 8 21 11l-3-2 2-3z'
 };
 export const skillIcon = (k: Skill) => `<svg viewBox="0 0 24 24" class="ic${k.b === 'art' ? ' prem' : ''}" style="--e:${elC(k.el)};--e2:${hex(EL[k.el].c2)}"><path d="${k.b === 'art' ? ART[k.id] : B[k.b]}"/></svg>`;
+/** One mark for each element. */
+const ELG: Record<Element, string> = {
+  physical: 'M5 19 18 6M18 6l1-3-3 1zM6 14l4 4M4 20l2-2', fire: 'M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 1-10', frost: 'M12 3v18M4 7.500l16 9M4 16.500l16-9M12 7l-2-2M12 7l2-2M12 17l-2 2M12 17l2 2', storm: 'M13 2 6 13h5l-2 9 9-13h-6z', stone: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 3v8M12 11l8 5M12 11l-8 5',
+  wind: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.500 2.500 0 1 1-2.500 2.500', shadow: 'M17 15A8 8 0 1 1 11 4a6.500 6.500 0 0 0 6 11', radiant: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', venom: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11M10 14h.01M14 13h.01M12 17h.01'
+};
+export const elIcon = (e: Element) => `<svg viewBox="0 0 24 24" class="ic" style="--e:${elC(e)}"><path d="${ELG[e]}"/></svg>`;
+export const passIcon = (p: Passive) => `<svg viewBox="0 0 24 24" class="ic ps${p.src === 'prem' ? ' prem' : ''}"><path d="${PGLYPH[p.ic]}"/></svg>`;
 const P: Record<string, string> = {
   attack: 'M4 20l3-3M6 14l4 4M9 15 20 4l-1 5-7 7', heavy: 'M5 21 13 9M9 4l9 6-2.500 4-9-6z', dodge: 'M5 19c1-7 5-9 9-9M14 10l-3-4M14 10l-4 3M17 5a2 2 0 1 1 0 .1M8 21h11', block: 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z', jump: 'M12 20V6M6 12l6-7 6 7', lock: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5', page: 'M5 9h13l-4-4M19 15H6l4 4', surge: 'M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-6 1-10', menu: 'M4 6h16M4 12h16M4 18h16', next: 'M9 5l7 7-7 7',
   weapon: 'M4 20l3-3M6 14l4 4M9 15 20 4l-1 5-7 7', head: 'M5 14V11a7 7 0 0 1 14 0v3l-2 6H7zM9 13h2M13 13h2', chest: 'M7 4l-4 4 2 4 2-1v9h10v-9l2 1 2-4-4-4-5 3z', hands: 'M7 21v-6l-3-4 2-1 2 2V4h2v6h1V3h2v7h1V5h2v9l-2 7z', legs: 'M8 3h4v10l6 4v4H7z', charm: 'M12 3v5M12 8l5 6-5 7-5-7zM9 3h6',

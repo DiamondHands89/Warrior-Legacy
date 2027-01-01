@@ -1,4 +1,5 @@
 import { AWAKE_LV, CLASS, STATS, awakeCost, type Awaken, type ModKey, type Mods, type Stat } from '../data/classes';
+import { awakeOf } from '../data/roads';
 import { RARITY, gearTier, makeGear, uniqueGear, type Gear, type Slot } from '../data/items';
 import { MAX_RANK, SKILL } from '../data/skills';
 import { TITLES, VOICES, VOICE } from '../data/people';
@@ -44,7 +45,7 @@ export const foeGold = (lv: number, mul: number) => Math.round((5 + lv * 1.15) *
 export interface Derived { stat: Record<Stat, number>; hp: number; ki: number; stam: number; atk: number; def: number; crit: number; critd: number; mod: (k: ModKey) => number; wType: string; mult: (type: 'melee' | 'ranged' | 'support', el: string) => number }
 export let extraMods: () => Mods[] = () => [];
 export const setExtraMods = (f: () => Mods[]) => { extraMods = f; };
-export function awakenings(s: GameState): Awaken[] { const t = CLASS[s.hero.cls].tree; return s.awake.map((id, i) => t[i].find(a => a.id === id)!).filter(Boolean); }
+export function awakenings(s: GameState): Awaken[] { return s.awake.map((id, i) => awakeOf(s.hero.cls, i, id)!).filter(Boolean); }
 export const resonance = (s: GameState) => { if (!s.flags.mantle && !s.flags.bare) return null; let b = VOICES[0], v = 0; for (const q of VOICES) if (s.voices[q.id] > v) { v = s.voices[q.id]; b = q; } return v > 0 ? { voice: b, k: clamp(v / 40, 0.15, 1.5) } : null; };
 export function derive(s: GameState, extra: Mods[] = extraMods()): Derived {
   const c = CLASS[s.hero.cls], acc: Mods = {}; const add = (m: Mods, k = 1) => { for (const q in m) acc[q as ModKey] = (acc[q as ModKey] ?? 0) + m[q as ModKey]! * k; };
@@ -74,7 +75,7 @@ export function gainXp(s: GameState, n: number) {
   while (s.lv < MAX_LV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 3; s.kp++; up++; } if (up) keepPace(s); if (s.lv >= MAX_LV) s.xp = 0; return up;
 }
 export const canAwaken = (s: GameState) => { const t = s.awake.length; return t < 5 && s.lv >= AWAKE_LV[t]; };
-export function awaken(s: GameState, id: string) { const t = s.awake.length; if (!canAwaken(s) || s.gold < awakeCost(t) || !CLASS[s.hero.cls].tree[t].some(a => a.id === id)) return false; s.gold -= awakeCost(t); s.awake.push(id); return true; }
+export function awaken(s: GameState, id: string) { const t = s.awake.length; if (!canAwaken(s) || s.gold < awakeCost(t) || !awakeOf(s.hero.cls, t, id)) return false; s.gold -= awakeCost(t); s.awake.push(id); return true; }
 
 export const learnCost = (id: string) => { const l = SKILL[id].lv; return l < 20 ? 1 : l < 66 ? 2 : l < 120 ? 4 : l < 200 ? 7 : 12; };
 export function canLearn(s: GameState, id: string) { const k = SKILL[id]; return !s.skills[id] && k.src === 'path' && s.lv >= k.lv && s.kp >= learnCost(id); }

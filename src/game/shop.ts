@@ -1,4 +1,5 @@
 import { ARM } from '../data/arms';
+import { grant } from './feats';
 import { ITEM, WORN, armsFor } from '../data/items';
 import { GOOD, TILL, type Good } from '../data/shop';
 import type { WeaponType } from './rig';
@@ -32,7 +33,7 @@ export const hasAll = (g: Good) => { const L = lasting(); return !!g.own?.length
 /** Anything a legacy uses that it has no right to any more, or has a new right to. */
 export function fit(s: GameState) {
   const L = lasting(), unsure = open().orders.some(o => o.state === 'waiting' && o.given), off = (id: string) => !!WORN[id]?.cash && !L.has(id) && !unsure; s.seal = L.has('seal') || (s.seal && unsure);
-  if (off(s.cos.outfit)) s.cos.outfit = 'o_class'; if (off(s.cos.aura)) s.cos.aura = 'a_none'; if (!unsure) { const mine = (q?: { set?: string }) => !q?.set || L.has(q.set); s.bag = s.bag.filter(mine); for (const k of Object.keys(s.equip) as (keyof typeof s.equip)[]) if (!mine(s.equip[k])) delete s.equip[k]; } keepPace(s);
+  if (off(s.cos.outfit)) s.cos.outfit = 'o_class'; if (off(s.cos.aura)) s.cos.aura = 'a_none'; if (!unsure) { const mine = (q?: { set?: string }) => !q?.set || L.has(q.set); s.bag = s.bag.filter(mine); for (const k of Object.keys(s.equip) as (keyof typeof s.equip)[]) if (!mine(s.equip[k])) delete s.equip[k]; } grant(s, L, unsure); keepPace(s);
 }
 /** Hands everything that is paid for, and meant for this legacy, to it. Written into the legacy first, so that a crash in between can neither lose a crate nor double one. */
 export function collect(s: GameState): Good[] {

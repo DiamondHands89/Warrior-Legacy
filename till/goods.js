@@ -19,7 +19,17 @@ const GOODS = {
   // Gilt Threads and auras
   g_100: ['100 Gilt Threads', 99], g_550: ['550 Gilt Threads', 499], g_1200: ['1,200 Gilt Threads', 999], g_2600: ['2,600 Gilt Threads', 1999],
   u_fire: ['Surge aura: Emberborn', 199], u_frost: ['Surge aura: Rimeborn', 199], u_wind: ['Surge aura: Galeborn', 199], u_stone: ['Surge aura: Stoneborn', 199], u_venom: ['Surge aura: Thornborn', 199],
+  // Premium passives: never less than five dollars each, and all sixteen for a hundred
+  v_diamond: ['Passive: Diamond Defense', 999], v_burning: ['Passive: Burning Aura', 999], v_sky: ['Passive: Skywalk', 999], v_flash: ['Passive: Flash Step', 999], v_notyet: ['Passive: Not Yet', 799],
+  v_tithe: ['Passive: Red Tithe', 799], v_hands: ['Passive: The Choir’s Hands', 799], v_crown: ['Passive: Crown of Nine Bolts', 799], v_reach: ['Passive: The Long Arm', 799], v_second: ['Passive: The Borrowed Second', 799],
+  v_well: ['Passive: The Bottomless Well', 799], v_host: ['Passive: One Heart, Many Hands', 799], v_inch: ['Passive: The Last Inch', 799], v_other: ['Passive: The Other You', 799], v_heavy: ['Passive: As Heavy as History', 799],
+  v_golden: ['Passive: The Golden Hand', 799],
+  // Premium skills, and all eighteen together
+  t_everysword: ['Skill: Every Sword There Ever Was', 699], t_oneline: ['Skill: One Line, Drawn Once', 699], t_secondsun: ['Skill: The Second Sun', 699], t_wyrmroad: ['Skill: The Cinderwyrm’s Road', 699], t_longnight: ['Skill: The Long Night', 699],
+  t_cathedral: ['Skill: A Cathedral, Briefly', 699], t_thirtythree: ['Skill: Thirty-Three Thunders', 699], t_straightroad: ['Skill: The Straightest Road There Is', 699], t_mountain: ['Skill: The Mountain Comes to You', 699], t_groundmouth: ['Skill: The Ground Has a Mouth', 699],
+  t_stormeye: ['Skill: The Eye of It', 699], t_swansover: ['Skill: The Swans Go Over', 699], t_nineofyou: ['Skill: Nine of You', 699], t_looksback: ['Skill: What Looks Back', 699], t_letmorning: ['Skill: Let There Be Morning', 699],
+  t_sixwings: ['Skill: Six Wings', 699], t_gardenwakes: ['Skill: The Garden Wakes', 699], t_threeheads: ['Skill: Three Polite Heads', 699],
   // Bundles
-  k_start: ['Traveller’s bundle', 799], k_arms: ['The full armoury', 2499], k_robe: ['The full wardrobe', 4999],
+  k_start: ['Traveller’s bundle', 799], k_arms: ['The full armoury', 2499], k_robe: ['The full wardrobe', 4999], k_pass: ['All sixteen premium passives', 10000], k_arts: ['All eighteen premium skills', 7999],
 };
 export default GOODS;

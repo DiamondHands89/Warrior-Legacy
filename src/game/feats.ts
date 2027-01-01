@@ -27,9 +27,15 @@ export function settle(s: GameState, only?: Prize[]): Prize[] {
   const out: Prize[] = []; if (s.lv < PASSIVE_LV) return out;
   for (const p of only ?? PRIZES) { if (s.know.includes(p.id) || done(s, p.feat) < p.feat.n) continue; s.know.push(p.id); if (p.skill) s.skills[p.id] ??= 1; out.push(p); } return out;
 }
+/** What was bought lasts, and belongs to every legacy on the device: here it is given to this one, or taken back after a refund. */
+export function grant(s: GameState, own: Set<string>, unsure = false) {
+  const ids = [...own].filter(id => /^[vt]_/.test(id)).map(id => id.slice(2)), gone = unsure ? [] : s.lent.filter(id => !ids.includes(id)); s.lent = unsure ? [...new Set([...s.lent, ...ids])] : ids;
+  for (const id of gone) if (SKILL[id] && !s.know.includes(id)) { delete s.skills[id]; s.load = s.load.map(k => (k === id ? null : k)); }
+  if (s.lv >= PASSIVE_LV) for (const id of s.lent) if (SKILL[id]) s.skills[id] ??= 1;
+}
 function tell(g: Game, L: Prize[]) { for (const p of L) { g.hud.banner(p.n, p.skill ? 'Skill earned' : 'Passive earned'); g.hud.toast(`${p.feat.say}${p.feat.legend ? ' on Legend' : ''}: done. ${p.skill ? 'You can set it in the Skills page.' : 'It works from now on.'}`); g.sfx2('level'); } if (L.length) { g.refresh(); g.save(); } }
 /** After a level: what was earned too early may be due now. */
-export const due = (g: Game) => tell(g, settle(g.s));
+export const due = (g: Game) => { const s = g.s; if (s.lv < PASSIVE_LV) return; for (const id of s.lent) if (SKILL[id] && !s.skills[id]) { s.skills[id] = 1; g.hud.toast(`${SKILL[id].name} can be used now. Set it in the Skills page.`); } tell(g, settle(s)); };
 const STEPS = [0.1, 0.25, 0.5, 0.75, 0.9];
 /** One more of something. `best` keeps the longest run instead of adding up. */
 export function count(g: Game, on: string, n = 1, best = false) {

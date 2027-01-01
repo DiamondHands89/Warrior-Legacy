@@ -17,7 +17,7 @@ const SPACING = [1, 0.75, 0.55];
 export const CUE = 0.9;
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 const STAT: Partial<Record<Element, (t: Fighter, d: number, s: Fighter) => void>> = {
-  fire: (t, d, s) => t.addStatus('burn', 4, d * 0.09, s), venom: (t, d, s) => t.addStatus('poison', 7, d * 0.08, s), storm: t => t.addStatus('shock', 5), shadow: t => t.addStatus('weak', 4), stone: t => t.addStatus('slow', 1.2),
+  fire: (t, d, s) => t.addStatus('burn', 4, d * 0.09 * (1 + (s.kit?.habit('fire') ?? 0)), s), venom: (t, d, s) => t.addStatus('poison', 7, d * 0.08 * (1 + (s.kit?.habit('venom') ?? 0)), s), storm: t => t.addStatus('shock', 5), shadow: t => t.addStatus('weak', 4), stone: t => t.addStatus('slow', 1.2),
   /* Between heroes a freeze is short, and nobody is frozen twice in a row. */
   frost: t => { const W = t.g.arena.duel && t.kit; if (W && t.ai.thaw > t.g.time) { t.addStatus('slow', 1); return; } t.addStatus('chill', 4); if (++t.chillN >= (t.boss ? 9 : 4)) { t.chillN = 0; t.addStatus('freeze', W ? 1.1 : 2.2); if (W) t.ai.thaw = t.g.time + 8; t.g.vfx.spikes('frost', t.pos.x, t.pos.z, t.r + 0.5, 6, 1.4, 2); t.g.sfx('frost', t.pos); } },
 };
@@ -52,6 +52,7 @@ export class Combat {
     if (t.blocking && h.k === 'red' && K) { t.blocking = false; g.hud.num(t, 'Unblockable', 'word', 0xff5a40); }
     let raw = this.power(a, h.type, h.el) * h.m * rand(0.94, 1.06) * W.scale(a, t), word = ''; const df = t.def;
     if (df?.weak?.includes(h.el)) { raw *= 1.45; word = 'weak'; } if (df?.res?.includes(h.el)) { raw *= 0.6; word = 'resist'; }
+    if (A) { if (t.act?.tag === 'stagger') raw *= 1 + A.habit('physical'); if (t.st.chill || t.st.slow || t.st.freeze) raw *= 1 + A.habit('frost'); if (a.dodgeT < 3) raw *= 1 + A.habit('wind'); if (t.st.weak) raw *= 1 + A.habit('shadow') * 2; }
     if (t.st.shock) raw *= 1.15; if (t.st.freeze) { raw *= h.heavy ? 1.7 : 1.35; delete t.st.freeze; g.vfx.el('frost', t.pos.x, t.pos.y + 1, t.pos.z, 24, { sp: 8 }); g.sfx('frost', t.pos); } if (t.act?.tag === 'stagger') raw *= 1.4;
     if (df) { const low = t.hp < t.maxHp * 0.25; if (A) { if (df.fam === 'beast' && A.has('scent')) raw *= 1.12; if (df.fam === 'hollow' && A.has('grave')) raw *= 1.12; if (t.boss && A.has('taller')) raw *= 1.12; if (t.boss && low && A.has('inch')) raw *= 1.5; } }
     if (A) { if (A.run && A.has('pace')) raw *= 1 + Math.min(0.15, A.run * 0.01); if (A.has('alone') && g.lone(a)) raw *= 1.15; } if (K?.has('alone') && g.lone(t)) raw /= 1.15;
@@ -61,7 +62,7 @@ export class Combat {
     /* A volley or a crowd cannot land at full weight all at once. Between heroes only one skill's own flurry is softened, or quick blades would be worth nothing. */
     if (K) { if (me && g.god) n = 0; else if (g.time - (t.ai.hitT ?? -9) < 0.28 && (!W.duel || (h.k === 'skill' && t.ai.hitBy === a))) n = Math.round(n * (W.duel ? 0.6 : 0.35)); else { t.ai.hitT = g.time; t.ai.hitBy = a; } if (n > 0) K.run = 0; } t.hp -= n; if (df && g.mine(a)) { t.ai.lastEl = h.el; t.ai.lastWeak = !!df.weak?.includes(h.el); } t.combatT = 6; a.combatT = 6;
     this.struck(a, t, h.el, h.m, n, crit, word, !!h.quiet, !!h.heavy, h.type === 'melee', from); W.told(a, t, 'hit', n, h.el, (crit ? 1 : 0) + (h.quiet ? 2 : 0) + (h.heavy ? 4 : 0) + (h.type === 'melee' ? 8 : 0) + (h.k === 'skill' ? 16 : 0), h.m); if (A) g.onDeal(a, h); if (K) g.surge(5, t);
-    this.drain(a, n, h.el, h.k === 'skill');
+    this.drain(a, n, h.el, h.k === 'skill'); const leap = crit && !h.quiet && n > 0 ? A?.habit('storm') : 0; if (leap) { const o = this.nearest(a, t.pos, 9, new Set([t])); if (o) { g.vfx.bolt('storm', t.chest.clone(), o.chest.clone(), 0.09, 0.25, 1); this.raw(o, n * leap, 'storm', a); } }
     if (n > 0) STAT[h.el]?.(t, n, a); if (h.stun) t.addStatus('stun', h.stun * (K ? 0.6 : 1));
     // Poise and knockback
     const dir = v1.subVectors(t.pos, from).setY(0).normalize(), heavyT = t.def?.spd === 0 ? 0 : t.boss ? 0.05 : t.elite ? 0.3 : K ? 0.7 : 1; t.kb.addScaledVector(dir, (h.kb ?? 2.4) * heavyT); if (h.lift && !t.boss && !t.elite) { t.vel.y = h.lift * (K ? 0.7 : 1); t.ground = false; }
@@ -97,7 +98,7 @@ export class Combat {
     if (n > 0) g.hud.num(t, fmt(n) + (word === 'weak' ? '!' : ''), crit ? 'crit' : word === 'resist' ? 'resist' : me ? 'hurt' : own || !I ? 'ally' : 'hit', word === 'weak' ? EL[el].c : undefined);
     if (I && !said) { const stop = quiet ? 0.015 : heavy || crit ? 0.085 : 0.045; if (melee) a.freeze = Math.max(a.freeze, stop); t.freeze = Math.max(t.freeze, stop); g.vfx.quake(heavy ? 0.28 : crit ? 0.2 : 0.07, t.pos.x, t.pos.z); } if (me) { g.vfx.quake(0.3, t.pos.x, t.pos.z); g.hud.hurt(); }
   }
-  kill(t: Fighter, by?: Fighter) { if (!t.alive || t.downT > 0 || t.far) return; by = by?.real ?? by; if (t.kit && this.g.notYet(t)) return; if (t.kind === 'comp' && t.lead?.kit?.has('host') && t.lead.alive && t.lead.downT <= 0) { t.hp = 1; return; } t.hp = 0; if (this.g.arena.on && t.kind !== 'enemy') { this.g.arena.fell(t, by); return; } if (t.kind === 'comp') { t.downT = 9999; t.stop(); t.blocking = false; this.g.compDown(t); return; } if (t.kind === 'player') { if (this.g.playerDown()) return; } t.alive = false; t.stop(); t.deadT = 0; t.blocking = false; if (t.kind === 'enemy') this.g.onKill(t, by); }
+  kill(t: Fighter, by?: Fighter) { if (!t.alive || t.downT > 0 || t.far) return; by = by?.real ?? by; if (t.kit && this.g.notYet(t)) return; if (t.kind === 'comp' && t.lead?.kit?.has('host') && t.lead.alive && t.lead.downT <= 0) { t.hp = 1; return; } t.hp = 0; if (this.g.arena.on && t.kind !== 'enemy') { this.g.arena.fell(t, by); return; } if (t.kind === 'comp') { t.downT = 9999; t.stop(); t.blocking = false; this.g.compDown(t); return; } if (t.kind === 'player') { if (this.g.playerDown()) return; } const K = by?.kit, flame = t.st.burn ? K?.habit('fire') : 0, due = K?.habit('shadow'); t.alive = false; t.stop(); t.deadT = 0; t.blocking = false; if (due && by!.alive) { this.g.heal(by!, due); this.g.vfx.el('shadow', by!.pos.x, by!.pos.y + 1, by!.pos.z, 6, { inward: true, r: 1.4, life: 0.4, size: 0.24 }); } if (flame) for (const q of this.foes(by!)) if (q !== t && !q.far && q.distP(t.pos.x, t.pos.z) < 4.5 + q.r) { q.addStatus('burn', 4, t.st.burn!.d, by); this.g.vfx.el('fire', q.pos.x, q.pos.y + 1, q.pos.z, 8, { sp: 2, up: 1.5 }); } if (t.kind === 'enemy') this.g.onKill(t, by); }
 
   foes(f: Fighter) { return this.g.fighters.filter(o => o.team !== f.team && o.team !== 2 && f.team !== 2 && o.alive && o.downT <= 0); }
   /** Hit everything in a wedge in front of the attacker. */

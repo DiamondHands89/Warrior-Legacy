@@ -7,6 +7,7 @@ import { MAX_RANK, SKILL, SKILLS } from '../data/skills';
 import { MAX_LV, derive, foeHp, mitigate, newState, type GameState, type Hero } from '../game/state';
 import { BEARDS, BODIES, BROWS, EYES, FACES, HAIRS, LIPS, MARKS, NOSES, RANGE, SKINS, STYLES, TEXTURES, IRISES, moldOf } from '../game/figure';
 import { PASSIVE, PASSIVE_LV } from '../data/passives';
+import { awakeOf } from '../data/roads';
 import { passives } from '../game/feats';
 import { FOCUS, PARTY_MAX, type Mate } from '../game/company';
 import { clamp, has, hashStr } from '../core/util';
@@ -46,7 +47,7 @@ function readGear(o: any, slot: Slot): Gear | undefined {
 }
 /** Known skills only, each once. */
 const readLoad = (v: unknown, ok: (id: string) => boolean) => { const seen = new Set<string>(), out = list(v, 8).map(id => { if (!has(SKILL, id) || seen.has(id) || !ok(id)) return null; seen.add(id); return id; }); while (out.length < 8) out.push(null); return out; };
-const readAwake = (cls: string, v: unknown, n: number) => { const out: string[] = []; for (const [i, id] of list(v, n).entries()) { if (!CLASS[cls].tree[i].some(a => a.id === id)) break; out.push(id as string); } return out; };
+const readAwake = (cls: string, v: unknown, n: number) => { const out: string[] = []; for (const [i, id] of list(v, n).entries()) { if (!awakeOf(cls, i, id)) break; out.push(id as string); } return out; };
 export function readCard(o: any): Card | null {
   try {
     const hero = readHero(o?.hero); if (!hero) return null; const lv = int(o.lv, 1, MAX_LV), skills: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(o.skills)).slice(0, 90)) if (has(SKILL, k)) skills[k] = int(v, 1, MAX_RANK); const equip: Card['equip'] = {}; for (const k of SLOTS) { const g = readGear(o.equip?.[k], k); if (g) equip[k] = g; }
@@ -79,7 +80,7 @@ export function standard(cls: string, lv: number, wt = CLASS[cls].weapon, hero?:
 /** The eight skills and two awakenings a card brings to a balanced fight. */
 export function evenOf(c: Card) {
   const cls = c.hero.cls, own = (c.even?.load ?? c.load.map(id => (id && EVEN_POOL.includes(id) ? id : null))).slice(0, 8), load: (string | null)[] = own.slice(), more = EVEN_LOAD[cls].filter(id => !load.includes(id)); for (let i = 0; i < 8; i++) load[i] ??= more.shift() ?? null;
-  const aw = c.even?.awake ?? c.awake; return { load, awake: [0, 1].map(i => (CLASS[cls].tree[i].some(a => a.id === aw[i]) ? aw[i] : CLASS[cls].tree[i][0].id)) };
+  const aw = c.even?.awake ?? c.awake; return { load, awake: [0, 1].map(i => (awakeOf(cls, i, aw[i]) ? aw[i] : CLASS[cls].tree[i][0].id)) };
 }
 
 /** Turns a card into a hero ready to fight. The original is never touched. */
