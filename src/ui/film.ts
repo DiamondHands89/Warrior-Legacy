@@ -6,7 +6,7 @@ import { saveSettings, settings } from '../game/state';
 /* What lies over a cutscene: two black bars, the way to go faster, and the ring of a timed press. */
 let top: HTMLElement | null = null;
 /** The bars slide in, and the rest of the screen gets out of the way. */
-export function bars(on: boolean) { if (typeof document === 'undefined') return; if (!top) { top = document.createElement('div'); top.className = 'bars'; top.innerHTML = '<i></i><i></i>'; document.getElementById('ui')!.prepend(top); } document.body.classList.toggle('film', on); }
+export function bars(on: boolean) { if (typeof document === 'undefined') return; if (!top) { top = document.createElement('div'); top.className = 'strips'; top.innerHTML = '<i></i><i></i>'; document.getElementById('ui')!.prepend(top); } document.body.classList.toggle('film', on); }
 
 /** Auto or by hand, and the way past it. `skip` is called when somebody has seen enough. */
 export function controls(box: HTMLElement, skip: () => void, changed: () => void) {
