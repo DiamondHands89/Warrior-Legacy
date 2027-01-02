@@ -12,6 +12,7 @@ import { EL } from '../engine/vfx';
 import { Rig, type WeaponLook } from '../engine/rig';
 import { audio, IOS } from '../core/audio';
 import { voices, type Spoken } from '../core/voice';
+import { fresh as newer } from '../core/fresh';
 import { clamp, dist2, esc, fmt, hashStr, pick, rng } from '../engine/util';
 import { hex, skillIcon } from './icons';
 import { knotSvg } from '../engine/knot';
@@ -106,7 +107,10 @@ export class Ui {
   chapter(t: string, u: string) { const q = this.passage(); q.querySelector('h2')!.textContent = t; q.querySelector('p')!.textContent = u; }
 
   /* ---------- Title and character creation ---------- */
+  /** Loads a newer version of the game if there is one: at once from the title screen, and otherwise it only says so. */
+  renew() { void newer(() => this.g.mode === 'title' && !!document.querySelector('.panel.title'), () => this.toast('A new version of the game is ready. It loads when you go back to the title screen.')); }
   title() {
+    queueMicrotask(() => this.renew());
     const g = this.g; g.stage = null; g.mode = 'title'; g.hud.show(false); g.input.enabled = false; const saves = [0, 1, 2].map(i => loadGame(i));
     const last = saves.filter(Boolean).sort((a, b) => b!.play - a!.play)[0];
     this.show(`<div class="ttl"><h1><span>Warrior</span><span>Legacy</span></h1><p class="tag">Nobody finds the Mantle on purpose.</p></div><div class="slots">${saves.map((s, i) => s ? `<div class="slot"><button data-do="load:${i}"><b>${esc(s.hero.name)}</b><span>${s.lv >= MAX_LV ? 'Max Level' : 'Level ' + s.lv} ${CLASS[s.hero.cls].name}, ${titleOf(s).n}</span><small>${Math.floor(s.play / 3600)}h ${Math.floor(s.play / 60) % 60}m</small></button><button class="x" data-do="${this.ctx.wipe === i ? 'wipe2' : 'wipe'}:${i}" aria-label="Delete">${this.ctx.wipe === i ? 'Delete?' : '✕'}</button></div>` : `<div class="slot empty"><button data-do="new:${i}"><b>New legacy</b><span>Empty thread</span></button></div>`).join('')}</div><div class="foot"><button data-do="arena">The Arena</button><button data-do="opt">Settings</button><button data-do="imp">Load a save code</button></div>`, 'title', null); void last;
