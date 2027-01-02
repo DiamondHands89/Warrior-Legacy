@@ -2,7 +2,7 @@
 """Speaks every line of the game that has no recording yet, with Kokoro (open weights, Apache 2.0), which runs on an ordinary computer.
 
     node tools/voice.mjs lines lines.json
-    python tools/voice/make.py lines.json <folder with the model> [--only maeve,narr] [--list]
+    python tools/voice/make.py lines.json <folder with the model> [--only=maeve,narr] [--list] [--to=another folder]
     node tools/voice.mjs
 
 Needs: pip install kokoro-onnx soundfile sherpa-onnx, and ffmpeg with rubberband. The model files are `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the
@@ -52,7 +52,7 @@ def wrong(a, b):
 
 def main():
   args = [a for a in sys.argv[1:] if not a.startswith('--')]; W = json.load(open(args[0])); home = Path(args[1]); opt = lambda k: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{k}=')), None); only = opt('only'); part = [int(x) for x in (opt('part') or '0/1').split('/')]
-  jobs = [(f, l) for l in W['lines'] for f in (W['heroes'] if l['who'] == 'hero' else [l['who']])]; jobs = [(f, l, OUT / f / (l['id'].split('/')[1] + '.mp3')) for f, l in jobs if not only or f in only.split(',')]; todo = [j for j in jobs if not j[2].exists()]; todo = [j for i, j in enumerate(todo) if i % part[1] == part[0]]
+  jobs = [(f, l) for l in W['lines'] for f in (W['heroes'] if l['who'] == 'hero' else [l['who']])]; jobs = [(f, l, OUT / f / (l['id'].split('/')[1] + '.mp3')) for f, l in jobs if not only or f in only.split(',')]; to = Path(opt('to') or OUT); jobs = [(f, l, p, to / p.relative_to(OUT)) for f, l, p in jobs]; todo = [(f, l, q) for f, l, p, q in jobs if not p.exists() and not q.exists()]; todo = [j for i, j in enumerate(todo) if i % part[1] == part[0]]
   if '--list' in sys.argv:
     for f in sorted({j[0] for j in jobs}): print(f, cast(f, W['people'].get(f, {})))
     return
