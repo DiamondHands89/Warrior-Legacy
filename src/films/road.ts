@@ -69,7 +69,7 @@ export const vale: Script = {
     },
     /* What you left them with, on top of the mountain. */
     async fire(F) {
-      const g = F.g, A = army(F), [old, ...sing] = F.mem.show as Fighter[]; A.crowd.up = 1; for (const f of [old, ...sing]) F.show(f, true); F.fade(old, 0.05); sing.forEach((f, i) => { F.hold(f, 'sing'); void go(F, f, 122.5 + i * 1.5, 11 + (i % 3) * 1.9, 1.2, undefined, true); }); void go(F, old, 126.5, 16, 1.25, undefined, true);
+      const g = F.g, A = army(F), [old, ...sing] = F.mem.show as Fighter[]; A.crowd.up = 1; for (const f of [old, ...sing]) F.show(f, true); F.fade(old, 0.05); sing.forEach((f, i) => { F.hold(f, 'anthem'); void go(F, f, 122.5 + i * 1.5, 11 + (i % 3) * 1.9, 1.2, undefined, true); }); void go(F, old, 126.5, 16, 1.25, undefined, true);
       F.lamp(0xffb040, F.by(old, 0.4, 1, 3, true), 60); F.loop('gold', () => { if (F.rush) return; const p = old.pos; if (Math.random() < 0.5) g.vfx.p(p.x, p.y + 1, p.z, { c: 0xffc050, c2: 0xff8a30, size: 0.16, r: 3.2, sp: 0.5, up: 1.1, life: 1.5, grav: -0.3 }); if (Math.random() < 0.1) g.vfx.p(p.x - Math.sin(EAST) * -1.5, p.y + 1.6, p.z, { c: 0xffa030, size: 6, end: 1.1, life: 1, sp: 0, alpha: 0.16 }); }); F.noise('choir');
       await F.shot({ from: P(F, 134.5, -2.5, 1.5), to: P(F, 133.6, -0.5, 1.45), at: F.head(old, 0.9), fov: 46, zoom: 38, dur: 4.6 }); await F.shot({ from: P(F, 129.5, 8.2, 1.0), to: P(F, 129, 8.8, 1.05), at: F.head(old, -0.3), fov: 34, dur: 3.5, creep: 0.05 });
     },
