@@ -77,8 +77,12 @@ On the third swing the ground gives way, and you go down with it.
 -> end
 
 == mantle_find
+@film mantle
+@cut hall
 At the end of the hall a man is sitting against the wall with his knees drawn up, as if he’d sat down to wait for somebody.
+@cut hand
 He has been dead for a very long time. One hand is spread flat on the stone beside him, over a small mark that somebody has cut there: six fine red lines, tied in a knot. Everything else down here is grey with dust, and the mark isn’t.
+@cut breath
 The mark is breathing.
 * Close his eyes, and lay your own coat over him first. :: mercy 6 ; flag foundHow covered -> mantle_two
 * Search him. The dead don’t have to pay levies. :: ambition 3 ; mercy -3 ; gold 45 ; flag foundHow robbed -> mantle_coin
@@ -86,24 +90,34 @@ The mark is breathing.
 * Leave it alone. Nothing carved into a stone should be breathing. :: ambition -5 ; order -2 ; flag foundHow refused -> mantle_refuse
 
 == mantle_coin
+@cut purse
 You find a purse with forty-five crowns in it, which is more than the whole levy. He must have sat here and died without spending any of it.
+@cut empty
 When you look up again, the stone is bare. The mark is on your forearm. You’re fairly sure that you only took the purse.
 -> mantle_on
 == mantle_sat
+@cut sit
 It’s quiet down here, and it seems rude not to talk, so you tell him about the levy, and Maeve, and the turnips.
+@cut warm
 When you get up to go, your arm is warm.
 -> mantle_on
 == mantle_two
+@cut coat
 Your coat covers most of him. When you move his hand, to tuck it in, there’s nothing underneath it but stone. It feels like a fair trade, although you hadn’t meant it as a trade until you noticed what was on your arm.
 -> mantle_on
 == mantle_refuse
+@cut leave
 You turn around and walk away, which is what any sensible person would do.
+@cut sleeve
 Ten steps later you realise that your arm is warm, that your sleeve has rolled itself up to the elbow, and that you never felt it happen.
 -> mantle_on
 
 == mantle_on
+@cut burn wait
 @mantle
 @codex mantle
+@cut flare wait
+@cut arm
 It’s about as big as a crown piece: six fine lines in a knot, cut into your forearm as neatly as if they’d always been there, with a small empty space in the middle. It doesn’t hurt. It glows a little, and then it clears its throat.
 oressa: Oh, no. It’s only a child.
 kharuun: It is an arm, and we have made do with worse. We made do with yours.
@@ -111,11 +125,13 @@ ithe: Let me get this down. Date unknown, name unknown, and under “how they fo
 dray: This one’s hungry, though. You can feel it. I like that.
 maelis: Stop crowding, all of you, you’ll scare them off. Hello, dear. We used to be people. I promise it’s less alarming once you get to know us.
 sill: It washes off, by the way. At least, that’s what we all thought at first.
+@cut hide
 You pull your sleeve down over the mark. The sleeve rolls itself back up again.
 kharuun: No. We are not a thing that one keeps up a sleeve.
 ithe: They call it the Mantle, because the first man to write about it had only heard that it was something you put on. I have been trying to have that corrected ever since.
 ithe: To be accurate, it will not give you anything. It makes room inside you, and sooner or later it will ask you to put something there.
 oressa: Then we may as well ask now, while there’s nothing on fire. What is it you want, {name}? More than anything?
+@cut ask
 * I want to stop them ever taking someone from my village again. :: mercy 6 ; order 3 ; voice oressa 14 ; flag hunger safe -> mantle_go
 * I want to be somebody. I’m tired of being the baby from the field. :: ambition 8 ; voice kharuun 14 ; flag hunger name -> mantle_go
 * I want to see what’s over the hill, and owe nobody for it. :: order -6 ; ambition -3 ; voice sill 14 ; flag hunger road -> mantle_go
@@ -127,7 +143,9 @@ oressa: Then we may as well ask now, while there’s nothing on fire. What is it
 maelis: Oh, that was a terrible lie. I’m going to enjoy you.
 -> mantle_go
 == mantle_go
+@cut wake
 Somewhere up ahead, something very large hears the six of them talking, and gets to its feet.
+@cut go wait
 @surge
 @toast Your Surge gauge is full. Press {surge.1}, or tap the mark, to let it out.
 ? flag.wardenDead -> mantle_late

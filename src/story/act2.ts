@@ -668,6 +668,8 @@ They all put their hands on the table. One’s hot, one’s cold, and one’s sh
 // ---------------------------------------------------------------- The Vale road
 == road_start
 @time 0.27
+@film vale
+@cut march
 The Concord comes down the Vale road at sunrise, and it’s in step. You feel it in your knees before you can see it. There are ten thousand of them, and there’s a woman on a grey horse in front, and she stops when she’s near enough to be polite.
 ostler: Good morning. I’m General Ostler. I’m the First Hand of the Concord, and I’m obliged to ask you to surrender. I should like to be able to write down that I asked nicely.
 ostler: I’ve got thirty years of the High Marshal’s orders in that wagon. I’ve filed every one of them. Do you know, there’s only one that he’s ever written in his own hand? It says, *bring them back alive.* It doesn’t say who.
@@ -686,26 +688,38 @@ ostler: It has done, for some years. I put it in a drawer. You’d be surprised 
 ostler: I’ll put *declined*. It’s a better word for the records.
 -> road_fight
 == road_fight
+[if flag.act2=fire] @cut fire
+[if flag.act2=ice] @cut ice
+[if flag.act2=bell] @cut bell
+[if flag.act2=none] @cut none
+[if flag.act2=all] @cut all
 [if flag.act2=fire] The sun comes up in the east. Then, next to it, something else does. The whole ridge goes gold, and there are people walking down the hill with their arms open, singing. Behind them there’s a very old woman made of light, in her slippers.
 [if flag.act2=ice] It begins to snow. It snows in one straight line, right down the middle of the road, as though somebody had drawn it with a ruler. Ten thousand people look down at their boots.
 [if flag.act2=bell] One note comes down from the mountain. It isn’t loud. A boy in the front rank says, quite clearly, *I don’t want to be here.* Then the man next to him says it too. All along the road, swords start to ring, and then to crack.
 [if flag.act2=none] Nothing happens. There’s no fire, and no snow, and no bell. There’s a road, and there’s you on it. Up on the hill, three people who can’t stand each other are holding hands.
 [if flag.act2=all] It gets warm, and then it snows, and then there’s a sound like a spoon on a cup. It isn’t much of anything. It’s only that all ten thousand of them stop walking, at the same moment, and look up. They look like people who’ve just remembered that they left something on the stove.
+@cut step
 The ones at the front come at you anyway. They’re the ones who’ve got the most to be frightened of.
+@cut rush wait
 [if flag.act2=none] @wave vale concord,lancer,concord,concord_archer,lancer,concord_champion 8 150 =83
 [if flag.act2=fire|flag.act2=ice|flag.act2=bell] @wave vale concord,lancer,concord,concord_archer,concord,lancer 8 150 =81
 [if flag.act2=all] @wave vale concord,concord,concord,concord_archer,concord,concord 8 150 =80
 @next parley 6
 -> end
 == road_two
+@film ostler
 ostler: That’s enough. Stand down, all of you. I won’t have it said that I sent children.
+@cut down
 She gets off her horse, and she gives the reins to somebody. She takes off her spectacles, and she folds them up, and she puts them away in a case.
 ostler: I’ll have to do this one myself, I’m afraid. Do forgive me if I’m rusty. It’s been mostly paperwork.
 kharuun: Do not be fooled. That one is not rusty.
+@cut draw wait
 [if flag.act2=none] @boss ostler 8 140 =85
 [if !flag.act2=none] @boss ostler 8 140 =83
 -> end
 == road_end
+@film form
+@cut sits
 The General sits down in the road. She’s lost, and she looks round for the place where that’s supposed to be written down.
 ostler: Well. That’s new. I’m going to need a different form.
 * “Go home, General. That’s all. Just go home.” :: mercy 6 ; flag ostler home -> road_e1
@@ -719,6 +733,7 @@ ostler: Just like that? Do you know, I believe I’ve got a sister in the Vale. 
 ostler: I’ll tell him. I ought to warn you, he won’t bring an army. He only ever used an army because he hoped that somebody would come out and *stop* it.
 -> road_e_end
 == road_e3
+@cut pages
 There are eleven thousand pages, and they’re all in the same neat clerk’s writing except for one. That one’s old, and it’s been folded and unfolded until it’s nearly in quarters. It says, *Bring them back alive.* Somebody has pressed so hard on the word *them* that the pen’s gone through.
 ithe: *Them.* It has said so for thirty years, and everybody believed that it was a slip of the pen.
 @flag clueThem
@@ -728,6 +743,7 @@ ostler: Yes. I would have. I’d have made sure that they kept off the flower be
 She says it quite quietly. Then she hears herself, and her face does something that it hasn’t done in a very long time.
 -> road_e_end
 == road_e_end
+@cut home wait
 @gear ostlerseal =84
 @gilt 50 Act Two complete
 @finish parley

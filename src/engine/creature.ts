@@ -32,6 +32,8 @@ export class Creature implements Figure {
   setWeapon(_w: WeaponLook | null) { /* teeth will do */ }
   private bone(...n: string[]) { for (const k of n) if (this.I[k] !== undefined) return this.bones[this.I[k]]; return this.bones[0]; }
   head(v: THREE.Vector3) { this.bone('n', 'n1').getWorldPosition(v); }
+  /** Where somebody can sit: on top of the saddle, or of the bare back. It moves with the back. */
+  seat(v: THREE.Vector3) { const b = this.bone('b'); b.updateWorldMatrix(true, false); return b.localToWorld(v.set(0, this.look.cloth === undefined ? 0.28 : 0.375, -0.05)); }
   tip(a: THREE.Vector3, b: THREE.Vector3) { this.bone('j', 'j1', 'n').getWorldPosition(b); a.copy(b); a.y += 0.25 * this.scale; }
   handPos(v: THREE.Vector3) { return this.bone('j', 'j1', 'fL', 'n').getWorldPosition(v); }
   markPos(v: THREE.Vector3) { return this.handPos(v); }
@@ -40,7 +42,7 @@ export class Creature implements Figure {
   play(name: string) { this.clip = name; this.ct = 0; this.wind = 0; }
   kick(f: number, s: number) { this.jolt.v = clamp(this.jolt.v + Math.hypot(f, s) * 8, -10, 10); }
   update(dt: number, o: Going) {
-    const S = this.s, c = this.clip, t = (this.seed += dt * this.tempo), ct = this.ct, k = damp(16, dt), hurt = HURT.has(c) || /^(reel|hit|fall|launch|knock)/.test(c), call = CALLS.has(c), blow = !!c && !hurt && !call && !CALM.has(c); this.sp += (o.sp - this.sp) * damp(10, dt); this.ph += (this.sp / this.scale) * dt * 4.2;
+    const S = this.s, c = this.clip, t = (this.seed += dt * this.tempo), ct = this.ct, k = damp(16, dt), hurt = HURT.has(c) || /^(reel|hit|fall|launch|knock)/.test(c), call = CALLS.has(c), blow = !!c && !hurt && !call && !CALM.has(c); this.sp += (o.sp - this.sp) * damp(10, dt); this.ph += (this.sp / this.scale) * dt * (CREATURES[this.kind].pace?.(this.sp / this.scale) ?? 4.2);
     // A blow is drawn back, let go, and forgotten; the clips of people land theirs at about half time
     const atk = blow ? (ct < 0.34 ? -Math.sin((ct / 0.34) * Math.PI / 2) : ct < 0.52 ? lerp(-1, 1, (ct - 0.34) / 0.18) : Math.max(0, 1 - (ct - 0.52) / 0.42)) : 0, cast = call ? Math.sin(clamp(ct * 1.25) * Math.PI) ** 0.6 : 0, sharp = blow && ct > 0.34 && ct < 0.56 ? 1 : k;
     S.atk += (atk - S.atk) * sharp; S.cast += (cast - S.cast) * k; S.die = c === 'death' ? Math.max(S.die, clamp(ct * 1.4)) : S.die + (0 - S.die) * damp(6, dt); S.hurt += ((hurt && c !== 'death' ? Math.sin(clamp(ct * 1.1 + 0.25) * Math.PI) : 0) - S.hurt) * damp(26, dt); S.wind += ((this.hold === 'focus' || this.hold === 'block' ? 1 : 0) - S.wind) * damp(7, dt); S.on += ((o.combat ? 1 : 0) - S.on) * damp(5, dt); const J = this.jolt; J.v += (-240 * J.a - 17 * J.v) * Math.min(dt, 0.03); J.a += J.v * Math.min(dt, 0.03);
@@ -51,6 +53,11 @@ export class Creature implements Figure {
     const far = this.group.position.distanceToSquared(Rig.eye), big = Math.max(1, this.scale * this.scale); this.line.visible = far < Rig.ink * Rig.ink * big && this.u.uDis.value <= 0 && this.u.uSee.value < 0.05; this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * big;
   }
   dispose() { this.group.removeFromParent(); wear(this.worn, ''); this.worn = ''; this.mat.dispose(); this.mesh.skeleton.dispose(); }
+}
+const _s = new THREE.Vector3(), _h = new THREE.Vector3();
+/** Sets somebody on the back of a horse, whatever the build of either, and takes them along with every step. Call it each picture, after both have been updated. Their pose is `hold = 'ride'`. */
+export function mount(r: Rig, h: Creature) {
+  const b = h.seat(_s), G = r.group; G.rotation.y = h.group.rotation.y; G.position.copy(h.group.position); r.hips(_h); G.position.x += b.x - _h.x; G.position.y += b.y - _h.y + 0.165 * r.scale; G.position.z += b.z - _h.z; G.updateMatrixWorld(true);
 }
 /** Whoever that is: people, beasts and spirits are a `Rig`, and everything in `BREEDS` is a `Creature`. */
 export function figure(look: Look, weapon: WeaponLook | null = null): Figure { const f: Figure = isCreature(look.kind) ? new Creature(look) : new Rig(look); f.setWeapon(weapon); return f; }

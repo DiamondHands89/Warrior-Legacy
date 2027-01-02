@@ -42,6 +42,7 @@ Gamepads work too. These are the keys to begin with: **Settings, Change the cont
 - `src/core/binds.ts`, `src/core/layouts.ts`: which key does what, and where the touch buttons are. Texts name keys as `{attack}`, so they follow the player's own
 - `src/engine/`: everything that draws and moves, shared with other games through the Diamond-Engine repository: people, clothes, animation, effects, land, buildings, weather, dungeons. `node tools/engine.mjs` carries changes both ways
 - `src/game/`: combat, AI, player, saves
+- `src/films/`: the cutscenes, played by the game itself in step with the story
 - `src/arena/`: duels, team battles and raids, and the direct connection between players
 - `src/core/`: sound (all generated in code), input
 - `src/ui/`: HUD, menus, icons

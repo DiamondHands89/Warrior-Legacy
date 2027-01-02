@@ -40,7 +40,7 @@ export class Link {
   send(o: unknown) { this.room.send(o); }
   did(f: Fighter, q: Deed) { if (f.far || f.id < 0) return; this.send({ k: 'd', i: f.id, q: 't' in q ? { ...q, t: q.t?.id ?? -1 } : q }); }
   told(a: Fighter | null, t: Fighter, e: string, v: (number | string)[]) { if (!t.far && t.id >= 0) this.send({ k: 't', a: a?.id ?? -1, b: t.id, e, v }); }
-  turned(t: Fighter, s: Shot, first: boolean, yaw: number, pitch: number) { if (!t.far) this.send({ k: 'r', i: t.id, o: s.o.id, e: s.el, s: s.shape, m: s.h.m, f: first, z: s.size, y: yaw, p: pitch }); }
+  turned(t: Fighter, s: Shot, first: boolean, yaw: number, pitch: number) { if (!t.far) this.send({ k: 'r', i: t.id, o: s.o.id, e: s.el, s: s.shape, m: s.h.m, f: first, z: s.size, y: yaw, h: pitch /* `p` is who it comes from. */ }); }
   /** Where our own fighters are and how they are doing, many times a second. */
   tick(dt: number) {
     const g = this.g; if ((this.due -= dt) > 0) return; const L = g.fighters.filter(f => f.id >= 0 && !f.far && f.alive); this.due = Math.max(0, this.due + (L.length > 2 ? 1 / 30 : 1 / 60)); if (!L.length) return; const b = new ArrayBuffer(HEAD + L.length * SIZE), d = new DataView(b); d.setUint8(0, this.room.me); d.setUint8(1, this.epoch); d.setUint32(2, this.now()); d.setUint8(6, L.length);
@@ -90,7 +90,7 @@ export class Link {
     switch (o.k) {
       case 'd': { const f = this.who(o.i); if (!mine(f)) return; const q = this.read(f, o.q); if (q) perform(g, f, q); return; }
       case 't': { const t = this.who(o.b); if (mine(t) && typeof o.e === 'string' && Array.isArray(o.v)) this.outcome(this.who(o.a), t, o.e, o.v); return; }
-      case 'r': { const t = this.who(o.i), a = this.who(o.o); if (mine(t) && a && has(EL, o.e)) { W.turned(t, null, !!o.f); g.combat.turn(t, a, o.e, typeof o.s === 'string' ? o.s.slice(0, 12) : 'orb', num(o.m, 0, 40, 1), !!o.f, num(o.z, 0.2, 4, 1), num(o.y, -9, 9, t.yaw), num(o.p, -1.5, 1.5, 0)); } return; }
+      case 'r': { const t = this.who(o.i), a = this.who(o.o); if (mine(t) && a && has(EL, o.e)) { W.turned(t, null, !!o.f); g.combat.turn(t, a, o.e, typeof o.s === 'string' ? o.s.slice(0, 12) : 'orb', num(o.m, 0, 40, 1), !!o.f, num(o.z, 0.2, 4, 1), num(o.y, -9, 9, t.yaw), num(o.h, -1.5, 1.5, 0)); } return; }
       case 'f': { const t = this.who(o.i); if (mine(t) && !(t.downT > 0) && t.alive) (t.def ? W.drop : W.fell).call(W, t, this.who(o.b) ?? undefined); return; }
       case 'u': { const t = this.who(o.i), by = this.who(o.b); if (mine(t) && t.downT > 0) W.up(t, by); return; }
     } W.hear(n, o);

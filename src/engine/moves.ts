@@ -65,6 +65,18 @@ export const HOLD: Record<string, Pose> = {
   cross: { c: [-0.05, 0, 0], aR: [-0.42, 0.95, 0], fR: [-1.55, 0, 0], aL: [-0.58, -0.95, 0], fL: [-1.5, 0, 0] },
   /** Sat down against a wall, a long time ago, with one hand flat on the stone beside them. */
   slump: { h: [-0.12, 0, 0], hp: [0, -0.72, 0], c: [0.24, 0.05, 0.05], s: [0.12, 0, 0.03], n: [0.5, 0.28, 0.1], tL: [-2.18, -0.1, 0.12], kL: [2.02, 0, 0], tR: [-2.25, 0.1, -0.2], kR: [2.17, 0, 0], oL: [0.24, 0, 0], oR: [0.18, 0, 0], aL: [-0.42, 0, 0.98], fL: [-0.3, 0, 0], wL: [-0.35, 0, 0.55], aR: [-0.55, 0.15, -0.16], fR: [-0.55, 0, 0] },
+  /** Looks at something on their own right forearm, and holds it there with the other hand. */
+  arm: { h: [0, 0.06, 0], c: [0.1, 0.05, 0], s: [0.04, 0, 0], n: [0.52, -0.16, 0.04], aR: [-0.78, 0.5, -0.12], fR: [-1.45, 0, 0], wR: [0, 0, 0.1], aL: [-0.72, -0.5, 0.12], fL: [-1.5, 0, 0], tL: [-0.12, 0, 0.06], kL: [0.16, 0, 0], tR: [0.08, 0, -0.06], kR: [0.1, 0, 0] },
+  /** On one knee in front of something, and busy with it. */
+  kneel: { c: [0.34, 0.06, 0], s: [0.1, 0, 0], n: [0.34, 0, 0], hp: [0, -0.43, 0], aR: [-1.02, 0.12, -0.05], fR: [-0.72, 0, 0], aL: [-0.95, -0.16, 0.08], fL: [-0.66, 0, 0], tL: [-1.35, 0, 0.12], kL: [1.5, 0, 0], tR: [0.05, 0, -0.04], kR: [1.55, 0, 0] },
+  /** Sat on the floor with their back against something and their arms round their knees. */
+  rest: { h: [-0.1, 0, 0], hp: [0, -0.74, 0], c: [0.26, 0, 0], s: [0.14, 0, 0], n: [0.08, 0, 0], tL: [-2.1, 0, 0.1], kL: [1.95, 0, 0], tR: [-2.0, 0, -0.1], kR: [1.8, 0, 0], oL: [0.2, 0, 0], oR: [0.2, 0, 0], aL: [-1.12, -0.16, 0.1], fL: [-0.66, 0, 0], aR: [-1.08, 0.18, -0.1], fR: [-0.72, 0, 0] },
+  /** Arms wide, and a face turned up to the sky. */
+  sing: { c: [-0.14, 0, 0], n: [-0.3, 0, 0], aL: [-0.5, 0, 1.15], fL: [-0.35, 0, 0.1], aR: [-0.5, 0, -1.15], fR: [-0.35, 0, -0.1], tL: [-0.1, 0, 0.05], tR: [0.1, 0, -0.05] },
+  /** Holding hands with whoever stands on either side. */
+  link: { aL: [0.02, 0, 0.42], fL: [-0.1, 0, 0], aR: [0.02, 0, -0.42], fR: [-0.1, 0, 0] },
+  /** On the back of a horse. */
+  ride: { hp: [0, 0.86, -0.05], h: [0.04, 0, 0], c: [0.02, 0, 0], tL: [-0.74, 0.1, 0.5], kL: [0.74, 0, -0.34], tR: [-0.74, -0.1, -0.5], kR: [0.74, 0, 0.34], oL: [-0.2, 0, 0], oR: [-0.2, 0, 0], aL: [-0.42, 0, 0.1], fL: [-0.85, 0, 0], aR: [-0.36, 0, -0.1], fR: [-0.88, 0, 0] },
   work: { c: [0.35, 0, 0], aR: [-1, 0, 0], fR: [-0.8, 0, 0], aL: [-0.9, 0, 0], fL: [-0.9, 0, 0] },
 };
 export const BCLIPS: Record<string, Clip> = {
@@ -86,7 +98,7 @@ export const GRIP2: Partial<Record<WeaponType, number>> = { greatsword: -0.17, h
 export const LETGO = new Set(['shoot', 'castF', 'castUp', 'castG', 'chan', 'power', 'roll', 'dash', 'hit', 'stagger', 'death', 'drink', 'gather', 'raise', 'toss', 'pray', 'cheer', 'kick', 'punchR', 'punchL', 'parry']);
 export const HURT = new Set(['hit', 'stagger', 'death']), CALM = new Set(['drink', 'gather', 'raise', 'toss', 'pray', 'cheer', 'roll', 'dash']);
 /** Poses that keep both feet where they are, whatever the body is doing. */
-export const STILL = new Set(['sit', 'slump', 'down', 'glide']);
+export const STILL = new Set(['sit', 'slump', 'down', 'glide', 'rest', 'kneel', 'ride']);
 /** Hands of somebody who is talking. The first few leave the right hand alone, for people who are holding something. */
 export const TALK: Pose[] = [
   { aL: [-0.45, 0, 0.26], fL: [-1.15, 0, 0], c: [0, 0.08, 0] },

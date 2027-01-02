@@ -61,6 +61,10 @@ Every town has a tailor (`src/data/clothes.ts`, `src/ui/tailor.ts`). A cut is a 
 
 The Memories page shows every choice a legacy has made as a thread: what was said, what you answered, what else was open, and what came of it. The hidden axes stay hidden. A finished chapter can be lived again, either as you were when it began or as you are now. That happens in a copy (`src/game/past.ts`): the legacy it came from is never changed, and the result can be kept as a new legacy. Snapshots are stored beside the save, not in save codes.
 
+## Cutscenes
+
+Cutscenes are played by the game itself (`src/films/`), with your own hero, clothes and companions, and with whatever your choices led to. Nothing has to be downloaded for them. They go on by themselves or line by line (the button at the top, or Settings), can be skipped up to the next question, and can be watched again under Memories, where nothing that happens is saved and the fights are left out. Battles are staged up to a turning point and then handed over, with everybody where the picture left them. Some have a timed press. Missing one costs nothing, and hitting one weakens somebody in the fight that follows. Settings can do the presses for you.
+
 ## The Arena
 
 Reached from the title and from the menu. Fights use copies of heroes, so nothing in a legacy can be won or lost there, with one exception: which raid levels are open.
@@ -95,7 +99,7 @@ Everything that draws and moves is in `src/engine`, and none of it knows about t
 
 The same engine is in the Diamond-Engine repository, where other games take it from and add to it, in sessions of their own. After any change to graphics or animation here, run `node tools/engine.mjs` with that repository cloned beside this one. It carries what changed here over there and what changed there back here, builds it and runs the tests. `tools/engine.json` remembers what the two last had in common, so that nobody's work is overwritten. Where both sides changed the same lines it stops and says so: settle that over there and run it again with `--back`. Then add a line to the changelog over there, and commit and push both, Diamond-Engine first. `--check` only says what differs. The game keeps its own copy because its page is built where a private repository cannot be reached.
 
-Version 0.2.0 came from Diamond Verse, and `lineage.ts` (families, and people who grow old) from Echo Life. Both are all here, though this game does not use it yet: 24 breeds of creature (`breeds.ts`, `creature.ts`), battles by turns (`battle.ts`, `arena.ts`), landmarks (`sites.ts`), 23 more plants and things (`flora.ts`), portraits (`portrait.ts`), and a camera and crowd for games with a map of their own (`roam.ts`). A `Look` also takes `ears`, `tail` and `crown`, and `env.moon` makes the nights brighter. The guide in Diamond-Engine explains each. What the game does not import is left out of its page.
+Version 0.2.0 came from Diamond Verse, and `lineage.ts` (families, and people who grow old) from Echo Life. From here came the cutscenes (`film.ts`), armies (`crowd.ts`), horses, and people made of light. Both are all here, though this game does not use it yet: 24 breeds of creature (`breeds.ts`, `creature.ts`), battles by turns (`battle.ts`, `arena.ts`), landmarks (`sites.ts`), 23 more plants and things (`flora.ts`), portraits (`portrait.ts`), and a camera and crowd for games with a map of their own (`roam.ts`). A `Look` also takes `ears`, `tail` and `crown`, and `env.moon` makes the nights brighter. The guide in Diamond-Engine explains each. What the game does not import is left out of its page.
 
 ## Characters
 

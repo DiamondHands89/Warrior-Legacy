@@ -10,7 +10,7 @@ import { Mark } from './mark';
 import type { Mold } from './figure';
 import { sewColours } from './body';
 import { sewn } from './cloth';
-import { LINE, toonMat } from './toon';
+import { LINE, lit, NEAR, toonMat } from './toon';
 import { BREACT, REACT, SHAKE } from './react';
 import { AIR, BCLIPS, BMAP, CALM, CLIPS, GRIP2, GUARD, HEAVY, HOLD, HURT, LETGO, STILL, TALK, gait, herm, hump, lay, moveOf, soft, type Gait, type Leg, type Pose } from './moves';
 import { clamp, damp, lerp, hashStr } from './util';
@@ -79,17 +79,25 @@ export class Rig {
   }
   setWeapon(w: WeaponLook | null) {
     for (const m of [this.weapon, this.off]) if (m) { m.removeFromParent(); this.inks = this.inks.filter(q => q.parent !== m); } this.weapon = this.off = undefined; this.string = this.nock = undefined; this.wt = w?.type ?? 'none'; if (!w || !this.human) return;
-    const mk = (off: boolean, bone: string) => { const g = weaponGeo(this.mark && bone === 'wR' && w.type === 'gauntlets' ? { ...w, short: true } : w, off), m = new THREE.Mesh(g, WMAT), l = new THREE.Mesh(g, WLINE); m.add(l); this.inks.push(l); m.position.set(0, w.type === 'gauntlets' ? 0 : -0.06, 0); m.castShadow = true; this.bones[this.I[bone]].add(m); return m; };
+    const mk = (off: boolean, bone: string) => { const g = weaponGeo(this.mark && bone === 'wR' && w.type === 'gauntlets' ? { ...w, short: true } : w, off), m = new THREE.Mesh(g, this.lamp ?? WMAT), l = new THREE.Mesh(g, this.lamp ? WNEAR : WLINE); if (this.lamp) l.renderOrder = 5; m.add(l); this.inks.push(l); m.position.set(0, w.type === 'gauntlets' ? 0 : -0.06, 0); m.castShadow = true; this.bones[this.I[bone]].add(m); return m; };
     if (w.type === 'bow') { this.off = mk(true, 'wL'); this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.72, -0.2, 0, 0, -0.2, 0, -0.72, -0.2], 3)), STRING); this.string.frustumCulled = false; this.nock = new THREE.Mesh(arrowGeo(w.glow), WMAT); this.nock.add(new THREE.Mesh(this.nock.geometry, WLINE)); this.nock.visible = false; this.off.add(this.string, this.nock); } else { this.weapon = mk(false, 'wR'); if (w.type === 'daggers' || w.type === 'gauntlets') this.off = mk(false, 'wL'); if (w.type === 'sword' && w.shield !== undefined) { this.off = mk(true, 'wL'); this.off.position.y = 0.1; } }
   }
   /** World positions of blade base and tip, for trails. */
   head(v: THREE.Vector3) { this.bones[this.I.n ?? 0].getWorldPosition(v); }
   tip(a: THREE.Vector3, b: THREE.Vector3) { const m = this.weapon ?? null; if (!m) { this.bones[this.I.wR ?? 0].getWorldPosition(b); a.copy(b); a.y += 0.12; return; } const L = this.wt === 'none' ? 0.3 : WLEN[this.wt as WeaponType]; m.localToWorld(a.set(0, 0, L * 0.35)); m.localToWorld(b.set(0, 0, L)); }
+  private lamp: THREE.ShaderMaterial | null = null;
+  /** Turns somebody, and whatever they carry, into a figure of light. `u.uSee` then fades them, from 0 to 1. There is no way back. */
+  spirit(c: number) {
+    if (!this.lamp) { this.lamp = lit(toonMat()); for (const k in this.u) this.lamp.uniforms[k] = this.u[k]; lit(this.mat); if (this.face) lit(this.face.material as THREE.ShaderMaterial); this.line.material = NEAR; this.line.renderOrder = 5; for (const m of [this.weapon, this.off]) m?.traverse(o => { const q = o as THREE.Mesh; if (q.isMesh) { const w = q.material === WLINE; q.material = w ? WNEAR : this.lamp!; q.renderOrder = w ? 5 : 0; } }); }
+    this.u.uRim.value.set(c);
+  }
   /** How brightly the Mantle burns, from 0 at rest to 1, and in what colour. */
   surge(k: number, c?: number) { this.mark?.blaze(k, c); }
   /** Where the Mantle is, for sparks and light. */
   markPos(v: THREE.Vector3) { return this.mark ? this.mark.flare.getWorldPosition(v) : this.handPos(v); }
   handPos(v: THREE.Vector3) { return this.bones[this.I.wL ?? this.I.n ?? 0].getWorldPosition(v); }
+  /** Between the hip joints. */
+  hips(v: THREE.Vector3) { return this.bones[this.I.h ?? 0].getWorldPosition(v); }
   /** Look at a place, or at nothing in particular. */
   see(x?: number, y = 0, z = 0) { this.gaze = x === undefined ? null : this.gz.set(x, y, z); }
   /** Another jump in the air starts the movement afresh. */
@@ -111,7 +119,7 @@ export class Rig {
    *  or a foot left the ground, the difference is carried over and dies away, so that one movement always grows out of the last. */
   update(dt: number, o: Going) {
     const T = this.tgt, C = this.cur, L = this.last, V = this.vel, n = this.bones.length * 3, t = (this.seed += dt), I = this.I, gp = this.group.position; T.fill(0); dt = Math.max(dt, 1e-5);
-    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; if (this.mark) { this.mark.update(dt, gone); this.mark.mesh.visible = gone < 0.98 && far < 1600 * Math.max(1, this.scale); } for (const l of this.inks) l.visible = ink && gone <= 0 && this.u.uSee.value < 0.05; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { if (this.body(lw)) this.lod = lw; else if (this.lod === 3 && this.body(2)) this.lod = 2; } else if (lw === 1 && far < (Rig.close * 1.9) ** 2 * big) this.want(0); this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); const arms = gone < 0.5 && this.u.uSee.value < 0.4; if (this.weapon) this.weapon.visible = arms; if (this.off) this.off.visible = arms;
+    const far = gp.distanceToSquared(Rig.eye), ink = far < Rig.ink * Rig.ink * Math.max(1, this.scale * this.scale); const gone = this.u.uDis.value; if (this.mark) { this.mark.update(dt, gone); this.mark.mesh.visible = gone < 0.98 && far < 1600 * Math.max(1, this.scale); } for (const l of this.inks) l.visible = this.lamp ? this.u.uSee.value < 0.97 : ink && gone <= 0 && this.u.uSee.value < 0.05; const big = Math.max(1, this.scale * this.scale), lw = this.hero ? 0 : far > (Rig.near * (this.lod === 2 ? 1 : 1.15)) ** 2 * big ? 2 : far > (Rig.close * (this.lod ? 1 : 1.25)) ** 2 * big ? 1 : 0; if (lw !== this.lod) { if (this.body(lw)) this.lod = lw; else if (this.lod === 3 && this.body(2)) this.lod = 2; } else if (lw === 1 && far < (Rig.close * 1.9) ** 2 * big) this.want(0); this.mesh.castShadow = far < (Rig.near * 1.6) ** 2 * Math.max(1, this.scale * this.scale); const arms = this.lamp ? this.u.uSee.value < 0.97 : gone < 0.5 && this.u.uSee.value < 0.4; if (this.weapon) this.weapon.visible = arms; if (this.off) this.off.visible = arms;
     if ((gp.x - this.at.x) ** 2 + (gp.z - this.at.z) ** 2 > 9) this.fresh = true; this.at.copy(gp); this.acc += (clamp((o.sp - this.psp) / dt, -22, 22) - this.acc) * damp(9, dt); this.psp = o.sp; const v = o.sp / this.unit, vs = this.vs = this.fresh ? v : this.vs + (v - this.vs) * damp(v > this.vs ? 15 : 8.5, dt);
     // What is going on
     const clip = this.clip, c = this.human ? CLIPS[clip] ?? REACT[clip] : BCLIPS[BMAP[clip] ?? clip] ?? BREACT[clip], act = !!(clip && c), hurt = act && (HURT.has(clip) || !!REACT[clip]), calm = act && CALM.has(clip), blow = act && !hurt && !calm, held = !act && this.hold && this.human && HOLD[this.hold] ? this.hold : '', wisp = this.look.kind === 'wisp', walks = o.ground && !this.look.float && !wisp;
@@ -133,7 +141,7 @@ export class Rig {
     let d = this.group.rotation.y + T[n + 3] - this.aim; d -= Math.round(d / 6.2832) * 6.2832; this.aim += d; if (fresh || !o.feet) { this.vy = this.aim; this.vyv = d / dt; } else { const w = T[n + 3] ? 58 : 30, x = this.vy - this.aim, j = this.vyv + x * w, e = Math.exp(-w * dt); this.vy = this.aim + e * (x + j * dt); this.vyv = e * (this.vyv - j * w * dt); } this.turn += (clamp(T[n + 3] ? 0 : this.vyv, -7, 7) - this.turn) * damp(16, dt);
     if (this.human) { const want = walks && go < 0.5 && !calm && clip !== 'death' && held !== 'sit' && held !== 'slump' ? 1 : 0; this.pl = fresh ? want : this.pl + (want - this.pl) * damp(18, dt); if (this.pl > 0.01) this.plant(n, act || !!held); }
     if (o.ground && this.air) { this.dip.v -= clamp(0.7 + this.fall * 0.16, 0, 2.4); this.squash.v -= 0.9; } if (!o.ground) this.fall = Math.max(0, -o.vy); this.air = !o.ground; const dip = spring(this.dip, 0, 190, 20, dt);
-    if (o.feet && this.lod < 2 && this.legs.length && walks && !C[n + 4] && clip !== 'death') this.feet(dt, n, this.human ? this.pl : 1 - go, go, dip, act); else for (const f of this.foot) f.on = false;
+    if (o.feet && this.lod < 2 && this.legs.length && walks && !C[n + 4] && clip !== 'death' && this.hold !== 'ride') this.feet(dt, n, this.human ? this.pl : 1 - go, go, dip, act); else for (const f of this.foot) f.on = false;
     if (this.human) this.loose(o, t, dt);
     this.fresh = false;
     for (let i = 0; i < this.bones.length; i++) { const b = this.bones[i], q = i * 3; b.rotation.set(C[q], C[q + 1], C[q + 2]); }
@@ -156,7 +164,7 @@ export class Rig {
   /** Hands that go with what is being said: one gesture grows into the next, never twice the same in a row. */
   private talk(t: number, dt: number) {
     this.sayT -= dt; if (this.sayT < 0) { const n = this.wt === 'none' || this.wt === 'gauntlets' ? TALK.length : 3; this.say = (this.say + 1 + Math.floor(Math.random() * (n - 1))) % n; this.sayT = 1 + Math.random() * 1.5; } this.flag |= (this.say + 1) << 3; this.set(TALK[this.say]);
-    const T = this.tgt, I = this.I, w = Math.sin(t * 3.3) * 0.5 + Math.sin(t * 5.1) * 0.5; if (TALK[this.say].fR) T[I.fR * 3] += w * 0.09; if (TALK[this.say].fL) T[I.fL * 3] -= w * 0.09; T[I.n * 3] += Math.sin(t * 2.6) * 0.05 + w * 0.02; T[I.n * 3 + 1] += Math.sin(t * 1.1) * 0.06; T[I.c * 3 + 1] += Math.sin(t * 0.9) * 0.03;
+    const T = this.tgt, I = this.I, w = Math.sin(t * 3.3) * 0.5 + Math.sin(t * 5.1) * 0.5; if (TALK[this.say].fR) T[I.fR * 3] += w * 0.09; if (TALK[this.say].fL) T[I.fL * 3] -= w * 0.09; T[I.n * 3] += Math.sin(t * 2.6) * 0.05 + w * 0.02; T[I.n * 3 + 1] += Math.sin(t * 1.1) * 0.06; T[I.c * 3 + 1] += Math.sin(t * 0.9) * 0.03; /* A shield in front of the face is no way to talk to anybody. */ if (this.off && this.wt === 'sword') for (const b of [I.aL, I.fL]) for (let k = 0; k < 3; k++) T[b * 3 + k] *= 0.3;
   }
   /** Look at somebody: mostly with the head, a little with the chest, and not at all once they are behind. */
   private regard(T: Float32Array, dt: number, can: boolean) {
@@ -289,9 +297,9 @@ export class Rig {
     T[I.t1 * 3] = 0.45 - run * 0.4 + Math.sin(f + 2.2) * 0.12 * hop * w; T[I.t1 * 3 + 1] = Math.sin(t * 3) * 0.25 * (1 - run * 0.6) - clamp(this.turn * 0.09, -0.4, 0.4); T[I.t2 * 3 + 1] = Math.sin(t * 3 - 0.8) * 0.35 * (1 - run * 0.6); T[I.t2 * 3] = Math.sin(f + 1.4) * 0.16 * hop * w;
     if (this.look.wings !== undefined) { const u = this.wing += ((!o.ground || v > 5 ? 1 : 0) - this.wing) * damp(5, dt), fl = lerp(0.95 + Math.sin(t * 1.4) * 0.05, Math.sin(t * 7) * 0.75, u), fd = 1 - u, tip = lerp(-0.3, Math.sin(t * 7 - 0.7) * 0.5, u); T[I.gL * 3 + 2] = fl; T[I.gR * 3 + 2] = -fl; T[I.gL * 3 + 1] = fd * 0.9; T[I.gR * 3 + 1] = -fd * 0.9; T[I.gL2 * 3 + 2] = tip; T[I.gR2 * 3 + 2] = -tip; T[I.gL2 * 3 + 1] = fd * 1.4; T[I.gR2 * 3 + 1] = -fd * 1.4; }
   }
-  dispose() { this.group.removeFromParent(); wear(this.worn, ''); this.worn = ''; if (this.paint) { this.paint.worn--; this.paint = null; } this.mark?.dispose(); this.mat.dispose(); (this.face?.material as THREE.Material)?.dispose(); this.string?.geometry.dispose(); this.mesh.skeleton.dispose(); }
+  dispose() { this.group.removeFromParent(); wear(this.worn, ''); this.worn = ''; if (this.paint) { this.paint.worn--; this.paint = null; } this.mark?.dispose(); this.lamp?.dispose(); this.mat.dispose(); (this.face?.material as THREE.Material)?.dispose(); this.string?.geometry.dispose(); this.mesh.skeleton.dispose(); }
 }
 const NOBODY = new THREE.BufferGeometry(); NOBODY.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); 
-const WMAT = toonMat(), WLINE = LINE.clone(), STRING = new THREE.LineBasicMaterial({ color: 0xfff2d8 });
+const WMAT = toonMat(), WLINE = LINE.clone(), WNEAR = NEAR.clone(), STRING = new THREE.LineBasicMaterial({ color: 0xfff2d8 });
 const DOWN = new THREE.Vector3(0, -1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4();
 export const seedOf = hashStr;

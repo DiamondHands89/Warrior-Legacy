@@ -8,11 +8,11 @@ import { clamp, lerp, smooth } from './util';
 /* Creatures that are not built like people or wolves: what bones they have, what hangs on those, and how they hold themselves.
  * Everything here is arithmetic, so that the cutting can be done by the worker too. The figure that uses it is in creature.ts. */
 
-export type CreatureKind = 'crawler' | 'serpent' | 'swimmer' | 'flyer' | 'elemental' | 'horror' | 'hydra';
+export type CreatureKind = 'crawler' | 'serpent' | 'swimmer' | 'flyer' | 'elemental' | 'horror' | 'hydra' | 'hoofed';
 /** Every kind, with its breeds. The first one is what it is when nobody says. */
 export const BREEDS: Record<CreatureKind, string[]> = {
   crawler: ['spider', 'scorpion', 'mantis', 'beetle'], serpent: ['cobra', 'wyrm', 'worm'], swimmer: ['eel', 'shark', 'angler'], flyer: ['bat', 'moth', 'bird', 'swarm'],
-  elemental: ['crystal', 'flame', 'storm', 'gear', 'ink'], horror: ['eye', 'bloom', 'maw', 'kraken'], hydra: ['hydra'],
+  elemental: ['crystal', 'flame', 'storm', 'gear', 'ink'], horror: ['eye', 'bloom', 'maw', 'kraken'], hydra: ['hydra'], hoofed: ['horse'],
 };
 export const isCreature = (k?: string): k is CreatureKind => !!k && Object.prototype.hasOwnProperty.call(BREEDS, k);
 /** Name, what it hangs on, and where it is when nothing moves. */
@@ -24,7 +24,7 @@ export interface Stance {
   hurt: number; /** 0 alive, 1 on the floor. */ die: number; /** Gathering strength. */ wind: number; /** Ready for a fight. */ on: number;
   r(n: string, x: number, y?: number, z?: number): void; m(n: string, x: number, y: number, z?: number): void;
 }
-interface Breed { joints: () => Joint[]; height: number; wide: number; make: (M: Maker) => void; pose: (p: Stance, breed: string) => void }
+interface Breed { joints: () => Joint[]; height: number; wide: number; /** How far a stride has turned after a metre, at so many metres a second. */ pace?: (sp: number) => number; make: (M: Maker) => void; pose: (p: Stance, breed: string) => void }
 
 /* ---------- Tools ---------- */
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mid = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)], sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -275,6 +275,61 @@ const hydra: Breed = {
   },
 };
 
-export const CREATURES: Record<CreatureKind, Breed> = { crawler, serpent, swimmer, flyer, elemental, horror, hydra };
+/* ---------- Hooves ---------- */
+/** Front and back legs: where each joint is, from the top down. */
+const FORE: V3[] = [[0.17, 1.14, 0.5], [0.165, 0.66, 0.55], [0.16, 0.2, 0.53], [0.16, 0.07, 0.585]], HIND: V3[] = [[0.15, 1.24, -0.6], [0.19, 0.93, -0.46], [0.175, 0.6, -0.8], [0.17, 0.2, -0.76], [0.17, 0.07, -0.7]];
+const wd = (p: V3, s: number): V3 => [p[0] * s, p[1], p[2]];
+const hoofed: Breed = {
+  height: 2.2, wide: 0.5, pace: sp => (2 * PI) / (1.55 + clamp((sp - 1.4) * 0.52, 0, 5.2)),
+  joints: () => [['b', null, [0, 1.3, 0]], ['h', 'b', [0, 1.34, -0.5]], ['c', 'b', [0, 1.28, 0.42]], ['k0', 'c', [0, 1.46, 0.66]], ['k1', 'k0', [0, 1.76, 0.88]], ['n', 'k1', [0, 2.04, 1.04]], ['j', 'n', [0, 1.96, 1.16]], ['eL', 'n', [0.06, 2.14, 1.02]], ['eR', 'n', [-0.06, 2.14, 1.02]], ['q0', 'h', [0, 1.5, -0.9]], ['q1', 'q0', [0, 1.2, -1.06]], ['q2', 'q1', [0, 0.86, -1.1]],
+    ...SIDES.flatMap(s => { const S = SN[s]; return [['a' + S, 'c', wd(FORE[0], s)], ['f' + S, 'a' + S, wd(FORE[1], s)], ['w' + S, 'f' + S, wd(FORE[2], s)], ['t' + S, 'h', wd(HIND[0], s)], ['g' + S, 't' + S, wd(HIND[1], s)], ['k' + S, 'g' + S, wd(HIND[2], s)], ['o' + S, 'k' + S, wd(HIND[3], s)]] as Joint[]; })],
+  make(M) {
+    const { S, L } = M, C = M.body, lo = mixc(C, M.belly, 0.55), leg = L.fur2 !== undefined ? M.belly : shade(C, 0.62), hair = L.hair ?? shade(C, 0.42), hoof = 0x3a3230, nose = mixc(C, 0x3a3238, 0.62), trunk = ['h', 'b', 'c'];
+    // A barrel between two big muscles, a little lighter underneath, and dappled if it is pale
+    const spot = (an: number, k: number) => { const v = sin(an * 7 + k * 31) * sin(an * 5 - k * 43) * sin(k * 61 + an * 2); return v > 0.24 ? 0.16 : 0; }, top = (an: number, k: number) => mixc(mixc(C, lo, smooth(0.1, 0.9, -cos(an))), 0xffffff, spot(an, k));
+    M.cord([[0, 1.3, -0.98], [0, 1.33, -0.78], [0, 1.34, -0.5], [0, 1.27, -0.1], [0, 1.26, 0.28], [0, 1.3, 0.6], [0, 1.3, 0.8]], k => 0.02 + 0.262 * Math.pow(sin(clamp(k * 0.985 + 0.015) * PI), 0.36) * (1 - 0.05 * sin(k * 9)), k => M.along(trunk, clamp(k * 1.25 - 0.12)), { n: 26, seg: 18, front: [0, 1, 0], flat: k => 1.16 + 0.1 * sin(k * PI), cf: top });
+    M.cord([[0, 1.2, 0.5], [0, 1.44, 0.68], [0, 1.7, 0.86], [0, 1.92, 0.98], [0, 2.08, 1.04]], k => lerp(0.2, 0.088, smooth(0, 0.85, k)), k => M.along(['c', 'k0', 'k1', 'n'], k), { n: 16, seg: 14, front: [0, 0.6, 1], flat: k => lerp(1.5, 1.35, k), cf: (an, k) => mixc(C, lo, 0.5 * smooth(0.2, 1, cos(an)) * (1 - k * 0.5)) });
+    // The head: broad between the eyes, and narrow above the nostrils
+    M.cord([[0, 2.13, 0.97], [0, 2.1, 1.1], [0, 1.99, 1.25], [0, 1.85, 1.38], [0, 1.74, 1.475], [0, 1.69, 1.5]], k => (k < 0.3 ? lerp(0.05, 0.098, smooth(0, 0.3, k)) : k < 0.72 ? lerp(0.098, 0.062, smooth(0.3, 0.72, k)) : lerp(0.062, 0.05, k)) * (k > 0.97 ? 0.6 : 1), () => M.w('n'), { n: 16, seg: 12, front: [0, 0.8, 0.6], flat: k => 1.22 - 0.1 * k, c: k => mixc(C, nose, smooth(0.62, 0.9, k)) });
+    M.cord([[0, 1.97, 1.1], [0, 1.9, 1.2], [0, 1.77, 1.33], [0, 1.68, 1.43]], k => lerp(0.09, 0.036, Math.pow(k, 0.7)), () => M.w('j', 0.5, 'n'), { n: 8, seg: 10, c: k => mixc(C, nose, smooth(0.5, 0.9, k)) });
+    for (const s of SIDES) {
+      const N = SN[s]; M.ball(0x1a1012, [s * 0.088, 2.03, 1.17], [0.02, 0.026, 0.026], 'n'); M.ball(0xffffff, [s * 0.103, 2.042, 1.178], 0.006, 'n', { g: 1 }); M.ball(shade(C, 0.72), [s * 0.083, 2.056, 1.168], [0.022, 0.013, 0.034], 'n'); M.ball(shade(nose, 0.45), [s * 0.041, 1.745, 1.5], [0.013, 0.019, 0.016], 'n');
+      M.S.lock([[s * 0.055, 2.13, 1.02], [s * 0.078, 2.21, 1.02], [s * 0.066, 2.28, 1.045]], 0.032, { c: C, tip: shade(C, 0.6), w: M.w('e' + N), flat: 0.7, root: 1, n: 5 });
+      const F = FORE.map(p => wd(p, s)), B = HIND.map(p => wd(p, s));
+      M.limb([s * 0.15, 1.3, 0.5], F[1], 0.15, 0.062, 'a' + N, C, { tip: mixc(C, leg, 0.6), swell: 0.04, flat: 1.25 }); M.ball(mixc(C, leg, 0.7), F[1], [0.058, 0.07, 0.062], 'f' + N); M.limb(F[1], F[2], 0.052, 0.04, 'f' + N, mixc(C, leg, 0.8), { tip: leg, swell: -0.08, flat: 1.15 });
+      M.ball(leg, F[2], [0.048, 0.05, 0.052], 'w' + N); M.limb(F[2], F[3], 0.042, 0.056, 'w' + N, leg, { swell: -0.05 }); S.tube([{ p: [F[3][0], 0.085, F[3][2] - 0.005], a: 0.058, b: 0.062, c: hoof, w: M.w('w' + N) }, { p: [F[3][0], 0.0, F[3][2] + 0.02], a: 0.078, b: 0.082, c: shade(hoof, 0.7), w: M.w('w' + N) }], { seg: 10, blend: false });
+      M.ball(C, [s * 0.14, 1.27, -0.6], [0.165, 0.25, 0.25], 'h'); M.limb([s * 0.15, 1.22, -0.58], B[1], 0.19, 0.125, 't' + N, C, { swell: 0.02, flat: 1.2 }); M.limb(B[1], B[2], 0.125, 0.052, 'g' + N, C, { tip: mixc(C, leg, 0.5), swell: 0.04, flat: 1.2 }); M.ball(mixc(C, leg, 0.6), [B[2][0], B[2][1], B[2][2] - 0.01], [0.05, 0.075, 0.07], 'k' + N); M.limb(B[2], B[3], 0.052, 0.042, 'k' + N, mixc(C, leg, 0.8), { tip: leg, swell: -0.06, flat: 1.2 });
+      M.ball(leg, B[3], [0.05, 0.052, 0.054], 'o' + N); M.limb(B[3], B[4], 0.044, 0.056, 'o' + N, leg, { swell: -0.05 }); S.tube([{ p: [B[4][0], 0.085, B[4][2] - 0.005], a: 0.058, b: 0.062, c: hoof, w: M.w('o' + N) }, { p: [B[4][0], 0.0, B[4][2] + 0.02], a: 0.078, b: 0.082, c: shade(hoof, 0.7), w: M.w('o' + N) }], { seg: 10, blend: false });
+    }
+    // The mane falls to the left, the forelock between the ears, and the tail nearly to the ground
+    for (let i = 0; i < 13; i++) { const f = i / 12, y = lerp(1.6, 2.15, f), z = lerp(0.52, 0.965, f) - 0.02, w = M.along(['c', 'k0', 'k1', 'n'], f * 0.95 + 0.05), l = lerp(0.3, 0.22, f) + 0.05 * sin(i * 2.7); S.lock([[-0.012, y, z], [0.07, y + 0.02, z - 0.012], [0.125 - f * 0.015, y - l * 0.5, z + 0.03], [0.13 - f * 0.02, y - l, z + 0.055]], 0.062, { c: hair, tip: mixc(hair, 0xffffff, 0.16), w, flat: 0.34, root: 0.8, n: 7, mt: MT.hair }); }
+    for (const x of [-0.022, 0.006, 0.03]) S.lock([[x, 2.17, 1.0], [x * 1.3, 2.17, 1.1], [x * 1.7, 2.06, 1.19]], 0.03, { c: hair, w: M.w('n'), flat: 0.5, root: 0.8, n: 5, mt: MT.hair });
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.03 + 0.05 * ((i * 7) % 9) / 9, x = cos(a) * r, z = sin(a) * r, l = 0.94 + 0.1 * sin(i * 5); S.lock([[x * 0.3, 1.49, -0.93], [x, 1.42, -1.03 + z], [x * 1.7, 1.02, -1.13 + z], [x * 1.3, 1.44 - l, -1.1 + z * 1.4]], 0.06, { c: hair, tip: mixc(hair, 0xffffff, 0.12), w: t => M.along(['q0', 'q1', 'q2'], clamp(t * 1.15)), flat: 0.6, root: 0.5, n: 8, mt: MT.hair }); }
+    if (L.cloth === undefined) return;
+    // Everything a rider needs: a cloth, a saddle with a high back, a girth, a bridle and the reins
+    const cl = vivid(L.cloth, 1.15, 0.06), lea = L.cloth2 ?? 0x5a3524, ring = (pts: V3[], r: number, n: string | ((k: number) => Wt), c: number, mt = 0) => M.cord(pts, () => r, typeof n === 'string' ? () => M.w(n) : n, { n: 14, seg: 6, c: () => c, mt }), coat = (o: number, y0: number, z0: number, z1: number, len: number, c: number, hem: number) => S.sheet(25, 9, (u, v) => { const a = (u * 2 - 1) * len, z = lerp(z0, z1, v), f = clamp((z + 0.98) / 1.78), rx = 0.02 + 0.262 * Math.pow(sin(f * PI), 0.36) + o, ry = rx * (1.16 + 0.1 * sin(f * PI)), e = Math.abs(u * 2 - 1); return { p: [sin(a) * rx * 1.02, y0 + cos(a) * ry, z], c: e > 0.9 || v < 0.06 || v > 0.94 ? hem : c, w: M.along(trunk, clamp(f * 1.25 - 0.12)) }; }, { th: 0.014 });
+    coat(0.018, 1.29, -0.42, 0.36, 1.95, cl, M.trim); coat(0.034, 1.3, -0.2, 0.22, 1.2, lea, shade(lea, 0.7)); M.cord([[0, 1.62, -0.24], [0, 1.625, -0.08], [0, 1.62, 0.08], [0, 1.68, 0.2]], k => 0.13 - 0.06 * k, () => M.w('b'), { n: 10, seg: 10, front: [0, 1, 0], flat: () => 0.3, c: () => lea }); S.sheet(13, 4, (u, v) => { const a = (u * 2 - 1) * 1.25; return { p: [sin(a) * (0.17 + v * 0.02), 1.6 + cos(a) * 0.1 * v + 0.1 * v, -0.25 - v * 0.03 + Math.abs(sin(a)) * 0.07], c: v > 0.8 ? M.trim : lea, w: M.w('b') }; }, { th: 0.03 }); M.ball(M.trim, [0, 1.75, 0.22], 0.03, 'b', { mt: MT.metal });
+    for (const s of SIDES) { ring([[s * 0.3, 1.36, 0.06], [s * 0.34, 1.2, 0.15], [s * 0.35, 1.085, 0.25]], 0.013, 'b', shade(lea, 0.8)); ring([[0, 0.085], [-0.052, 0.035], [-0.058, -0.07], [0.058, -0.07], [0.052, 0.035], [0, 0.085]].map(([x, y]) => [s * 0.352 + x, 1.0 + y, 0.25] as V3), 0.011, 'b', M.trim, MT.metal);
+      ring([[s * 0.075, 1.79, 1.4], [s * 0.103, 1.9, 1.25], [s * 0.112, 2.03, 1.1], [s * 0.075, 2.15, 1.0], [0, 2.175, 0.985]], 0.011, 'n', lea); ring([[0, 1.91, 1.43], [s * 0.066, 1.88, 1.385], [s * 0.088, 1.82, 1.32], [s * 0.05, 1.76, 1.29], [0, 1.75, 1.28]], 0.011, 'n', lea); ring([[0, 2.145, 1.12], [s * 0.075, 2.115, 1.1], [s * 0.112, 2.06, 1.07]], 0.011, 'n', lea); M.ball(M.trim, [s * 0.084, 1.8, 1.385], 0.019, 'n', { mt: MT.metal });
+      ring([[s * 0.085, 1.79, 1.385], [s * 0.15, 1.66, 1.1], [s * 0.15, 1.68, 0.75], [s * 0.1, 1.84, 0.44], [s * 0.05, 1.93, 0.32]], 0.009, k => M.along(['n', 'k1', 'k0', 'b'], k), shade(lea, 0.75)); ring([[0, 1.13, 0.85], [s * 0.14, 1.17, 0.825], [s * 0.275, 1.24, 0.7], [s * 0.35, 1.32, 0.5], [s * 0.335, 1.38, 0.32], [s * 0.29, 1.44, 0.18]], 0.017, 'c', cl); }
+    M.gem(M.trim, [0, 1.135, 0.865], [0.035, 0.045, 0.02], 'c'); ring(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI * 1.1 + PI * 0.45; return [sin(a) * 0.298, 1.27 + cos(a) * 0.37, 0.05] as V3; }), 0.02, 'b', lea);
+  },
+  pose(p) {
+    const { t, sp, ph, r, m } = p, mv = clamp(sp / 0.5), tr = smooth(1.9, 3, sp) * (1 - smooth(4.6, 6.2, sp)), ga = smooth(4.6, 6.2, sp), wa = 1 - tr - ga, still = 1 - mv, c = ph / (2 * PI);
+    // When each foot comes down, in parts of a stride: one after the other, then crosswise, then in two pairs
+    const at = [0, lerp(lerp(0.25, 0.5, tr), 0.42, ga), 0.5 - 0.38 * ga, lerp(lerp(0.75, 1, tr), 0.56, ga)], down = 0.62 * wa + 0.48 * tr + 0.32 * ga, A = (0.33 * wa + 0.36 * tr + 0.62 * ga) * mv, B = (0.75 * wa + 1.05 * tr + 1.35 * ga) * mv;
+    const step = (o: number) => { const x = (((c - o) % 1) + 1) % 1; if (x < down) return { a: lerp(-A, A, x / down), b: 0, pl: 1 }; const k = (x - down) / (1 - down); return { a: lerp(A, -A, k * k * (3 - 2 * k)), b: sin(Math.pow(k, 0.8) * PI) * B, pl: 0 }; };
+    SIDES.forEach((s, i) => { const N = SN[s], h = step(at[i * 2]), f = step(at[i * 2 + 1]); r('a' + N, f.a - f.b * 0.3); r('f' + N, f.b); r('w' + N, f.b * 0.6 - f.pl * f.a * 0.5); r('t' + N, h.a * 0.9 - f.b * 0.02 - h.b * 0.28); r('g' + N, h.b * 0.55); r('k' + N, -h.b * 0.72 + h.pl * h.a * 0.15); r('o' + N, h.b * 0.55 - h.pl * h.a * 0.6); });
+    const w2 = sin(ph * 2), w1 = sin(ph); m('b', 0, -0.03 * mv + (w2 * 0.014 * wa + Math.abs(w1) * 0.06 * tr + w1 * 0.1 * ga) * mv); r('b', (0.012 * w2 * wa + 0.11 * cos(ph + 0.4) * ga) * mv, 0, 0.015 * w1 * wa * mv); r('k0', (0.05 * sin(ph * 2 + 0.8) * wa + 0.12 * w1 * ga + 0.2 * ga) * mv - 0.06 * p.on); r('k1', 0.03 * w2 * mv); r('n', (-0.05 * sin(ph * 2 + 0.8) - 0.12 * ga) * mv + 0.08 * p.on);
+    // Standing still is never quite still: a breath, a shifted hoof, an ear, a tail
+    const q = Math.max(0, sin(t * 0.37) - 0.86) * 7 * still, nod = Math.max(0, sin(t * 0.53 + 2) - 0.8) * 5 * still; m('b', 0, sin(t * 1.5) * 0.006); r('k0', sin(t * 0.7) * 0.025 + nod * 0.16); r('n', sin(t * 0.9 + 1) * 0.03 - nod * 0.1, sin(t * 0.43) * 0.06 * still); r('fL', q * 0.55 * (0.7 + 0.3 * sin(t * 9))); r('aL', -q * 0.32); r('wL', q * 0.4); r('tR', 0.05 * still); r('kR', -0.1 * still); r('oR', 0.28 * still); r('j', 0.03 + 0.03 * Math.max(0, sin(t * 2.3)));
+    r('eL', -0.1 + 0.3 * Math.max(0, sin(t * 1.9) - 0.7), 0.2 * sin(t * 0.8)); r('eR', -0.1 + 0.3 * Math.max(0, sin(t * 1.3 + 2) - 0.7), 0.2 * sin(t * 0.6 + 1)); const sw = sin(t * 1.7) * 0.16 + sin(t * 2.9) * 0.05; r('q0', -0.1 - 0.75 * ga * mv - 0.25 * tr, 0, sw); r('q1', -0.1 * mv - 0.3 * ga, 0, sw * 0.9 + 0.05 * w1 * mv); r('q2', -0.2 * ga, 0, sw);
+    // It rears, shies, and lies down
+    const u = Math.max(p.cast, Math.max(0, -p.atk) * 0.7), b = Math.max(0, p.atk); r('b', -0.82 * u + 0.12 * b); m('b', 0, 0.34 * u, -0.24 * u); for (const s of SIDES) { const N = SN[s], k = sin(t * 9 + s) * 0.25 * u; r('t' + N, 0.72 * u); r('g' + N, 0.2 * u); r('k' + N, -0.1 * u); r('a' + N, -0.75 * u + k - 0.4 * b); r('f' + N, 1.5 * u - k); r('w' + N, 0.5 * u); } r('k0', 0.35 * u + 0.25 * b); r('n', 0.3 * u); r('j', 0.22 * u);
+    r('k0', -0.3 * p.hurt, 0.25 * p.hurt); r('b', -0.1 * p.hurt, 0, 0.05 * p.hurt); m('b', 0, -0.06 * p.hurt - 0.03 * p.wind); const d = p.die; if (d) { r('b', 0, 0, 1.45 * d); m('b', 0, -1.0 * d); r('k0', 0.35 * d); r('k1', 0.2 * d); for (const s of SIDES) { r('a' + SN[s], -0.35 * d); r('f' + SN[s], 0.6 * d); r('t' + SN[s], -0.3 * d); r('k' + SN[s], -0.3 * d); } }
+  },
+};
+
+export const CREATURES: Record<CreatureKind, Breed> = { crawler, serpent, swimmer, flyer, elemental, horror, hydra, hoofed };
 /** The body, ready to be hung on its bones. */
 export function buildCreature(L: Look, q: number) { const C = CREATURES[L.kind as CreatureKind], M = new Maker(L, C.joints(), q); C.make(M); return M.S.build(true); }

@@ -5,7 +5,7 @@ export { Geo, P, paintMat, windU, lookU, type V3 } from './geo';
 export { Skin, toonMat, LINE, MT, mixc, shade as shadeOf, vivid } from './toon';
 /* People */
 export { Rig, WLEN, seedOf, type Going, type Look, type WeaponLook, type WeaponType } from './rig';
-export { Creature, figure, type Figure } from './creature';
+export { Creature, figure, mount, type Figure } from './creature';
 export { BREEDS, isCreature, type CreatureKind } from './breeds';
 export * from './figure';
 export { inherit, siblings, founder, aged, suits, blend, type Kin, type Genes } from './lineage';
@@ -36,6 +36,8 @@ export { Ring, PLACES, MID } from './ring';
 export type { Land, Ground, Place, Sight, Builder, Weather, Plant } from './land';
 export { SITES, site, type Stuff } from './sites';
 /* The whole picture */
+export { Film, ease, type Cast, type FilmSet, type Shot, type Spot } from './film';
+export { Crowd, type Uniform } from './crowd';
 export { Roam, Piece, type Walker } from './roam';
 export { Studio, Puppet, QUALITY, CLIP_NAMES, gauge, tune, painter, warm, type Gauge, type Quality, type StudioOptions } from './studio';
 export { Pace, chip, type Chip } from './pace';

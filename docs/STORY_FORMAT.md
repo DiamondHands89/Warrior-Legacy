@@ -36,6 +36,7 @@ Compare with `= > < >= <=`. `!` negates, `&` is and, `|` is or.
 - **Roads:** `road land` (you have set out for `cinder`, `frost` or `storm`; this decides how strong each of the three is), `hunted` (from now on companions you parted with may come looking)
 - **World:** `enter dungeon`, `wave tag foe,foe x z level`, `boss id x z level`, `tele x z`, `time 0-1`, `burn place`, `rest`
 - **Show:** `act Title | subtitle`, `banner Title | subtitle`, `toast text`, `sfx id`, `shake`
+- **Cutscenes:** `film id` (this scene is played as a cutscene from here to its end), `cut name` (the next picture, which goes on while the lines after it are spoken), `cut name wait` (nobody speaks until the picture is over). See below.
 - **Open:** `shop kind:place`, `menu tab`, `bounty`, `scene id` (plays afterwards), `save`
 
 ## Levels
@@ -45,6 +46,28 @@ A level in a command or a quest can be a number, which rises a little with the p
 ## Quest steps
 
 Besides `goal`, `mark`, `auto`, `on` and `then`, a step in `src/story/quests.ts` can have `retry: { to: n }` (after a defeat, back to step n), `spot` (something to walk up to, and the scene it starts) and `skip` (a condition under which the step is passed over; its `then` does not run). `land: 'cinder.3'` on a quest sets its level and its gold by the order of the roads.
+
+## Cutscenes
+
+A cutscene is an ordinary scene with pictures. The words, the choices and everything they lead to stay in the story text, so a scene reads the same with or without them.
+
+```
+== road_start
+@film vale
+@cut march
+The Concord comes down the Vale road at sunrise.
+ostler: Good morning.
+```
+
+- The pictures are in `src/films/`, one `Script` for each film: `begin` sets the stage, `cues` has a function for every `@cut`, `says` frames whoever speaks a line, `asks` frames a question, and `end` leaves everything where the player takes over. The list of films, and of those that can be watched again from Memories, is in `src/films/index.ts`.
+- A cue moves people and the camera in seconds: `await F.shot({ from, to, at, fov, dur })`, `F.walk`, `F.play`, `F.hold`, `F.look`, `F.strike`, `F.wait`. It uses the hero, the clothes and the companions that the player has. What a player sees can depend on any flag.
+- Anybody who was not there before is made in `begin` and hidden until their cue, because building a person takes longer than a frame.
+- `await F.press('block', 'Parry')` is a timed press: 0 for missed, 1 for good, 2 for perfect. A miss never costs the player anything, and a good one helps in the fight that follows. Use it in battles only, and seldom.
+- `begin` may say no, for instance when the place is missing. Then the words are spoken without pictures.
+- By themselves, lines go on once they have been read and their picture is done. By hand, each line holds the picture until the player taps. Skipping goes to the next question or to the end.
+- Lines longer than two rows are shown in pieces, a sentence at a time.
+
+`npm test` checks that every film and every picture that the text asks for exists, and that none is left over.
 
 ## Companion scenes
 

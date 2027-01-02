@@ -137,7 +137,9 @@ uniform sampler2D uSew;uniform vec3 uC2,uTr;uniform float uMus;
 #endif
 vec3 h3(vec3 i){return fract(sin(vec3(dot(i,vec3(12.9,78.2,37.7)),dot(i,vec3(39.3,11.1,83.2)),dot(i,vec3(73.1,52.2,9.4))))*43758.5);}
 void main(){
+#ifndef SPIRIT
 if(uSee>0.&&fract(52.98292*fract(dot(floor(gl_FragCoord.xy),vec2(.0671106,.0058372))))<uSee)discard;
+#endif
 if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis)discard;}
 vec3 N=normalize(vN),V=normalize(vV),L=vec3(0.,1.,0.),tot=lvl();if(!gl_FrontFacing)N=-N;
 #if NUM_DIR_LIGHTS>0
@@ -182,6 +184,9 @@ for(int i=0;i<NUM_POINT_LIGHTS;i++){getPointLightInfo(pointLights[i],vec3(-vV),p
 #endif
 if(vM.y<-.01)col*=mix(vec3(1.),skin?vec3(.70,.42,.38):metal?vec3(.5,.5,.62):vec3(.5,.44,.6),min(-vM.y,1.)*.8);float gw=clamp(vM.y,0.,1.);if(gw>.01)col=mix(col,min(base*1.12+.04,vec3(1.)),gw);col+=max(vM.y-1.,0.)*base*.35;col+=uFlash;
 if(uDis>0.){float dn=fract(sin(dot(floor(vOp*26.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis+.1)col=vec3(1.,.55,.3);}
+#ifdef SPIRIT
+float ed=pow(1.-nv,1.5),ly=dot(col,vec3(.3,.59,.11));col=mix(col,uRim*(.2+1.25*ly),.72)+uRim*(ed*.5+.05);al*=(1.-uSee)*mix(.7,1.,ed);
+#endif
 gl_FragColor=vec4(min(col,vec3(1.)),al);
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -197,5 +202,9 @@ export function toonMat(face?: { map: THREE.Texture | null; fr: THREE.Vector4; u
   const u = face?.u ?? { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 }, uSee: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: uni({ ...u, ...(face ? { uMap: { value: face.map }, uFr: { value: face.fr } } : {}), ...(sew ? { uSew: { value: sew.map }, uC2: { value: new THREE.Color(sew.c2) }, uTr: { value: new THREE.Color(sew.trim) }, uMus: { value: sew.mus ?? 1 } } : {}) }), vertexShader: VS(false), fragmentShader: FS, lights: true, fog: true, ...(sew ? { defines: { SEWN: '' } } : {}), ...(face ? { transparent: true, depthWrite: false, defines: { FACE: '' }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }); Object.assign(m.uniforms, u); if (sew) m.uniforms.uSew = { value: sew.map }; m.userData.u = u; return m;
 }
+/** Makes a toon material one of light: it can be seen through, and it is brightest along its edges. `uSee` says how far it has faded, `uRim` in what colour it shines. */
+export function lit(m: THREE.ShaderMaterial) { m.defines = { ...m.defines, SPIRIT: '' }; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; return m; }
+/** Draws nothing, and only says how near somebody is. Drawn before a body of light, it keeps the far side of that body from showing through the near one. */
+export const NEAR = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: VS(false), fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', lights: true, fog: true, colorWrite: false });
 /** One shared ink line for everyone: the mesh again, inside out and slightly swollen. */
 export const LINE = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: VS(true), fragmentShader: FL, lights: true, fog: true, side: THREE.BackSide });

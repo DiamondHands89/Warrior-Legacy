@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Action } from '../engine/stage';
+import { Creature } from '../engine/creature';
+import { isCreature } from '../engine/breeds';
 import { Rig, type Look, type WeaponLook } from '../engine/rig';
 import { clipAt } from '../engine/moves';
 import { Ribbon, EL, type Element } from '../engine/vfx';
@@ -20,7 +22,7 @@ export class Fighter {
   def?: EnemyDef; comp?: Companion; name = ''; team = 0; home = new THREE.Vector3(); ai: any = {}; tag = ''; speed = 0; moveDir = new THREE.Vector3(); combatT = 0; ribbon?: Ribbon; stepT = 0; phase = 1; hurtShow = 0; wl: WeaponLook | null; drops = true; npc?: any; mul = { hp: 1, atk: 1 }; downT = 0; strafe = 0; back = false; hpLag = 1; elite = false;
   /** A hero's own numbers and Surge. */ kit?: Kit; /** Whom a companion follows. */ lead: Fighter | null = null; /** Whom a shade belongs to. */ real?: Fighter; /** What the machines in a shared fight call this fighter, or −1 outside of one. */ id = -1; /** Belongs to another machine, which decides where it is and what happens to it. */ far = false;
   constructor(public g: Game, public kind: 'player' | 'hero' | 'comp' | 'enemy' | 'npc', look: Look, weapon: WeaponLook | null, trail = true, later = false) {
-    this.rig = new Rig(look, later); this.wl = weapon; this.rig.setWeapon(weapon); if (trail && kind !== 'npc') { this.ribbon = new Ribbon(); if (weapon?.glow) this.ribbon.col.set(weapon.glow); }
+    this.rig = isCreature(look.kind) ? (new Creature(look) as unknown as Rig) : new Rig(look, later); this.wl = weapon; this.rig.setWeapon(weapon); if (trail && kind !== 'npc') { this.ribbon = new Ribbon(); if (weapon?.glow) this.ribbon.col.set(weapon.glow); }
   }
   get chest() { return _c.copy(this.pos).setY(this.pos.y + this.rig.height * 0.58); }
   get boss() { return !!this.def?.boss || this.tag === 'dboss'; }
@@ -55,7 +57,7 @@ export class Fighter {
     // Motion
     if (this.far) g.arena.pull(this, dt); else this.walk(dt, frozen, slow);
     // Presentation
-    const sp = Math.hypot(this.vel.x, this.vel.z), R = this.rig; R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!frozen) R.update(dt, { sp, ground: this.ground, combat: this.combatT > 0 || (this.kind === 'enemy' && !!this.target), vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true }); R.hold = this.ai.glide ? 'glide' : this.blocking ? 'block' : this.downT > 0 || (this.ai.yield && !this.alive) ? 'down' : this.npc?.hold ?? ''; R.talks = g.voice === this;
+    const sp = Math.hypot(this.vel.x, this.vel.z), R = this.rig; R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!frozen) R.update(dt, { sp, ground: this.ground, combat: this.combatT > 0 || (this.kind === 'enemy' && !!this.target), vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true }); R.hold = this.ai.pose ?? (this.ai.glide ? 'glide' : this.blocking ? 'block' : this.downT > 0 || (this.ai.yield && !this.alive) ? 'down' : this.npc?.hold ?? ''); R.talks = g.voice === this;
     const u = R.u; u.uFlash.value.copy(this.flashC).multiplyScalar(this.flash * (R.scale > 1.6 ? 0.22 : 1)); if (frozen) u.uFlash.value.setRGB(0.12, 0.3, 0.45); else if (this.st.burn) u.uFlash.value.r += 0.12;
     if (this.ribbon) { R.tip(_a, _b); this.ribbon.update(dt, _a, _b, !!(a?.trail && a.t > a.w - 0.13 && a.t < a.w + 0.14) && R.wt !== 'bow' && R.wt !== 'staff'); }
     if ((this.kit || this.kind === 'comp') && this.ground && sp > 2 && !this.act) { this.stepT += sp * dt; if (this.stepT > 2.3) { this.stepT = 0; g.sfx(g.inWater ? 'splash' : g.dungeon ? 'stepstone' : 'step', this.pos, this.kind === 'comp' ? 0.4 : 1); if (sp > 6) g.vfx.p(this.pos.x, this.pos.y + 0.05, this.pos.z, { n: 2, c: 0xc8b898, shape: 3, size: 0.25, end: 2.5, sp: 0.8, life: 0.5, add: false, alpha: 0.25 }); } }

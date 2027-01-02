@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { ARTS } from './arts';
-import { Creature, figure, type Figure } from './creature';
+import { Creature, figure, mount, type Figure } from './creature';
 import { Dungeon } from './dungeon';
 import { Env } from './env';
+import type { Film } from './film';
 import { fit, store } from './fitting';
 import { Geo, P, paintMat } from './geo';
 import type { Ground, Land } from './land';
@@ -65,6 +66,9 @@ export class Puppet implements Actor {
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); kb = new THREE.Vector3(); yaw = 0; r = 0.5; rig: Figure; ground = true; alive = true; downT = 0; team = 0; kind = 'hero'; far = false; boss = false; elite = false; iframe = 0; maxHp = 100; chillN = 0;
   act: Action | null = null; ai: Record<string, any> = {}; /** Which way it wants to go, and how fast: about 2 is a walk, and 6 a run. */ go = new THREE.Vector3(); speed = 0; /** Ready for a fight. */ armed = false; /** Somebody else says where it is, and this only makes it look as if it walked there. */ led = false; /** Stays on the floor. */ lying = false; private was = new THREE.Vector3(1e9, 0, 0); private ribbon = new Ribbon(); private held = 0;
   constructor(public stage: Studio, look: Look, public weapon: WeaponLook | null = null) { this.rig = figure(look, weapon); this.r = (this.rig instanceof Creature ? this.rig.wide * 0.7 : 0.5 * this.rig.scale); if (weapon?.glow) this.ribbon.col.set(weapon.glow); stage.scene.add(this.rig.group, this.ribbon.m); }
+  /** What somebody rides on. */ on: Puppet | null = null;
+  /** Gets on a horse, or off it again with `null`. */
+  ride(h: Puppet | null) { this.on = h; this.rig.hold = h ? 'ride' : ''; }
   get chest() { return _c.copy(this.pos).setY(this.pos.y + this.rig.height * 0.58); }
   /** Begins a movement from `CLIPS`. `w` is when the blow lands, `dur` how long it all takes. */
   do(clip: string, w: number, dur: number, o: Partial<Action> = {}) { this.act?.end?.(); this.act = { clip, t: 0, dur, w, ev: [], ...o }; this.act.ev.sort((a, b) => a.t - b.t); this.rig.play(clip); return this.act; }
@@ -79,7 +83,7 @@ export class Puppet implements Actor {
     if (a && !stuck) { a.t += dt; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt, clamp(a.t / a.dur)); R.ct = clipAt(a); R.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { this.act = null; R.clip = ''; a.end?.(); } } }
     if (!this.act && this.lying) { R.clip = 'death'; R.ct = 1; }
     // Whatever carries a figure along (a horse, a car) belongs before this line: it sets the place and the pose, and returns.
-    if (this.led) { const w = this.was; if (w.distanceToSquared(this.pos) > 9) w.copy(this.pos); this.vel.copy(this.pos).sub(w).multiplyScalar(1 / Math.max(dt, 1e-4)); w.copy(this.pos); this.ground = this.pos.y - g.groundAt(this.pos.x, this.pos.z) < 0.12; } else this.walk(dt, stuck);
+    if (this.on) { const h = this.on; this.pos.copy(h.pos); this.yaw = h.yaw; this.vel.set(0, 0, 0); this.ground = true; } else if (this.led) { const w = this.was; if (w.distanceToSquared(this.pos) > 9) w.copy(this.pos); this.vel.copy(this.pos).sub(w).multiplyScalar(1 / Math.max(dt, 1e-4)); w.copy(this.pos); this.ground = this.pos.y - g.groundAt(this.pos.x, this.pos.z) < 0.12; } else this.walk(dt, stuck);
     this.show(dt, stuck);
   }
   private walk(dt: number, stuck: boolean) {
@@ -155,15 +159,16 @@ export class Studio<G extends Ground = Ground> implements Stage {
     c.addEventListener('pointermove', e => { const p = at.get(e.pointerId); if (!p) return; if (at.size === 1) { V.yaw -= (e.clientX - p[0]) * 0.008; V.pitch = clamp(V.pitch + (e.clientY - p[1]) * 0.005, -0.05, 1.4); } at.set(e.pointerId, [e.clientX, e.clientY]); if (at.size === 2) { const [a, b] = [...at.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) V.dist = clamp((V.dist * gap) / d, 0.8, 60); gap = d; } });
     c.addEventListener('wheel', e => { e.preventDefault(); V.dist = clamp(V.dist * Math.exp(e.deltaY * 0.001), 0.8, 60); }, { passive: false }); return this;
   }
+  /** The film that is being played, if there is one. It says how fast time goes and where the camera is. Take it away when it is over. */ film: Film | null = null; private lens = 0;
   /** One picture, `raw` seconds after the last one. */
   frame(raw: number) {
     raw = Math.max(0, raw); /* The first picture can be dated before the clock was started. */ const rdt = Math.min(raw, 0.05); if (this.pace.tick(raw)) { this.env?.thin(this.pace.grass); this.size(); } fit(); this.step(rdt); this.draw(rdt);
   }
   /** Moves everything on by `rdt` seconds, without drawing it. */
   step(rdt: number) {
-    if (this.slowT > 0 && (this.slowT -= rdt) <= 0) this.timeScale = 1; const dt = rdt * this.timeScale; this.time += rdt; Rig.ground = this.feet; Rig.eye.copy(this.camera.position);
+    if (this.slowT > 0 && (this.slowT -= rdt) <= 0) this.timeScale = 1; const dt = (this.film ? this.film.update(rdt) : rdt) * this.timeScale; this.time += rdt; Rig.ground = this.feet; Rig.eye.copy(this.camera.position);
     for (const q of this.timers) q.t -= dt; const due = this.timers.filter(q => q.t <= 0); if (due.length) { this.timers = this.timers.filter(q => q.t > 0); for (const q of due) q.f(); } for (const q of this.ticks) { q.t -= dt; q.f(dt); } const over = this.ticks.filter(q => q.t <= 0); if (over.length) { this.ticks = this.ticks.filter(q => q.t > 0); for (const q of over) q.end?.(); }
-    for (const p of this.fighters) p.update(dt); this.vfx.update(dt, this.camera.position);
+    for (const p of this.fighters) p.update(dt); for (const p of this.fighters) if (p.on && p.rig instanceof Rig && p.on.rig instanceof Creature) mount(p.rig, p.on.rig); this.vfx.update(dt, this.camera.position);
   }
   /** Puts the camera where `view` says. */
   protected aim(rdt: number) {
@@ -172,7 +177,8 @@ export class Studio<G extends Ground = Ground> implements Stage {
   }
   /** The picture itself. */
   draw(rdt: number) {
-    const V = this.view, cam = this.camera; this.aim(rdt);
+    const V = this.view, cam = this.camera;
+    if (this.film) { this.lens ||= cam.fov; this.film.picture(rdt, this.vfx.shake); V.at.copy(this.film.eye); } else { if (this.lens) { cam.fov = this.lens; cam.updateProjectionMatrix(); this.lens = 0; } this.aim(rdt); }
     if (this.terrain && !this.dungeon) { this.terrain.update(V.at.x, V.at.z); this.props!.update(V.at.x, V.at.z); this.towns!.update(V.at.x, V.at.z, 330); this.env!.update(rdt, cam.position, V.at, this.terrain.region(V.at.x, V.at.z)); } else if (this.sun) { this.sun.target.position.copy(V.at); this.sun.position.copy(V.at).add(_a.set(6, 11, 8)); }
     this.renderer.shadowMap.needsUpdate = this.pic++ % this.pace.shade === 0; this.renderer.render(this.scene, cam);
   }

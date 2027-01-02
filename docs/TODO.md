@@ -11,10 +11,12 @@ Act Four waits for a look at Acts Two and Three, and for these:
 
 The questions with their options are in `src/map/plan.ts` and can be answered on the story map.
 
-## Cutscenes, to be planned with the author
+## Cutscenes, waiting for the author
 
-- Scenes that play in step with the dialogue, some with battles staged for the camera. Two ways to watch: auto, at a natural pace, and manual, where the scene waits for the player at every line.
-- To decide: how they are made, which moments get one first, and whether the battles ask anything of the player.
+Two are finished as a trial: the mark on the stone (Act One, mostly talk) and the Vale road (Act Two, with a battle). Decided: they are made inside the game, most battles are watched up to a turning point where the player takes over, and a few ask for timed presses.
+
+- Look at both, and say what should change before more are made.
+- Choose which moments come next.
 
 ## The shop, for the owner to do
 
