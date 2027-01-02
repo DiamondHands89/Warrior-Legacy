@@ -27,6 +27,11 @@ window.playFilms = async (g, part) => {
       // A key pressed at the right moment, and one pressed much too soon
       road('none', []); g.story.play('road_two'); let F2 = null, k = 0; await live(() => !g.film && g.mode === 'play' && F2, 'the duel', 45000, () => { F2 = g.film ?? F2; if (U.adv) U.adv(); if (document.querySelector('.qte')) { k += D; if (k > 1.2 && k < 1.2 + D * 1.5) g.input.press('dodge'); } }); need(F2?.marks[0] === 2, 'a good press counted for ' + F2?.marks); need(foes('ostler')[0]?.hp < foes('ostler')[0]?.maxHp, 'a good press did nothing'); g.input.release('dodge'); notes.push('presses count');
     }
+    if (part === 5) {
+      // By itself with the voices on: every line is heard, none is cut off by the next, and it ends
+      const V = __voice; await V.load(); __audio.init(); await live(() => __audio.state === 'on', 'the sound', 8000); U.quick = false; Object.assign(__set, { filmAuto: true, text: 1, voices: 2, talk: 0.6 }); let heard = new Set(), cut = 0, last = null, was = '', left = 0; road('none', ['sera']); g.story.play('road_two'); await live(() => g.film, 'the film'); const lines = new Set();
+      await live(() => !g.film && g.mode === 'play', 'the end of a film with voices', 110000, () => { if (V.on !== last) { if (last && left > 0.6) cut++; last = V.on; } if (V.on && !V.on.over) { left = V.on.left(); heard.add(V.on); } else left = 0; if (/npc|narr/.test(cls()) && say() !== was) { was = say(); lines.add(was); } }); need(lines.size >= 4 && heard.size >= lines.size - 1, `${heard.size} of ${lines.size} lines were heard`); need(!cut, cut + ' lines were cut off'); __set.voices = 0; V.stop(); notes.push(`${heard.size} of ${lines.size} lines heard`);
+    }
     if (part === 2) {
       const A0 = () => g.player;
       // Every morning there can be, alone and with everybody
