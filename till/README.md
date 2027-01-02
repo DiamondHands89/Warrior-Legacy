@@ -2,7 +2,7 @@
 
 The shop in the game is finished, but it cannot take money until two accounts exist. Both have to be yours, because the money, the contract and the responsibility are yours. Until then the public game shows everything and lets people try it on, and every price says "Not for sale yet".
 
-**To try every button today, with no money involved,** add `?shop=practice` to the address of the game, for example `https://diamondhands89.github.io/Warrior-Legacy/?shop=practice`. `?shop=off` ends it. Practice ends for good on the day a real till is connected.
+**To try every button today, with no money involved,** just open the shop. As long as no till is connected it takes pretend money. `?shop=off` behind the address closes it, and `?shop=practice` opens it again. Practice ends for good on the day a real till is connected.
 
 ## How it works
 

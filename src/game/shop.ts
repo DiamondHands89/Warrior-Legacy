@@ -10,18 +10,20 @@ import { keepPace, loadGame, saveGame, type GameState } from './state';
  * Nothing in here can charge anybody: paying happens on the payment provider's own page, and the till says whether it did.
  */
 export interface Order { id: string; good: string; at: number; cents: number; /** The legacy it was bought for. */ slot: number; state: 'waiting' | 'paid' | 'void'; /** Its supplies have been handed over, or belong to somebody else already. */ given?: boolean; /** Bought with pretend money. */ test?: boolean; session?: string; /** When the till was last asked. */ seen?: number }
-interface Book { who: string; practice: boolean; orders: Order[] }
+interface Book { who: string; /** Whether buying with pretend money is allowed, as long as there is no till. */ practice: boolean; orders: Order[] }
 const KEY = 'warrior-legacy-shop', LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', CODE = /^WL(-[2-9A-HJ-NP-Z]{4}){4}$/;
 const letters = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => LETTERS[b % 32]).join('');
 let mem: string | null = null;
-const open = (): Book => { let o: any = {}; try { o = JSON.parse(localStorage.getItem(KEY) ?? mem ?? '{}') ?? {}; } catch { /* a damaged book starts again; the till still knows every order */ } return { who: typeof o.who === 'string' && /^[\w-]{8,40}$/.test(o.who) ? o.who : letters(16), practice: !!o.practice, orders: Array.isArray(o.orders) ? o.orders.filter((q: any) => q && CODE.test(q.id) && Object.hasOwn(GOOD, q.good || '')) : [] }; };
-const keep = (b: Book) => { mem = JSON.stringify(b); try { localStorage.setItem(KEY, mem); } catch { /* storage is off: the page remembers until it is closed */ } };
+const open = (): Book => { let o: any = {}; try { o = JSON.parse(localStorage.getItem(KEY) ?? mem ?? '{}') ?? {}; } catch { /* a damaged book starts again; the till still knows every order */ } return { who: typeof o.who === 'string' && /^[\w-]{8,40}$/.test(o.who) ? o.who : letters(16), practice: o.shut !== true, orders: Array.isArray(o.orders) ? o.orders.filter((q: any) => q && CODE.test(q.id) && Object.hasOwn(GOOD, q.good || '')) : [] }; };
+const keep = ({ practice, ...b }: Book) => { mem = JSON.stringify(practice ? b : { ...b, shut: true }); try { localStorage.setItem(KEY, mem); } catch { /* storage is off: the page remembers until it is closed */ } };
 const change = <T,>(f: (b: Book) => T): T => { const b = open(), r = f(b); keep(b); return r; };
 
 const till = () => String((window as any).__till ?? TILL).replace(/\/$/, '');
-/** `shut`: nothing can be bought. `practice`: everything can, with pretend money. `open`: for real. Practice ends for good the day there is a till. */
+/** `shut`: nothing can be bought. `practice`: everything can, with pretend money, which is how it is until there is a till. `open`: for real. Practice ends for good the day there is a till. */
 export const shopMode = (): 'shut' | 'practice' | 'open' => (till() ? 'open' : open().practice ? 'practice' : 'shut');
 export const practise = (on: boolean) => change(b => { b.practice = on; });
+/** Everything bought with pretend money is as if it had never been bought, so that it can be bought again. */
+export const startOver = () => change(b => { b.orders = b.orders.filter(o => !o.test); });
 /** Set once the till has answered: whether it takes real money, or is being tried out with the provider's test cards. */
 export let live: boolean | null = null;
 const counts = (o: Order) => o.state === 'paid' && (!o.test || shopMode() === 'practice');

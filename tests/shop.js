@@ -2,7 +2,7 @@
 window.playShop = async g => {
   const bad = [], need = (c, m) => { if (!c) bad.push(m); }, S = __shop, s = g.s, B = makeBot(g), $ = q => g.ui.panel.querySelector(q), text = () => g.ui.panel.textContent, acts = () => g.ui.acts, goods = Object.values(__GOOD), saved = () => JSON.parse(localStorage.getItem('warrior-legacy-save-0')), nap = ms => new Promise(r => setTimeout(r, ms));
   try {
-    await B.wait(0.5); g.story.queue = []; g.ui.endTalk?.(); g.mode = 'play'; g.god = true; S.practise(false); need(S.shopMode() === 'shut', 'the shop is ' + S.shopMode());
+    await B.wait(0.5); g.story.queue = []; g.ui.endTalk?.(); g.mode = 'play'; g.god = true; need(S.shopMode() === 'practice', 'a new device finds the shop ' + S.shopMode()); S.practise(false); need(S.shopMode() === 'shut', 'the shop is ' + S.shopMode());
     g.ui.openMenu('store'); need(/opens soon/.test(text()) && document.querySelectorAll('.fit').length === 59 && [...document.querySelectorAll('.fit .go')].every(b => b.disabled), 'a closed shop sells'); need([...document.querySelectorAll('.fit img')].every(i => i.src.startsWith('data:image/webp')), 'outfits without a picture'); let no = ''; await S.buy(__GOOD.w_drake, s).catch(e => { no = e.message; }); need(/not open/.test(no) && !S.orders().length, 'bought in a closed shop');
     acts().try('w_drake'); await nap(60); need($('.mk.tryon') && $('.tryon footer .go').disabled && g.mode === 'title', 'nothing can be tried on'); acts().step('1'); acts().back(); need(g.mode === 'menu' && !$('.tryon') && s.cos.outfit === 'o_class', 'did not come back from trying on');
     // Through the buttons, as a person would
@@ -23,6 +23,8 @@ window.playShop = async g => {
     const card = __arena.readCard(JSON.parse(JSON.stringify(__arena.cardOf(s)))); need(card?.cos.outfit === 'w_swan' && card.equip.weapon?.set === 's_moon', 'others would not see it in the arena');
     // Gilt is still earned, and its own store sells nothing that costs money
     g.ui.menu('store'); acts().shelf('store'); need(!document.querySelector('[data-do^="buy:w_"], [data-do^="buy:u_"]') && !/\$/.test(text()), 'real prices in the Gilt Store'); const gl = s.gilt; acts().buy('w_drake'); acts().buy('m_violet'); need(s.gilt === gl - 80 && s.cos.mantle === 'm_violet', 'the Gilt Store does not work');
+    // Everything handed back, to be bought again
+    acts().shelf('mine'); need($('[data-do="over"]'), 'nothing to hand everything back with'); $('[data-do="over"]').click(); need(!S.orders().length && s.cos.outfit === 'o_class' && !s.seal && S.shopMode() === 'practice', 'handing back did not work'); await S.buy(__GOOD.w_swan, s); S.collect(s); need(S.orders().length === 1 && S.hasAll(__GOOD.w_swan), 'nothing can be bought again'); acts().shelf('fits'); acts().wear('w_swan');
     // The end of the practice
     g.save(); S.practise(false); S.fit(s); need(s.cos.outfit === 'o_class' && s.cos.aura === 'a_none' && !s.seal && !S.orders().length && !s.equip.weapon?.set && !s.bag.some(q => q.set), 'practice purchases stayed'); g.dressHero(); g.ui.menu('store'); return { bad, err: [], note: `${goods.length} things bought with pretend money, heaviest outfit ${(most / own).toFixed(1)} times plain clothes` };
   } catch (e) { return { bad, err: [e.stack.slice(0, 700)], note: '' }; } finally { B.stop?.(); }

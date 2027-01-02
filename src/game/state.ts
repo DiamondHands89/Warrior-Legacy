@@ -23,7 +23,7 @@ export interface GameState {
   party: string[]; roster: string[]; bonds: Record<string, number>; romance: string; mates: Record<string, Mate>; found: string[]; opened: string[]; kills: Record<string, number>; slain: number; deaths: number;
   x: number; z: number; time: number; hp: number; play: number; boost: number; boostMul: number; /** Seconds in which companions learn twice as fast. */ drill: number; /** The Scholar's Seal: a quarter more experience, for good. */ seal: boolean; /** Purchases already handed over to this legacy, by order, and the orders whose lasting things it may use. */ got: string[]; cos: { mantle: string; outfit: string; aura: string; own: string[] }; feats: string[]; /** Passives learned, and premium skills earned. */ know: string[]; /** Bought passives and skills this legacy may use: kept in step with the shop. */ lent: string[]; /** Passives that were switched off. */ idle: string[]; /** Everything that is counted for achievements; what happened on Legend is counted again under `L:`. */ tally: Record<string, number>; codex: string[]; bounty?: { id: string; n: number; need: number; lv: number }; tut: Record<string, boolean>;
   /** Every choice so far, every option ever tried (replays included), and when each chapter ended: level, seconds played. */
-  past: Memory[]; seen: Record<string, number[]>; ended: Record<string, [number, number]>;
+  past: Memory[]; /** The narrator’s passages that have been told. */ tales?: string[]; seen: Record<string, number[]>; ended: Record<string, [number, number]>;
 }
 export function newState(hero: Hero, slot: number, diff: number): GameState {
   const c = CLASS[hero.cls], skills: Record<string, number> = {}; c.skills.forEach(s => (skills[s] = 1));

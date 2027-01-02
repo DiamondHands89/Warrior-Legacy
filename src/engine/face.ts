@@ -53,6 +53,8 @@ export function paintFace(L: Look, size: number): Paint {
       const g0 = c.createLinearGradient(0, 6, 0, 92); g0.addColorStop(0, deep); g0.addColorStop(1, deep + '00'); c.globalAlpha = BARE.has(L.hairStyle ?? '') ? 0.1 : 0.4; c.fillStyle = g0; c.fillRect(20, 6, 216, 90); c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(under.canvas, 0, 0, U, V);
       // Blood under the skin: cheeks, the end of the nose, around the eyes
       const warm = css(mixc(skin, 0xd8402e, 0.55)); both(s => { haze(128 + s * 66, ey + 40, 34, 20, warm, (fem ? 0.34 : 0.2) * hush); haze(128 + s * ex, ey + H * 0.5, W * 1.25, H * 0.9, deep, 0.24); }); haze(128, ny - 7, nw * 1.1 + 4, 12, warm, 0.24 * hush);
+      // Seen from the front, a nose is its shadows: down both sides for how far it stands out, and a light along the bridge for how high that begins
+      const out = clamp((N.h - 0.008) / 0.024), br = clamp(N.br + N.hump * 0.12), ry0 = ey - 2; both(s => pen(4 + out * 5, 0.04 + out * 0.34, deep, 128 + s * (nw * 0.5 + 3), ny - 6, 128 + s * (6 + nw * 0.16), (ny + ry0) / 2, 128 + s * (8 + nw * 0.1), lerp(ny - 12, ry0 - 6, 0.35 + br * 0.65))); pen(3.4, 0.05 + br * 0.42, css(mixc(skin, 0xfff4e6, 0.62)), 127, ny - 14, 127 + N.hump, (ny + ry0) / 2, 127, lerp(ny - 20, ry0 - 2, br));
       haze(128, ny + 5, nw * 1.05 + 3, 7, deep, 0.62); if (K.cw > 0.75 && !fem) pen(2.4, 0.4, line, 128, down(-0.001), 127, down(-0.004), 128, down(-0.008));
     }
     if (L.hollow) both(s => { const g = c.createRadialGradient(128 + s * ex, ey, 4, 128 + s * ex, ey, 40); g.addColorStop(0, 'rgba(12,6,8,.95)'); g.addColorStop(1, 'rgba(12,6,8,0)'); c.fillStyle = g; c.fillRect(0, 40, 256, 170); });
@@ -78,7 +80,7 @@ export function paintFace(L: Look, size: number): Paint {
         if (!fem && !dark) pen(1.8, 0.3, line, -W * 0.5, H * 1.05, W * 0.2, H * 1.35, W * 0.8, H * 0.9);
       }
       // Brow
-      if (!L.hollow) { const b = F.brows, th = b.th * (kid ? 0.85 : fem ? 0.72 : 1.4), by = -Math.max(H, 15) - (fem ? 15 : 11) + (f === 1 ? 2 : 0), a = (fight ? 11 : f === 3 ? -8 : fem ? -1 : 2) + b.drop, up = 5 * b.arch; c.fillStyle = css(shade(hair, L.hair !== undefined && hair > 0xb0b0b0 ? 0.85 : 0.72)); c.beginPath(); c.moveTo(-W * 0.88, by + a + 3 - th * 2); c.quadraticCurveTo(-W * 0.1, by + a * 0.2 - up - th * 2.5, W + 4, by - a * 0.45 + 3); c.quadraticCurveTo(0, by + a * 0.2 - up + th * 4.5, -W * 0.86, by + a + 3 + th * 5); c.fill(); }
+      if (!L.hollow) { const b = F.brows, th = b.th * (kid ? 0.85 : fem ? 0.72 : 1.4), by = -Math.max(H, 15) - (fem ? 15 : 11) - b.up + (f === 1 ? 2 : 0), a = (fight ? 11 : f === 3 ? -8 : fem ? -1 : 2) + b.drop, up = 5 * b.arch; c.fillStyle = css(shade(hair, L.hair !== undefined && hair > 0xb0b0b0 ? 0.85 : 0.72)); c.beginPath(); c.moveTo(-W * 0.88, by + a + 3 - th * 2); c.quadraticCurveTo(-W * 0.1, by + a * 0.2 - up - th * 2.5, W + 4, by - a * 0.45 + 3); c.quadraticCurveTo(0, by + a * 0.2 - up + th * 4.5, -W * 0.86, by + a + 3 + th * 5); c.fill(); }
       c.restore();
     });
     if (masked) return;

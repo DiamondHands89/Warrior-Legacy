@@ -26,6 +26,7 @@ export class Past implements PastHook {
     const s = this.g.s, a = arcOf(sc, this.S), i = this.inside; if (i?.show) return sc === i.show.on; if (i) { if (!ARC[a] || a === i.arc) return true; if (npc && !i.over) this.g.hud.toast('That has no part in this memory'); return false; }
     if (!ARC[a] || WHOLE.includes(a) || ASIDE.includes(sc) || isDone(s, a) || this.moments()[a]) return true; this.g.stamp(); this.moments()[a] = { st: slim(s), sc, npc: npc?.npc?.id }; savePast(s.slot, this.kept); return true;
   }
+  ends(sc: string) { return !!this.inside?.show?.q.tale && !sc.startsWith('pas_'); }
   heard(name: string, t: string) { this.said = [name, t]; }
   chose(sc: string, ok: Opt[], c: Opt, t: string) {
     this.settle(); if (sc[0] === '_') return; const s = this.g.s, N = this.S[sc]; this.open = { m: { s: sc, w: this.said[0], l: this.said[1], t, c: N.indexOf(c), o: ok.map(o => N.indexOf(o)), lv: s.lv, at: Math.round(s.play), n: [] }, a: snap(s) };

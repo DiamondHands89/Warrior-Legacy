@@ -43,7 +43,7 @@
 - **Outfits** (`src/data/outfits.ts`, shapes in `src/engine/attire.ts` and `src/engine/wardrobe.ts`) change looks only, and each has its own outline. **Sets** (`src/data/arms.ts`) are a weapon, gloves and a charm at their owner’s level, so the best finds stay better. Balanced arena fights ignore all gear.
 - **Experience** comes as vials that run only while you play. The Scholar’s Seal adds a quarter for good.
 - **Orders** are kept by `src/game/shop.ts`. Lasting things count for every legacy on the device; supplies go once to the legacy they were bought for.
-- **Opening it** needs the owner’s own accounts: see `till/README.md`. Until then it is closed, or open for practice with `?shop=practice`.
+- **Opening it** needs the owner’s own accounts: see `till/README.md`. Until then it is open for practice: everything can be bought with pretend money, says so, and can be handed back under Purchases. `?shop=off` closes it.
 
 ## Clothes for gold
 
