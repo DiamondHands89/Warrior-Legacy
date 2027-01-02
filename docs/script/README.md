@@ -1,0 +1,86 @@
+# Who says what
+
+One page for each speaker. How to use them is in [VOICES.md](../VOICES.md).
+
+- [The narrator](narr.md), 554
+- [The hero](hero.md), 494
+- [Corvane Hest](corvane.md), 115
+- [Sera Quill](sera.md), 112
+- [Brannoc Vale](brannoc.md), 94
+- [Isolde Marrow](isolde.md), 94
+- [Eskil Undertow](eskil.md), 75
+- [Maeve Tarrow](maeve.md), 55
+- [Speaker Ysolt](ysolt.md), 52
+- [Ithe the Witness](ithe.md), 44
+- [Forge-Aunt Sabela](sabela.md), 43
+- [Brother Tam](tam.md), 42
+- [Oressa the Shield](oressa.md), 41
+- [Reeve Halloran](halloran.md), 37
+- [Eel-Mother Dunla](dunla.md), 28
+- [Sill the Wanderer](sill.md), 27
+- [Maelis the Kind Liar](maelis.md), 27
+- [Kharuun the Crowned](kharuun.md), 27
+- [Dray the Butcher](dray.md), 25
+- [Doctor Ilvane Morrow](morrow.md), 22
+- [Pell](pell.md), 17
+- [Reeve Dobbin](dobbin.md), 17
+- [Hob](hob.md), 15
+- [Widow Anselm](anselm.md), 13
+- [General Maud Ostler](ostler.md), 12
+- [Osric Saltmonger](osric.md), 12
+- [Clerk Odile](odile.md), 12
+- [Mother Teague](teague.md), 11
+- [Aldric the Unthroned](aldric.md), 9
+- [Rusk](rusk.md), 9
+- [Marda Three-Fingers](marda.md), 9
+- [Tansy](tansy.md), 8
+- [Aksel](aksel.md), 8
+- [Veshna Coil](veshna.md), 8
+- [Wren](wren.md), 8
+- [The Oldest Fire](oldest.md), 7
+- [Anders Wray](anders.md), 7
+- [Pim Tallow](pim.md), 7
+- [Oswin](oswin.md), 6
+- [Gate Guard](gate1.md), 6
+- [A Hollow, Sitting](gentle.md), 5
+- [A voice under the others](first.md), 4
+- [Nettie Brewer](nettie.md), 4
+- [Wenna Hemlow](wenna.md), 4
+- [Carter](town1.md), 4
+- [Latch](hire_latch.md), 4
+- [Wick](hire_wick.md), 4
+- [Dunne](hire_dunne.md), 4
+- [Thimble](hire_thimble.md), 4
+- [Grist](hire_grist.md), 4
+- [Kettle](hire_kettle.md), 4
+- [Garrick Smith](garrick.md), 3
+- [Hesper Ironwright](hesper.md), 3
+- [Aubin the Unlicensed](aubin.md), 3
+- [Lucan Vere](lucan.md), 3
+- [Laundress](town2.md), 3
+- [Reedy](reedy.md), 3
+- [Old Perpetua](perpetua.md), 3
+- [Cenk Ashbread](cenk.md), 3
+- [Sefa Loom](sefa.md), 3
+- [Quartermaster Lune](ihgen.md), 3
+- [Corporal Dace, Retired](dace.md), 3
+- [Inge](inge.md), 3
+- [Ragna Twice-Stitched](ragna.md), 3
+- [Bertil Updraft](bertil.md), 3
+- [Pike Halvard](halvard.md), 2
+- [Off-duty Guard](town3.md), 2
+- [Gudrun Netmender](gudrun.md), 2
+- [Brasa](brasa.md), 2
+- [Armourer Voss](ihsmith.md), 2
+- [Archivist Bel](ihtome.md), 2
+- [Hold Guard](ihg1.md), 2
+- [Pike Halvard](floki.md), 2
+- [Juno Kiteseller](juno.md), 2
+- [Orrin Sparksmith](orrin.md), 2
+- [Bounty Clerk](clerk.md), 1
+- [Concord Soldier](sold1.md), 1
+- [Concord Soldier](sold2.md), 1
+- [Harl](harl.md), 1
+- [Concord Soldier](ks1.md), 1
+- [Concord Soldier](ks2.md), 1
+- [Concord Soldier](ks3.md), 1

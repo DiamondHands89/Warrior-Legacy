@@ -12,7 +12,7 @@ import type { Mold, Person } from '../engine/figure';
 
 export const MAX_LV = 999;
 export const SAVE_V = 1;
-export interface Hero extends Person { name: string; cls: string }
+export interface Hero extends Person { name: string; cls: string; /** One of the recorded voices, or `none`. */ voice?: string }
 export interface QuestSt { s: number; n: number; done?: boolean }
 /** One choice, as it was when you made it: the scene, who had just said what, what you picked, what else was open, and what came of it. */
 export interface Memory { s: string; w: string; l: string; t: string; c: number; o: number[]; lv: number; at: number; n: string[] }
@@ -101,10 +101,10 @@ export const savePast = (slot: number, o: unknown) => put(PAST + slot, JSON.stri
 export const loadPast = (slot: number): any => { try { return JSON.parse(get(PAST + slot) ?? '{}') ?? {}; } catch { return {}; } };
 export const exportCode = (s: GameState) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 export function importCode(c: string, slot: number) { try { const s = migrate(JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); if (!s) return null; s.slot = slot; drop(PAST + slot); saveGame(s); return s; } catch { return null; } }
-export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number; /** How solid the backing of messages is: 0 none, 1 faint, 2 solid. */ msg: number; tips: boolean; /** Cutscenes go on by themselves, at the pace of somebody reading. Otherwise each line waits. */ filmAuto: boolean; /** Timed presses in a cutscene are done for you. */ filmHelp: boolean; /** Shows how many pictures a second arrive. */ fps: boolean;
+export interface Settings { quality: number; sfx: number; music: number; talk: number; loud: boolean; sens: number; invert: boolean; shake: boolean; lefty: boolean; text: number; btn: number; /** How solid the backing of messages is: 0 none, 1 faint, 2 solid. */ msg: number; tips: boolean; /** Who is heard: 0 nobody, 1 everybody but the narrator, 2 everybody. */ voices: number; /** Conversations go on by themselves once a line has been spoken. */ talkAuto: boolean; /** Cutscenes go on by themselves, at the pace of somebody reading. Otherwise each line waits. */ filmAuto: boolean; /** Timed presses in a cutscene are done for you. */ filmHelp: boolean; /** Shows how many pictures a second arrive. */ fps: boolean;
   /** Keys and gamepad buttons that were changed: see core/binds.ts. */ keys: Partial<Record<string, string[]>>; pad: Partial<Record<string, number>>;
   /** Touch: a layout by name, or `own`, which began as `ownFrom`. See core/layouts.ts. */ layout: string; ownFrom: string; own: { tall?: unknown; wide?: unknown };
   /** The stick stays in one place. */ fixed: boolean; /** Always at a run. */ runs: boolean; /** Block goes on and off with a tap. */ guard: boolean; /** A tap on the open half of the screen attacks. */ taps: boolean }
-export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1, msg: 1, tips: true, filmAuto: true, filmHelp: false, fps: false, keys: {}, pad: {}, layout: 'standard', ownFrom: 'standard', own: {}, fixed: false, runs: false, guard: false, taps: false }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
+export const settings: Settings = Object.assign({ quality: -1, sfx: 0.8, music: 0.55, talk: 0.6, loud: true, sens: 1, invert: false, shake: true, lefty: false, text: 1, btn: 1, msg: 1, tips: true, voices: 2, talkAuto: false, filmAuto: true, filmHelp: false, fps: false, keys: {}, pad: {}, layout: 'standard', ownFrom: 'standard', own: {}, fixed: false, runs: false, guard: false, taps: false }, (() => { try { return JSON.parse(get('warrior-legacy-settings') ?? '{}'); } catch { return {}; } })());
 export const saveSettings = () => put('warrior-legacy-settings', JSON.stringify(settings));
 export { gearTier, uniqueGear };

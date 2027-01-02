@@ -29,7 +29,7 @@ const TRIM: Record<string, number> = { swing: 2.57, heavy: 3.93, hit: 8.42, crit
 
 class Sfx {
   ctx?: AudioContext; vol = { sfx: 0.8, music: 0.55, talk: 0.6 }; /** Ignore the iPhone silent switch. */ loud = true;
-  private c!: Any; private master!: GainNode; private sfx!: GainNode; private mus!: GainNode; private field!: GainNode; private war!: GainNode; private amb!: GainNode; private talk!: GainNode; private rev!: ConvolverNode; private nb!: AudioBuffer; private an?: AnalyserNode; private wind?: { f: BiquadFilterNode; g: GainNode }; private out!: AudioNode;
+  private c!: Any; private master!: GainNode; private sfx!: GainNode; private mus!: GainNode; private field!: GainNode; private war!: GainNode; private amb!: GainNode; private talk!: GainNode; /** The music makes room for whoever is speaking. */ private room!: GainNode; private rev!: ConvolverNode; private nb!: AudioBuffer; private an?: AnalyserNode; private wind?: { f: BiquadFilterNode; g: GainNode }; private out!: AudioNode;
   private last: Record<string, number> = {}; private live = 0; private tag?: HTMLAudioElement; private stuck = 0;
 
   /* ---------- Starting, and starting again ---------- */
@@ -58,7 +58,7 @@ class Sfx {
     this.c = c; const G = (v: number, to: AudioNode) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(c.destination); this.an = c.createAnalyser(); this.an.fftSize = 1024; lim.connect(this.an);
     const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -20; cmp.knee.value = 14; cmp.ratio.value = 3; cmp.attack.value = 0.006; cmp.release.value = 0.2; cmp.connect(lim); this.master = G(1.15, cmp);
-    this.sfx = G(1, this.master); this.mus = G(1, this.master); this.amb = G(1, this.master); this.talk = G(1, this.master); this.field = G(1, G(0.33, this.mus)); this.war = G(0, G(0.5, this.mus)); this.out = this.sfx;
+    this.sfx = G(1, this.master); this.room = G(1, this.master); this.mus = G(1, this.room); this.amb = G(1, this.master); this.talk = G(1, this.master); this.field = G(1, G(0.33, this.mus)); this.war = G(0, G(0.5, this.mus)); this.out = this.sfx;
     const n = Math.floor(c.sampleRate * 2); this.nb = c.createBuffer(1, n, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const m = Math.floor(c.sampleRate * 2.2), ir = c.createBuffer(2, m, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const b = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < m; i++) { const k = i / m; lp += (Math.random() * 2 - 1 - lp) * (0.75 - 0.55 * k); b[i] = lp * Math.pow(1 - k, 2.8) * Math.min(1, i / 200); } } this.rev = c.createConvolver(); this.rev.buffer = ir; this.rev.connect(G(0.5, this.master));
     const w = c.createBufferSource(), f = c.createBiquadFilter(), g = G(0, this.amb); w.buffer = this.nb; w.loop = true; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.value = 500; w.connect(f); f.connect(g); w.start(); this.wind = { f, g }; this.next = 0; this.setVol();
@@ -127,6 +127,14 @@ class Sfx {
       case 'test': [523, 659, 784, 1046, 784, 1046].forEach((f, i) => T(i === 5 ? 0.9 : 0.3, f, f, 0.3, 'triangle', i * 0.13, 0.4)); break;
     }
     this.out = this.sfx;
+  }
+  decode(b: ArrayBuffer): Promise<AudioBuffer> { return new Promise((ok, no) => { if (!this.ctx) no(); else void this.ctx.decodeAudioData(b, ok, no)?.catch?.(no); }); }
+  /** A recording of somebody speaking, or a part of one. `far` is for the Choir: several at once, from a long way off. */
+  voice(b: AudioBuffer, from: number, len: number, o: { far?: boolean; vol?: number; pan?: number } = {}) {
+    if (!this.c || (this.ctx && this.ctx.state !== 'running')) return null; const c = this.c as any, t = c.currentTime + 0.01, a = c.createGain() as GainNode, end = t + len, v = (o.vol ?? 1) * (o.far ? 1.25 : 1.6); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(v, t + 0.012); a.gain.setValueAtTime(v, Math.max(t + 0.012, end - 0.03)); a.gain.linearRampToValueAtTime(0.0001, end);
+    let to: AudioNode = this.talk; if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner() as StereoPannerNode; p.pan.value = clamp(o.pan, -0.8, 0.8); p.connect(this.talk); to = p; } a.connect(to); let into: AudioNode = a; if (o.far) { const h = c.createBiquadFilter() as BiquadFilterNode; h.type = 'highpass'; h.frequency.value = 260; h.connect(a); into = h; const s = c.createGain() as GainNode; s.gain.value = 0.42; a.connect(s); s.connect(this.rev); }
+    const all = (o.far ? [[0, 1], [0.021, 0.45], [0.037, 0.3]] : [[0, 1]]).map(([late, g]) => { const s = c.createBufferSource() as AudioBufferSourceNode, k = c.createGain() as GainNode; s.buffer = b; if (late) s.playbackRate.value = late > 0.03 ? 1.006 : 0.994; k.gain.value = g; s.connect(k); k.connect(into); s.start(t + late, from, len); return s; });
+    const room = (q: number, s: number) => this.room.gain.setTargetAtTime(q, c.currentTime, s), h = { over: false, left: () => (h.over ? 0 : Math.max(0, end - c.currentTime)), stop: () => { if (h.over) return; h.over = true; room(1, 0.4); const n = c.currentTime; a.gain.cancelScheduledValues(n); a.gain.setTargetAtTime(0.0001, n, 0.02); for (const s of all) try { s.stop(n + 0.12); } catch { /* it had ended */ } } }; room(0.5, 0.12); all[0].onended = () => { if (!h.over) { h.over = true; room(1, 0.4); } }; return h;
   }
   /** A soft syllable. `pitch` is the speaker's voice in hertz; the Choir's voices come from further away. */
   speak(pitch: number, ghost = false) {

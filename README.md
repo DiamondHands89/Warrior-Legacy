@@ -44,9 +44,10 @@ Gamepads work too. These are the keys to begin with: **Settings, Change the cont
 - `src/game/`: combat, AI, player, saves
 - `src/films/`: the cutscenes, played by the game itself in step with the story
 - `src/arena/`: duels, team battles and raids, and the direct connection between players
-- `src/core/`: sound (all generated in code), input
+- `src/core/`: sound effects and music (all generated in code), the recorded voices, input
 - `src/ui/`: HUD, menus, icons
 - `src/map/`: the story map, a flow chart of every scene and choice that can be played without the combat. See [docs/STORY_MAP.md](docs/STORY_MAP.md)
 - `till/`: the prices of the shop, and the small service that takes payments. See [till/README.md](till/README.md) for how to open it. Until a till is connected the shop takes pretend money only; `?shop=off` behind the address of the game closes it
+- [docs/VOICES.md](docs/VOICES.md): the recorded voices, and how to put your own in
 - [docs/DESIGN.md](docs/DESIGN.md): how the systems fit together, and what is planned
 - [docs/TODO.md](docs/TODO.md): what is still open

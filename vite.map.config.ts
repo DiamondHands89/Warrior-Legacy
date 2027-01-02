@@ -14,4 +14,4 @@ const story = (): Plugin => ({
   },
   async closeBundle() { await rename('dist-map/map.html', 'dist-map/index.html').catch(() => {}); }
 });
-export default defineConfig({ base: './', plugins: [story(), viteSingleFile()], build: { target: 'es2021', outDir: 'dist-map', assetsInlineLimit: 1e8, chunkSizeWarningLimit: 4000, rollupOptions: { input: 'map.html' } } });
+export default defineConfig({ base: './', publicDir: false, plugins: [story(), viteSingleFile()], build: { target: 'es2021', outDir: 'dist-map', assetsInlineLimit: 1e8, chunkSizeWarningLimit: 4000, rollupOptions: { input: 'map.html' } } });

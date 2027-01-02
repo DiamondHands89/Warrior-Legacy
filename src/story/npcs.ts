@@ -21,6 +21,10 @@ const hm = 'hollowmere', mg = 'marrowgate';
 /** Names for those who speak without standing there in person. */
 export const UNSEEN: Record<string, string> = { aldric: 'Aldric the Unthroned', first: 'A voice under the others', oldest: 'The Oldest Fire', ostler: 'General Maud Ostler', rusk: 'Rusk', veshna: 'Veshna Coil', halvard: 'Pike Halvard', anders: 'Anders Wray', self: '{name}, more or less' };
 
+/** How each kind of shop says hello. */
+export const SHOP_HI: Record<string, string> = { general: 'Hello there. Everything’s for sale except the cat.', smith: 'Are you buying something, or do you need something mended?', tomes: 'Do be careful with that one. It likes to read you back.', alch: 'Have a look round. If it’s still bubbling, it’s fresh.', tailor: 'Arms up. No, like somebody who is being measured, not arrested.' };
+/** What is shouted halfway through a fight. */
+export const BOSS_SAY = { aldric: 'That’s his voice in there with you, isn’t it? Is that HIM?', corvane: 'So the thing really does choose people. Good. Show me why it chose you.' };
 export const NPCS: Npc[] = [
   /* ---------- Hollowmere ---------- */
   { id: 'maeve', name: 'Maeve Tarrow', poi: hm, x: 3.4, z: 8.4, yaw: 2.6, look: built('full', { cloth: 0x7a4a42, cloth2: 0xc9b898, robe: true, skin: S.tan, hair: 0xc8c4bc, hairStyle: 'bun', tex: 'wavy', fem: true, scale: 0.93, face: 'round', eyes: 'gentle', nose: 'straight', lips: 'even', brows: 'soft', marks: 'lines' }),
