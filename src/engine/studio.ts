@@ -78,6 +78,7 @@ export class Puppet implements Actor {
     const g = this.stage, R = this.rig; this.iframe -= dt; this.held -= dt; const stuck = this.held > 0, a = this.act;
     if (a && !stuck) { a.t += dt; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt, clamp(a.t / a.dur)); R.ct = clipAt(a); R.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { this.act = null; R.clip = ''; a.end?.(); } } }
     if (!this.act && this.lying) { R.clip = 'death'; R.ct = 1; }
+    // Whatever carries a figure along (a horse, a car) belongs before this line: it sets the place and the pose, and returns.
     if (this.led) { const w = this.was; if (w.distanceToSquared(this.pos) > 9) w.copy(this.pos); this.vel.copy(this.pos).sub(w).multiplyScalar(1 / Math.max(dt, 1e-4)); w.copy(this.pos); this.ground = this.pos.y - g.groundAt(this.pos.x, this.pos.z) < 0.12; } else this.walk(dt, stuck);
     this.show(dt, stuck);
   }

@@ -8,10 +8,11 @@ export { Rig, WLEN, seedOf, type Going, type Look, type WeaponLook, type WeaponT
 export { Creature, figure, type Figure } from './creature';
 export { BREEDS, isCreature, type CreatureKind } from './breeds';
 export * from './figure';
+export { inherit, siblings, founder, aged, suits, blend, type Kin, type Genes } from './lineage';
 import './flora';
 export { FLORA } from './flora';
 export { arena, type ArenaLook } from './arena';
-export { ATTACKS, AIDS, BattleStage, Battler, type Aura, type BattleOptions, type Beat, type Fighter, type Form, type Hit } from './battle';
+export { ATTACKS, AIDS, BattleStage, Battler, type Aura, type BattleOptions, type Beat as BattleBeat, type Fighter, type Form, type Hit } from './battle';
 export { portrait, type Sitting } from './portrait';
 export { HAT_NAMES, NECK_NAMES, HEM_NAMES, BACK_NAMES } from './attire';
 export type { Wear, Hat, Back, Neck, Hem, Bit } from './attire';
