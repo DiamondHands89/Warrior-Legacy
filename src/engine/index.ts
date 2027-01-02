@@ -1,11 +1,18 @@
 /* Diamond Engine: characters, clothes, movement, effects and land, all made in code. */
 export * as util from './util';
 /* Shapes and surfaces */
-export { Geo, P, paintMat, windU, type V3 } from './geo';
+export { Geo, P, paintMat, windU, lookU, type V3 } from './geo';
 export { Skin, toonMat, LINE, MT, mixc, shade as shadeOf, vivid } from './toon';
 /* People */
 export { Rig, WLEN, seedOf, type Going, type Look, type WeaponLook, type WeaponType } from './rig';
+export { Creature, figure, type Figure } from './creature';
+export { BREEDS, isCreature, type CreatureKind } from './breeds';
 export * from './figure';
+import './flora';
+export { FLORA } from './flora';
+export { arena, type ArenaLook } from './arena';
+export { ATTACKS, AIDS, BattleStage, Battler, type Aura, type BattleOptions, type Beat, type Fighter, type Form, type Hit } from './battle';
+export { portrait, type Sitting } from './portrait';
 export { HAT_NAMES, NECK_NAMES, HEM_NAMES, BACK_NAMES } from './attire';
 export type { Wear, Hat, Back, Neck, Hem, Bit } from './attire';
 export { cut } from './tailor';
@@ -25,8 +32,10 @@ export { Env } from './env';
 export { Props, Settlements, KINDS, STYLE as VILLAGES, house, lamp, stall, type Box, type Circle } from './props';
 export { Dungeon, THEME, type Room } from './dungeon';
 export { Ring, PLACES, MID } from './ring';
-export type { Land, Ground, Place, Sight, Builder, Weather } from './land';
+export type { Land, Ground, Place, Sight, Builder, Weather, Plant } from './land';
+export { SITES, site, type Stuff } from './sites';
 /* The whole picture */
+export { Roam, Piece, type Walker } from './roam';
 export { Studio, Puppet, QUALITY, CLIP_NAMES, gauge, tune, painter, warm, type Gauge, type Quality, type StudioOptions } from './studio';
 export { Pace, chip, type Chip } from './pace';
 export type { Action, Actor, Blow, Shade, Stage } from './stage';

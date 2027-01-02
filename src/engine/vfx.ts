@@ -67,6 +67,10 @@ export class Vfx {
     this.geos = { arc, ring: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), beam: new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), pillar: new THREE.CylinderGeometry(1, 0.8, 1, 18, 1, true).translate(0, 0.5, 0), shell: new THREE.SphereGeometry(1, 22, 14), orb: new THREE.IcosahedronGeometry(1, 2) };
     for (let i = 0; i < nLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); l.position.y = -500; this.group.add(l); this.lights.push({ l, t: 1, d: 1, i: 0 }); }
   }
+  dispose() {
+    const gone = (o: THREE.Object3D) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of [m.material].flat()) t.dispose(); } };
+    this.group.traverse(gone); for (const k in this.pools) this.pools[k].forEach(gone); for (const k in this.geos) this.geos[k].dispose(); for (const m of this.spare) m.dispose(); for (const { l } of this.lights) l.dispose(); this.group.removeFromParent();
+  }
   /** Emit a burst of particles. */
   p(x: number, y: number, z: number, o: POpt) {
     const n = o.n ?? 1, D = this.d, S = Vfx.S; for (let q = 0; q < n; q++) {

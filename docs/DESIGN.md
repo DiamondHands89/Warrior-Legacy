@@ -95,6 +95,10 @@ Everything that draws and moves is in `src/engine`, and none of it knows about t
 
 The same folder is the source of the Diamond-Engine repository, where other games take it from. After any change to graphics or animation, run `node tools/engine.mjs` with that repository cloned beside this one: it copies the folder, compiles it and runs the tests there. Then add a line to its changelog, commit and push. The game keeps its own copy because its page is built where a private repository cannot be reached.
 
+**If the engine was changed over there, carry that back here first.** The tool makes the other folder the same as this one, and that includes deleting files that are not here. `node tools/engine.mjs --check` only says what differs.
+
+Version 0.2.0 came from Diamond Verse and is all here, though this game does not use it yet: 24 breeds of creature (`breeds.ts`, `creature.ts`), battles by turns (`battle.ts`, `arena.ts`), landmarks (`sites.ts`), 23 more plants and things (`flora.ts`), portraits (`portrait.ts`), and a camera and crowd for games with a map of their own (`roam.ts`). A `Look` also takes `ears`, `tail` and `crown`, and `env.moon` makes the nights brighter. The guide in Diamond-Engine explains each. What the game does not import is left out of its page.
+
 ## Characters
 
 Everything is generated in code; there are no model or animation files.

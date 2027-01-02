@@ -7,7 +7,7 @@ import type { Place, Sight } from './land';
 /* ---------- Foliage and rock kinds ---------- */
 function blob(g: Geo, c: number, top: number, p: V3, s: V3, r = 0) { g.add(P.ico(1), c, p, s, [0, r, 0], { jit: 0.35, top }); }
 /** What grows or stands about, by name. Add your own before the first `Props` is made. `low` ones may stand in wet ground, and `bare` ones on steep and open ground. */
-export const KINDS: Record<string, { low?: boolean; bare?: boolean; r: number; s: [number, number]; make: (g: Geo) => void; sway?: number }> = {
+export const KINDS: Record<string, { low?: boolean; bare?: boolean; r: number; s: [number, number]; make: (g: Geo) => void; sway?: number; /** How far it sinks into the ground. */ sink?: number }> = {
   oak: { r: 0.55, s: [0.9, 1.7], sway: 1, make: g => {
     g.add(P.cyl(0.55), 0x5a4530, [0, 1.9, 0], [0.42, 3.8, 0.42], [0.04, 0, 0.05], { jit: 0.1 }); g.add(P.cyl(0.5, 5), 0x5a4530, [0.7, 3.5, 0.1], [0.18, 2, 0.18], [0, 0, -0.8]);
     blob(g, 0x3f6230, 0x7f9a47, [0, 5.4, 0], [2.5, 1.8, 2.4]); blob(g, 0x3a5a2d, 0x769244, [1.7, 4.6, 0.6], [1.6, 1.2, 1.6], 1); blob(g, 0x3a5a2d, 0x8ba64e, [-1.5, 4.7, -0.7], [1.7, 1.3, 1.6], 2); } },
@@ -40,7 +40,7 @@ export const KINDS: Record<string, { low?: boolean; bare?: boolean; r: number; s
   ruin: { bare: true, r: 0.8, s: [0.8, 1.5], make: g => { g.add(P.box(), 0x8a8376, [0, 0.2, 0], [1.6, 0.5, 1.6], [0, 0.1, 0]); g.add(P.cyl(0.9, 8), 0x9a9385, [0, 1.9, 0], [0.52, 3.2, 0.52], [0.03, 0, 0.04], { jit: 0.08, ao: 0.4 }); g.add(P.cyl(0.8, 8), 0x8e8779, [1.7, 0.4, 0.9], [0.5, 1.7, 0.5], [1.4, 0.6, 0]); } },
 };
 
-interface PropI { k: string; x: number; y: number; z: number; s: number; r: number }
+interface PropI { k: string; x: number; y: number; z: number; s: number; r: number; c?: number }
 export interface Circle { x: number; z: number; r: number }
 
 export class Props {
@@ -49,13 +49,15 @@ export class Props {
   private cells = new Map<number, PropI[]>();
   private last = -1; private C = 48; static MAX = 700;
   constructor(private t: Terrain<any>, private range: number) {
+    const own = t.land.plants, C = this.C, used = own && new Set(own.map(q => q.k)); if (own) for (const o of own) if (KINDS[o.k]) { const key = (Math.floor(o.z / C) + 50) * 200 + Math.floor(o.x / C) + 50; let L = this.cells.get(key); if (!L) this.cells.set(key, (L = [])); L.push({ ...o, y: t.height(o.x, o.z) - (KINDS[o.k].sink ?? 0.15) }); }
     for (const [k, v] of Object.entries(KINDS)) {
+      if (used && !used.has(k)) continue;
       const g = new Geo(); v.make(g);
       const m = new THREE.InstancedMesh(g.build(), paintMat({ sway: v.sway, fade: range }), Props.MAX); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; this.inst.set(k, m); this.group.add(m);
     }
   }
   private cell(i: number, j: number) {
-    const key = (j + 50) * 200 + i + 50; let L = this.cells.get(key); if (L) return L;
+    const key = (j + 50) * 200 + i + 50; let L = this.cells.get(key); if (L) return L; if (this.t.land.plants) return [];
     L = []; const r = rng(key * 7919 + 17), C = this.C;
     for (let n = 0; n < 15; n++) {
       const x = (i + r()) * C, z = (j + r()) * C, reg = this.t.region(x, z), y = this.t.height(x, z), pr = r(), sr = r(), rr = r(), dens = fbm(x * 0.012, z * 0.012, 3, 200);
@@ -71,14 +73,15 @@ export class Props {
   }
   update(x: number, z: number, force = false) {
     const C = this.C, ci = Math.floor(x / 16), cj = Math.floor(z / 16), k = cj * 1000 + ci; if (k === this.last && !force) return; this.last = k;
-    const R = Math.ceil(this.range / C), i0 = Math.floor(x / C), j0 = Math.floor(z / C), cnt: Record<string, number> = {}, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+    const R = Math.ceil(this.range / C), i0 = Math.floor(x / C), j0 = Math.floor(z / C), cnt: Record<string, number> = {}, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
     for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) for (const o of this.cell(i, j)) {
       if (Math.hypot(o.x - x, o.z - z) > this.range + 16) continue;
       const n = cnt[o.k] || 0; if (n >= Props.MAX) continue; cnt[o.k] = n + 1;
-      this.inst.get(o.k)!.setMatrixAt(n, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), s.set(o.s, o.s, o.s)));
+      const im = this.inst.get(o.k)!; im.setMatrixAt(n, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), s.set(o.s, o.s, o.s))); if (o.c !== undefined || im.instanceColor) im.setColorAt(n, col.set(o.c ?? 0xffffff));
     }
-    for (const [k2, im] of this.inst) { im.count = cnt[k2] || 0; im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; }
+    for (const [k2, im] of this.inst) { im.count = cnt[k2] || 0; im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
+  dispose() { for (const m of this.inst.values()) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } this.group.removeFromParent(); }
   circles(x: number, z: number, out: Circle[]) {
     const C = this.C, i0 = Math.floor(x / C), j0 = Math.floor(z / C);
     for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) for (const o of this.cell(i, j)) if (Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6) out.push({ x: o.x, z: o.z, r: KINDS[o.k].r * o.s });
@@ -228,6 +231,7 @@ export class Settlements {
     for (let i = 0; i < 34; i++) { const x = -78 + i * 4.7, top = Math.sqrt(Math.max(0, R * R - x * x)) - 5; g.add(P.box(), 0xe8402f, [p.x + x, y + 118 + (i % 3 ? 0 : top * 0.4), p.z + Math.sin(i * 2.1) * 3], [0.55, (i % 3 ? 2 : 1.2) * top, 0.55], [0, 0, Math.sin(i * 5) * 0.03], { glow: 1.4 }); }
     const m = new THREE.Mesh(g.build(), LMAT); m.frustumCulled = false; this.group.add(m);
   }
+  dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); this.group.removeFromParent(); }
   update(x: number, z: number, range: number) { for (const o of this.meshes) o.m.visible = Math.hypot(o.x - x, o.z - z) < range + o.r; }
 }
 const SMAT = paintMat();

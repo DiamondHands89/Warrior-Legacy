@@ -34,11 +34,12 @@ export class Terrain<G extends Ground = Ground> {
 
   async bake(progress: (f: number) => Promise<void>) {
     const { h, col, reg, heat, road } = this, w: number[] = [], REGIONS = this.land.grounds, PLACES = this.land.places, sights = this.land.sights ?? [], s0 = this.land.seed ?? 0;
-    const W = new Float32Array(V * V * REGIONS.length);
+    const far = this.land.span ? (i: number, j: number) => ((i | j) & 3) !== 0 && Math.max(Math.abs(i - N / 2), Math.abs(j - N / 2)) * CELL > this.land.span! : () => false, W = new Float32Array(V * V * REGIONS.length), { shape, tint, dry } = this.land; if (shape && REGIONS.length === 1) W.fill(1);
     for (let j = 0; j < V; j++) {
       if (j % 40 === 0) await progress(j / V * 0.6);
       for (let i = 0; i < V; i++) {
-        const x = i * CELL - HALF, z = j * CELL - HALF, k = j * V + i;
+        const x = i * CELL - HALF, z = j * CELL - HALF, k = j * V + i; if (far(i, j)) continue;
+        if (shape) { h[k] = shape(x, z); if (REGIONS.length === 1) { heat[k] = REGIONS[0].hot ? 255 : 0; continue; } }
         this.weights(x, z, w);
         const n = fbm(x * 0.0065, z * 0.0065, 5, 5 + s0), rd = ridged(x * 0.0052 + 9, z * 0.0052, 4, 13 + s0);
         let y = 0, best = 0, hot = 0;
@@ -50,7 +51,7 @@ export class Terrain<G extends Ground = Ground> {
         reg[k] = best; heat[k] = hot * 255;
         const e = Math.max(Math.abs(x), Math.abs(z)) + noise(x * 0.01, z * 0.01, 7) * 40;
         y = lerp(y, -14, smooth(840, 930, e));
-        h[k] = y;
+        if (!shape) h[k] = y;
       }
     }
     for (const p of PLACES) if (p.flat) {
@@ -85,22 +86,27 @@ export class Terrain<G extends Ground = Ground> {
     // Colours
     const c = new THREE.Color(), c2 = new THREE.Color(), t = new THREE.Color();
     for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
-      const k = j * V + i, x = i * CELL - HALF, z = j * CELL - HALF;
-      const sx = (h[j * V + Math.min(N, i + 1)] - h[j * V + Math.max(0, i - 1)]) / (2 * CELL), sz = (h[Math.min(N, j + 1) * V + i] - h[Math.max(0, j - 1) * V + i]) / (2 * CELL);
+      const k = j * V + i, x = i * CELL - HALF, z = j * CELL - HALF; if (far(i, j)) continue;
+      const e = this.land.span && Math.max(Math.abs(x), Math.abs(z)) >= this.land.span ? 4 : 1, sx = (h[j * V + Math.min(N, i + e)] - h[j * V + Math.max(0, i - e)]) / (2 * e * CELL), sz = (h[Math.min(N, j + e) * V + i] - h[Math.max(0, j - e) * V + i]) / (2 * e * CELL);
       const slope = Math.hypot(sx, sz), m = clamp(0.5 + fbm(x * 0.03, z * 0.03, 3, 60) * 1.3), jit = 0.93 + noise(i * 0.9, j * 0.9, 3) * 0.09;
       c.setRGB(0, 0, 0); let g = 0;
       const cl = smooth(0.55, 0.95, slope), rm = road[k];
       for (let r = 0; r < REGIONS.length; r++) {
         const wt = W[k * REGIONS.length + r]; if (wt <= 0.001) continue; const R = REGIONS[r];
         t.set(R.ground[0]).lerp(c2.set(R.ground[1]), m).lerp(c2.set(R.cliff), cl).lerp(c2.set(R.path), rm * 0.85);
-        if (h[k] > 52 && !R.white) t.lerp(c2.set(0xe6ecf0), smooth(52, 78, h[k]) * (1 - cl * 0.7));
+        if (!shape && h[k] > 52 && !R.white) t.lerp(c2.set(0xe6ecf0), smooth(52, 78, h[k]) * (1 - cl * 0.7));
         c.r += t.r * wt; c.g += t.g * wt; c.b += t.b * wt; g += wt * R.grass;
       }
-      if (h[k] < 1.6) c.lerp(c2.set(heat[k] > 120 ? 0x2a1d1c : 0x9c8d68), smooth(1.6, 0.2, h[k]) * 0.75);
-      g *= (1 - cl) * (1 - smooth(0.1, 0.5, rm)) * smooth(1, 2.4, h[k]) * smooth(0.12, 0.5, m + 0.15);
+      if (!dry && h[k] < 1.6) c.lerp(c2.set(heat[k] > 120 ? 0x2a1d1c : 0x9c8d68), smooth(1.6, 0.2, h[k]) * 0.75);
+      g *= (1 - cl) * (1 - smooth(0.1, 0.5, rm)) * (dry ? 1 : smooth(1, 2.4, h[k])) * smooth(0.12, 0.5, m + 0.15);
       for (const p of PLACES) if (p.flat) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.flat * 1.1) g *= p.kind === 'village' ? 0.12 + smooth(p.flat * 0.5, p.flat * 1.1, d) * 0.88 : 0.35; }
+      if (tint) g = tint(x, z, h[k], c, g);
       c.multiplyScalar(jit).convertLinearToSRGB();
       col[k * 4] = clamp(c.r) * 255; col[k * 4 + 1] = clamp(c.g) * 255; col[k * 4 + 2] = clamp(c.b) * 255; col[k * 4 + 3] = g * 255;
+    }
+    if (this.land.span) for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (far(i, j)) { // what was left out lies between its neighbours
+      const a = i & ~3, b = j & ~3, c = Math.min(N, a + 4), d = Math.min(N, b + 4), u = (i - a) / 4, v = (j - b) / 4, k = j * V + i, A = b * V + a, B = b * V + c, C = d * V + a, D = d * V + c, mix = (q: ArrayLike<number>, n: number, o: number) => (q[A * n + o] * (1 - u) + q[B * n + o] * u) * (1 - v) + (q[C * n + o] * (1 - u) + q[D * n + o] * u) * v;
+      h[k] = mix(h, 1, 0); heat[k] = heat[A]; reg[k] = reg[A]; for (let o = 0; o < 4; o++) col[k * 4 + o] = mix(col, 4, o); for (let r = 0; r < REGIONS.length; r++) W[k * REGIONS.length + r] = W[A * REGIONS.length + r];
     }
     await progress(0.85);
     this.buildTextures(W); this.buildFar();
@@ -155,6 +161,7 @@ export class Terrain<G extends Ground = Ground> {
     const f = new THREE.Mesh(this.geo(0, 0, N, 4, 2.5), m); f.frustumCulled = false; this.group.add(f);
   }
 
+  dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); for (const t of [this.hTex, this.cTex, this.grassTex]) t?.dispose(); this.chunks.clear(); this.group.removeFromParent(); }
   /** Stream detailed chunks around the player. */
   update(x: number, z: number, budget = 2) {
     const ci = Math.floor((x + HALF) / (CH * CELL)), cj = Math.floor((z + HALF) / (CH * CELL)), R = Math.ceil(this.radius / (CH * CELL));

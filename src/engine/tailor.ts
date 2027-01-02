@@ -1,6 +1,7 @@
 import type { V3 } from './geo';
 import { bindOf, buildBeast, buildHuman, buildWisp, humanBuild } from './body';
 import type { Look } from './rig';
+import { buildCreature, isCreature } from './breeds';
 
 /* ---------- Skeletons ---------- */
 export type BoneDef = [string, number, V3];
@@ -26,4 +27,4 @@ export const HI = ix(HUM), BI = ix(BEAST), WI = ix(WISP);
 
 /* ---------- Cutting ---------- */
 /** Everything a body is made of. Takes a few hundredths of a second for the finest ones, which is why it is mostly done elsewhere. */
-export const cut = (L: Look, d: number) => { const k = L.kind ?? 'human'; return k === 'human' ? buildHuman(L, humanBuild(L, HUM), d) : k === 'wisp' ? buildWisp(L, WB, d) : buildBeast(L, BI, BB, d); };
+export const cut = (L: Look, d: number) => { const k = L.kind ?? 'human'; return isCreature(k) ? buildCreature(L, d) : k === 'human' ? buildHuman(L, humanBuild(L, HUM), d) : k === 'wisp' ? buildWisp(L, WB, d) : buildBeast(L, BI, BB, d); };

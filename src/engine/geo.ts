@@ -55,22 +55,30 @@ export class Geo {
 
 /** Shared painted material. `opts.sway` bends foliage, `opts.fade` grows instances in at the draw distance. */
 export const windU = { uT: { value: 0 } };
+/** Somebody who is to be seen behind plants: where, and how wide a view of them is kept open. 0 for not at all. */
+export const lookU = { uLook: { value: new THREE.Vector4(0, 0, 0, 0) } };
 export function paintMat(opts: { sway?: number; fade?: number; rim?: boolean } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const u = { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0.35, 0.35, 0.4) }, uDis: { value: 0 } };
   m.userData.u = u;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u, windU);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;varying float vGlow;varying vec3 vOp;uniform float uT;')
+    Object.assign(s.uniforms, u, windU, lookU);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow;varying float vGlow;varying vec3 vOp;uniform float uT;${opts.fade ? 'varying vec3 vWp;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow=glow;vOp=position;
       ${opts.fade || opts.sway ? `
       #ifdef USE_INSTANCING
       vec3 ip=instanceMatrix[3].xyz;
       ${opts.sway ? `float sw=${(opts.sway).toFixed(3)}*position.y*0.12;transformed.x+=sin(uT*1.3+ip.x*.2+position.y*.4)*sw;transformed.z+=cos(uT*1.1+ip.z*.2+position.x*.5)*sw*.7;` : ''}
       ${opts.fade ? `transformed*=1.-smoothstep(${(opts.fade * 0.86).toFixed(1)},${opts.fade.toFixed(1)},distance(ip.xz,cameraPosition.xz));` : ''}
+      #endif` : ''}${opts.fade ? `
+      #ifdef USE_INSTANCING
+      vWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      #else
+      vWp=(modelMatrix*vec4(transformed,1.)).xyz;
       #endif` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;varying vec3 vOp;uniform vec3 uFlash;uniform vec3 uRim;uniform float uDis;')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor.rgb*vGlow+uFlash;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vGlow;varying vec3 vOp;uniform vec3 uFlash;uniform vec3 uRim;uniform float uDis;${opts.fade ? 'uniform vec4 uLook;varying vec3 vWp;' : ''}`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor.rgb*vGlow+uFlash;${opts.fade ? `
+      if(uLook.w>0.){vec3 a=uLook.xyz-cameraPosition,q=vWp-cameraPosition;float t=dot(q,a)/dot(a,a),d=length(q-a*clamp(t,0.,1.));if(t<.96){float o=min(smoothstep(uLook.w*(.7+t*.5),uLook.w*(1.3+t*.5),d),t<.8?smoothstep(4.,9.,length(q)):1.);if(o<fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;}}` : ''}
       ${opts.rim ? `float rm=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));totalEmissiveRadiance+=uRim*pow(rm,3.)*.55;
       if(uDis>0.){float dn=fract(sin(dot(floor(vOp*14.),vec3(12.9,78.2,37.7)))*43758.5);if(dn<uDis)discard;if(dn<uDis+.12)totalEmissiveRadiance+=vec3(1.,.35,.2)*1.6;}` : ''}`);
   };

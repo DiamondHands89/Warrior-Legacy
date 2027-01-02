@@ -1,3 +1,4 @@
+import type { Color } from 'three';
 import type { Geo } from './geo';
 import type { Terrain } from './terrain';
 import type { Rng } from './util';
@@ -22,4 +23,12 @@ export interface Place {
 export interface Sight { id: string; kind: 'house' | 'treehouse' | 'hole' | 'garden' | 'bowl'; x: number; z: number; a: number; flat?: number; style?: string; plain?: boolean; seat?: boolean }
 /** Puts something into `g`, in world coordinates. */
 export type Builder = (g: Geo, p: Place, r: Rng, y: number, t: Terrain<any>) => void;
-export interface Land<G extends Ground = Ground> { grounds: G[]; places: Place[]; sights?: Sight[]; roads?: [number, number][][]; /** Another number, another land. */ seed?: number; /** Builders of your own, by the `kind` or `make` of a place. */ build?: Record<string, Builder> }
+export interface Land<G extends Ground = Ground> { grounds: G[]; places: Place[]; sights?: Sight[]; roads?: [number, number][][]; /** Another number, another land. */ seed?: number; /** Builders of your own, by the `kind` or `make` of a place. */ build?: Record<string, Builder>;
+  /* For a game that already has a world of its own, and wants it drawn: */
+  /** Height of the ground. With this the kinds of ground only give colour, plants, sky and weather. */ shape?: (x: number, z: number) => number;
+  /** Changes the colour of a spot in place, and gives back how thick the grass is there, from 0 to 1. `grass` is what it would have been. */ tint?: (x: number, z: number, y: number, c: Color, grass: number) => number;
+  /** Only this far from the middle is worth working out in detail. Beyond it the land is as coarse as it looks from a distance, and ready in a moment. */ span?: number;
+  /** No sea at height 0. Lakes are made with `Env.pool`. */ dry?: boolean;
+  /** Every plant and rock by hand, instead of wherever they happen to grow. */ plants?: Plant[] }
+/** One plant or rock: a name from `KINDS`, where, how large, how it is turned, and a colour to dye it with. */
+export interface Plant { k: string; x: number; z: number; s: number; r: number; c?: number }

@@ -14,14 +14,16 @@ import { LINE, toonMat } from './toon';
 import { BREACT, REACT, SHAKE } from './react';
 import { AIR, BCLIPS, BMAP, CALM, CLIPS, GRIP2, GUARD, HEAVY, HOLD, HURT, LETGO, STILL, TALK, gait, herm, hump, lay, moveOf, soft, type Gait, type Leg, type Pose } from './moves';
 import { clamp, damp, lerp, hashStr } from './util';
+import type { CreatureKind } from './breeds';
 
 /* ---------- Appearance ---------- */
 export interface Look {
-  kind?: 'human' | 'beast' | 'wisp' | 'drake';
+  kind?: 'human' | 'beast' | 'wisp' | 'drake' | CreatureKind; /** Which sort of creature, from `BREEDS`. */ breed?: string;
   skin?: number; hair?: number; hairStyle?: string; cloth?: number; cloth2?: number; metal?: number; armor?: number; helm?: string;
   /** What an outfit adds to the outline: a hat, something on the back, the shoulders, the hem. */ wear?: Wear;
   cape?: number; mantle?: number; glow?: number; horns?: number; hollow?: boolean; robe?: boolean; float?: boolean; rock?: number; /** What a giant of stone is overgrown with, or was once part of. */ crust?: 'moss' | 'slag' | 'ice' | 'bell' | 'loom' | 'ruin'; /** Something that stands where it was put, instead of a spirit. */ post?: 'vent' | 'anchor'; scale?: number; bulk?: number; fem?: boolean;
   fur?: number; fur2?: number; tusk?: boolean; /** Sleeveless, for people who fight with their hands. */ bare?: boolean; spikes?: number; wings?: number; mane?: number; /** Which beard, by name; `true` is a full one. */ beard?: boolean | string; crown?: number; eye?: number; scar?: boolean;
+  /** Ears that are not a person's: long and pointed, or a beast's on top of the head. */ ears?: 'long' | 'fox' | 'wolf' | 'cat'; /** And a tail to go with them. */ tail?: 'fox' | 'wolf' | 'cat' | 'dragon'; /** Its colour, when that is not the colour of the hair. */ tailc?: number;
   /* Physique and face; the names are in figure.ts. Whatever is missing is chosen from the other features. */
   /** How much muscle shows, the weight over it, and how far the waist goes in. */ mus?: number; soft?: number; curve?: number; /** On a feminine figure: how full the chest is, and the hips with the seat and the thighs. */ bust?: number; hips?: number;
   face?: string; nose?: string; eyes?: string; lips?: string; brows?: string; /** Single parts of the face, moved away from the shapes above. */ mold?: Mold; marks?: string; /** Colour of war paint. */ paint?: number; /** Texture of the hair: straight, wavy, curly or coily. */ tex?: string; /** Length or size of the hair, from 0 to 1; left out, it is worn as drawn. */ hlen?: number;

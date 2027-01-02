@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARTS } from './arts';
+import { Creature, figure, type Figure } from './creature';
 import { Dungeon } from './dungeon';
 import { Env } from './env';
 import { fit, store } from './fitting';
@@ -50,16 +51,20 @@ export async function warm(R: THREE.WebGLRenderer, scene: THREE.Scene, cam: THRE
   const G = vfx.samples(), look: Look = { skin: 0xc99a76, mantle: 0xa8261c, cloth: 0x555555 }, r = new Rig(look), bow = new Rig({ ...look, mantle: undefined }), beast = new Rig({ kind: 'beast' }); r.setWeapon({ type: 'sword', shield: 0x555555 }); bow.setWeapon({ type: 'bow' }); r.surge(1); if (r.mark) { r.mark.flare.visible = true; r.mark.power = 1; } G.add(r.group, bow.group, beast.group, streak('fire', 1), new THREE.Mesh(new THREE.BoxGeometry(), SHINE), new Ribbon().m, flatMark(0.1, 0xffffff).mesh, ...more);
   const dome = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12), 3)), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); G.add(dome);
   G.traverse(o => { o.visible = true; o.frustumCulled = false; }); cam.position.set(0, 60, 640); cam.lookAt(0, 60, 0); G.position.set(0, 57, 620); G.scale.setScalar(0.01); scene.add(G);
-  R.shadowMap.needsUpdate = true; try { await Promise.race([R.compileAsync(scene, cam), new Promise(ok => setTimeout(ok, 12000))]); } catch { /* it learns as it goes, then */ } R.setSize(64, 64, false); R.render(scene, cam); size(); G.removeFromParent(); return G;
+  R.shadowMap.needsUpdate = true; try { await Promise.race([R.compileAsync(scene, cam), new Promise(ok => setTimeout(ok, 12000))]); } catch { /* it learns as it goes, then */ } R.setSize(64, 64, false); R.render(scene, cam); size(); G.removeFromParent(); let done = false;
+  G.userData.end = () => { if (done) return; done = true; for (const q of [r, bow, beast]) q.dispose(); G.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const t of [m.material].flat()) if (t !== SHINE) t.dispose(); }); }; return G;
 }
+/** What a studio that shares its renderer had shown the chip. It is let go when the next one has done the same, so that nothing is learned twice. */
+let last: THREE.Group | null = null;
+const letGo = () => { last?.userData.end(); last = null; };
 
 /* ---------- Somebody to move about ---------- */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 /** A figure with weight: it walks where it is told, falls, is pushed, and carries out movements that strike at a set moment. */
 export class Puppet implements Actor {
-  pos = new THREE.Vector3(); vel = new THREE.Vector3(); kb = new THREE.Vector3(); yaw = 0; r = 0.5; rig: Rig; ground = true; alive = true; downT = 0; team = 0; kind = 'hero'; far = false; boss = false; elite = false; iframe = 0; maxHp = 100; chillN = 0;
-  act: Action | null = null; ai: Record<string, any> = {}; /** Which way it wants to go, and how fast: about 2 is a walk, and 6 a run. */ go = new THREE.Vector3(); speed = 0; /** Ready for a fight. */ armed = false; private ribbon = new Ribbon(); private held = 0;
-  constructor(public stage: Studio, look: Look, public weapon: WeaponLook | null = null) { this.rig = new Rig(look); this.rig.setWeapon(weapon); this.r = 0.5 * this.rig.scale; if (weapon?.glow) this.ribbon.col.set(weapon.glow); stage.scene.add(this.rig.group, this.ribbon.m); }
+  pos = new THREE.Vector3(); vel = new THREE.Vector3(); kb = new THREE.Vector3(); yaw = 0; r = 0.5; rig: Figure; ground = true; alive = true; downT = 0; team = 0; kind = 'hero'; far = false; boss = false; elite = false; iframe = 0; maxHp = 100; chillN = 0;
+  act: Action | null = null; ai: Record<string, any> = {}; /** Which way it wants to go, and how fast: about 2 is a walk, and 6 a run. */ go = new THREE.Vector3(); speed = 0; /** Ready for a fight. */ armed = false; /** Somebody else says where it is, and this only makes it look as if it walked there. */ led = false; /** Stays on the floor. */ lying = false; private was = new THREE.Vector3(1e9, 0, 0); private ribbon = new Ribbon(); private held = 0;
+  constructor(public stage: Studio, look: Look, public weapon: WeaponLook | null = null) { this.rig = figure(look, weapon); this.r = (this.rig instanceof Creature ? this.rig.wide * 0.7 : 0.5 * this.rig.scale); if (weapon?.glow) this.ribbon.col.set(weapon.glow); stage.scene.add(this.rig.group, this.ribbon.m); }
   get chest() { return _c.copy(this.pos).setY(this.pos.y + this.rig.height * 0.58); }
   /** Begins a movement from `CLIPS`. `w` is when the blow lands, `dur` how long it all takes. */
   do(clip: string, w: number, dur: number, o: Partial<Action> = {}) { this.act?.end?.(); this.act = { clip, t: 0, dur, w, ev: [], ...o }; this.act.ev.sort((a, b) => a.t - b.t); this.rig.play(clip); return this.act; }
@@ -72,24 +77,32 @@ export class Puppet implements Actor {
   update(dt: number) {
     const g = this.stage, R = this.rig; this.iframe -= dt; this.held -= dt; const stuck = this.held > 0, a = this.act;
     if (a && !stuck) { a.t += dt; while (a.ev.length && a.ev[0].t <= a.t && this.act === a) a.ev.shift()!.f(); if (this.act === a) { a.drive?.(dt, clamp(a.t / a.dur)); R.ct = clipAt(a); R.wind = a.w > 0 ? clamp(a.t / a.w) : 0; if (a.t >= a.dur) { this.act = null; R.clip = ''; a.end?.(); } } }
-    const k = stuck ? 0 : this.act ? this.act.move ?? 0 : 1, ac = damp(this.ground ? 13 : 4, dt), l = Math.hypot(this.go.x, this.go.z) || 1; this.vel.x += ((this.go.x / l) * this.speed * k - this.vel.x) * ac; this.vel.z += ((this.go.z / l) * this.speed * k - this.vel.z) * ac; if (this.speed > 0.1 && k && Math.hypot(this.go.x, this.go.z) > 0.01) this.yaw += angDiff(this.yaw, Math.atan2(this.go.x, this.go.z)) * damp(10, dt);
+    if (!this.act && this.lying) { R.clip = 'death'; R.ct = 1; }
+    if (this.led) { const w = this.was; if (w.distanceToSquared(this.pos) > 9) w.copy(this.pos); this.vel.copy(this.pos).sub(w).multiplyScalar(1 / Math.max(dt, 1e-4)); w.copy(this.pos); this.ground = this.pos.y - g.groundAt(this.pos.x, this.pos.z) < 0.12; } else this.walk(dt, stuck);
+    this.show(dt, stuck);
+  }
+  private walk(dt: number, stuck: boolean) {
+    const g = this.stage; const k = stuck ? 0 : this.act ? this.act.move ?? 0 : 1, ac = damp(this.ground ? 13 : 4, dt), l = Math.hypot(this.go.x, this.go.z) || 1; this.vel.x += ((this.go.x / l) * this.speed * k - this.vel.x) * ac; this.vel.z += ((this.go.z / l) * this.speed * k - this.vel.z) * ac; if (this.speed > 0.1 && k && Math.hypot(this.go.x, this.go.z) > 0.01) this.yaw += angDiff(this.yaw, Math.atan2(this.go.x, this.go.z)) * damp(10, dt);
     this.kb.multiplyScalar(Math.exp(-dt * 5)); this.vel.y -= 24 * dt; if (this.ai.hover) this.vel.y = Math.max(0, this.vel.y); this.pos.x += (this.vel.x + this.kb.x) * dt; this.pos.y += this.vel.y * dt; this.pos.z += (this.vel.z + this.kb.z) * dt;
     const y = g.groundAt(this.pos.x, this.pos.z); if (this.pos.y <= y || (this.ground && this.vel.y <= 0 && this.pos.y - y < 0.55)) { this.pos.y = this.ground ? Math.max(y, this.pos.y + (y - this.pos.y) * damp(26, dt)) : y; this.vel.y = 0; this.ground = true; } else this.ground = false;
-    R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!stuck) R.update(dt, { sp: Math.hypot(this.vel.x, this.vel.z), ground: this.ground, combat: this.armed, vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true });
+  }
+  private show(dt: number, stuck: boolean) {
+    const R = this.rig, a = this.act; R.group.position.copy(this.pos); R.group.rotation.y = this.yaw; if (!stuck) R.update(dt, { sp: Math.hypot(this.vel.x, this.vel.z), ground: this.ground, combat: this.armed, vy: this.vel.y, vx: this.vel.x, vz: this.vel.z, walk: (this.act?.move ?? 0) > 0.3, feet: true });
     R.u.uFlash.value.setRGB(0, 0, 0); if (stuck) R.u.uFlash.value.setRGB(0.12, 0.3, 0.45); R.tip(_a, _b); this.ribbon.update(dt, _a, _b, !!(a?.trail && a.t > a.w - 0.13 && a.t < a.w + 0.14) && R.wt !== 'bow' && R.wt !== 'staff');
   }
   dispose() { this.rig.dispose(); this.ribbon.m.removeFromParent(); this.ribbon.m.geometry.dispose(); }
 }
 
 /* ---------- All of it together ---------- */
-export interface StudioOptions<G extends Ground> { /** A world to stand in. Without one there is a bare floor. */ land?: Land<G>; /** 0 to 2, or −1 to let the device decide. */ quality?: number; /** Called for every noise an effect would make: the engine has no sound of its own. */ sfx?: Stage['sfx'] }
+export interface StudioOptions<G extends Ground> { /** A world to stand in. Without one there is a bare floor. */ land?: Land<G>; /** 0 to 2, or −1 to let the device decide. */ quality?: number; /** Called for every noise an effect would make: the engine has no sound of its own. */ sfx?: Stage['sfx']; /** A renderer that is already there. A page may hold only a few, so a game with several scenes shares one between them. */ renderer?: THREE.WebGLRenderer }
 export class Studio<G extends Ground = Ground> implements Stage {
   gauge: Gauge; renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(50, 1, 0.12, 1700); vfx: Vfx; time = 0; fighters: Puppet[] = []; player!: Puppet; dungeon: Dungeon | null = null; pace = new Pace(); timeScale = 1;
   terrain?: Terrain<G>; props?: Props; towns?: Settlements; env?: Env; /** What the camera looks at, from where, and how far off. Drag and wheel move it after `orbit()`. */ view = { at: new THREE.Vector3(0, 1.1, 0), yaw: 0.5, pitch: 0.14, dist: 5, /** Keep this one in the middle. */ on: null as Puppet | null };
   hud = { veil: (color: string, life: number) => { const d = this.shroud; d.style.transition = 'opacity .35s'; d.style.background = color; d.style.opacity = '1'; this.later(Math.max(0, life - 0.35), () => { d.style.opacity = '0'; }); } };
-  sfx: Stage['sfx']; private shroud: HTMLElement; private timers: { t: number; f: () => void }[] = []; private ticks: { t: number; f: (dt: number) => void; end?: () => void }[] = []; private slowT = 0; private pic = 0; private loop = 0; private was = 0; /** See `warm`. */ kept?: THREE.Group; private sun?: THREE.DirectionalLight;
+  sfx: Stage['sfx']; private shroud: HTMLElement; protected timers: { t: number; f: () => void }[] = []; private ticks: { t: number; f: (dt: number) => void; end?: () => void }[] = []; private slowT = 0; private pic = 0; private loop = 0; private was = 0; /** See `warm`. */ kept?: THREE.Group; private sun?: THREE.DirectionalLight;
+  private feet = (x: number, z: number) => this.groundAt(x, z);
   constructor(public canvas: HTMLCanvasElement, public o: StudioOptions<G> = {}) {
-    const q = (this.gauge = gauge(o.quality)).q; tune(this.gauge, (x, z) => this.groundAt(x, z)); this.renderer = painter(canvas, this.gauge); this.vfx = new Vfx(q.parts, q.lights); this.vfx.ground = (x, z) => this.groundAt(x, z); this.scene.add(this.vfx.group); this.sfx = o.sfx ?? (() => {});
+    const q = (this.gauge = gauge(o.quality)).q; tune(this.gauge, this.feet); this.renderer = o.renderer ?? painter(canvas, this.gauge); this.vfx = new Vfx(q.parts, q.lights); this.vfx.ground = (x, z) => this.groundAt(x, z); this.scene.add(this.vfx.group); this.sfx = o.sfx ?? (() => {});
     this.shroud = document.createElement('div'); this.shroud.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0'; canvas.parentElement?.append(this.shroud);
   }
   /** Makes the world. `tell` hears how far along it is, from 0 to 1. */
@@ -101,7 +114,7 @@ export class Studio<G extends Ground = Ground> implements Stage {
     } else {
       const g = new Geo(), sun = (this.sun = new THREE.DirectionalLight(0xfff0dc, 2.5)), s = sun.shadow.camera; g.add(P.cyl(1, 64), 0x6b6560, [0, -0.25, 0], [26, 0.5, 26]).add(P.cyl(1, 48), 0x7d766e, [0, -0.24, 0], [6, 0.5, 6]); const m = new THREE.Mesh(g.build(), paintMat()); m.receiveShadow = true; this.scene.add(m, new THREE.HemisphereLight(0xc8d4e8, 0x5a4a40, 1.3), sun, sun.target); sun.position.set(6, 11, 8); sun.castShadow = q.shadow > 0; sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512); s.left = s.bottom = -14; s.right = s.top = 14; s.far = 60; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.06; this.scene.background = new THREE.Color(0x54505c); this.scene.fog = new THREE.FogExp2(0x54505c, 0.016);
     }
-    this.size(); this.kept = await warm(this.renderer, this.scene, this.camera, this.vfx, () => this.size()); await tell(1); return this;
+    this.size(); this.kept = await warm(this.renderer, this.scene, this.camera, this.vfx, () => this.size()); letGo(); await tell(1); return this;
   }
   /** Brings somebody in. The first one is the player, as far as the effects are concerned. */
   add(look: Look, weapon: WeaponLook | null = null, x = 0, z = 0, yaw = 0, team = 0) { const p = new Puppet(this, look, weapon); p.pos.set(x, this.groundAt(x, z), z); p.yaw = yaw; p.team = team; this.fighters.push(p); this.player ??= p; return p; }
@@ -143,18 +156,29 @@ export class Studio<G extends Ground = Ground> implements Stage {
   }
   /** One picture, `raw` seconds after the last one. */
   frame(raw: number) {
-    raw = Math.max(0, raw); /* The first picture can be dated before the clock was started. */ const rdt = Math.min(raw, 0.05), V = this.view, cam = this.camera; if (this.pace.tick(raw)) { this.env?.thin(this.pace.grass); this.size(); } if (this.slowT > 0 && (this.slowT -= rdt) <= 0) this.timeScale = 1; const dt = rdt * this.timeScale; this.time += rdt; fit(); Rig.eye.copy(cam.position);
+    raw = Math.max(0, raw); /* The first picture can be dated before the clock was started. */ const rdt = Math.min(raw, 0.05); if (this.pace.tick(raw)) { this.env?.thin(this.pace.grass); this.size(); } fit(); this.step(rdt); this.draw(rdt);
+  }
+  /** Moves everything on by `rdt` seconds, without drawing it. */
+  step(rdt: number) {
+    if (this.slowT > 0 && (this.slowT -= rdt) <= 0) this.timeScale = 1; const dt = rdt * this.timeScale; this.time += rdt; Rig.ground = this.feet; Rig.eye.copy(this.camera.position);
     for (const q of this.timers) q.t -= dt; const due = this.timers.filter(q => q.t <= 0); if (due.length) { this.timers = this.timers.filter(q => q.t > 0); for (const q of due) q.f(); } for (const q of this.ticks) { q.t -= dt; q.f(dt); } const over = this.ticks.filter(q => q.t <= 0); if (over.length) { this.ticks = this.ticks.filter(q => q.t > 0); for (const q of over) q.end?.(); }
-    for (const p of this.fighters) p.update(dt); this.vfx.update(dt, cam.position);
-    if (V.on) { const p = V.on.pos; V.at.x = lerp(V.at.x, p.x, damp(8, rdt)); V.at.y = lerp(V.at.y, p.y + 1.1 * V.on.rig.scale, damp(8, rdt)); V.at.z = lerp(V.at.z, p.z, damp(8, rdt)); } const c = Math.cos(V.pitch) * V.dist, s = this.vfx.shake * 0.3, j = () => (Math.random() - 0.5) * s;
+    for (const p of this.fighters) p.update(dt); this.vfx.update(dt, this.camera.position);
+  }
+  /** Puts the camera where `view` says. */
+  protected aim(rdt: number) {
+    const V = this.view, cam = this.camera; if (V.on) { const p = V.on.pos; V.at.x = lerp(V.at.x, p.x, damp(8, rdt)); V.at.y = lerp(V.at.y, p.y + 1.1 * V.on.rig.scale, damp(8, rdt)); V.at.z = lerp(V.at.z, p.z, damp(8, rdt)); } const c = Math.cos(V.pitch) * V.dist, s = this.vfx.shake * 0.3, j = () => (Math.random() - 0.5) * s;
     cam.position.set(V.at.x + Math.sin(V.yaw) * c + j(), V.at.y + Math.sin(V.pitch) * V.dist + j(), V.at.z + Math.cos(V.yaw) * c + j()); cam.position.y = Math.max(cam.position.y, this.groundAt(cam.position.x, cam.position.z) + 0.25); cam.lookAt(V.at);
+  }
+  /** The picture itself. */
+  draw(rdt: number) {
+    const V = this.view, cam = this.camera; this.aim(rdt);
     if (this.terrain && !this.dungeon) { this.terrain.update(V.at.x, V.at.z); this.props!.update(V.at.x, V.at.z); this.towns!.update(V.at.x, V.at.z, 330); this.env!.update(rdt, cam.position, V.at, this.terrain.region(V.at.x, V.at.z)); } else if (this.sun) { this.sun.target.position.copy(V.at); this.sun.position.copy(V.at).add(_a.set(6, 11, 8)); }
     this.renderer.shadowMap.needsUpdate = this.pic++ % this.pace.shade === 0; this.renderer.render(this.scene, cam);
   }
   /** Keeps drawing. `each` is called before every picture with the seconds since the last. */
   start(each?: (dt: number) => void) { this.stop(); this.was = performance.now(); const go = (now: number) => { this.loop = requestAnimationFrame(go); const dt = Math.max(0, now - this.was) / 1000; this.was = now; if (this.canvas.clientWidth && Math.abs(this.camera.aspect - this.canvas.clientWidth / this.canvas.clientHeight) > 0.001) this.size(); each?.(Math.min(dt, 0.05)); this.frame(dt); }; this.loop = requestAnimationFrame(go); return this; }
   stop() { cancelAnimationFrame(this.loop); this.loop = 0; }
-  dispose() { this.stop(); for (const p of this.fighters) p.dispose(); this.fighters = []; this.kept = undefined; this.shroud.remove(); this.renderer.dispose(); }
+  dispose() { this.stop(); for (const p of this.fighters) p.dispose(); this.fighters = []; letGo(); if (this.kept) { last = this.kept; if (!this.o.renderer) letGo(); } this.kept = undefined; this.vfx?.dispose(); this.shroud.remove(); this.terrain?.dispose(); this.props?.dispose(); this.towns?.dispose(); this.env?.dispose(); this.scene.clear(); if (!this.o.renderer) this.renderer.dispose(); }
 }
 /** The names of every movement people know. */
 export const CLIP_NAMES = Object.keys(CLIPS);

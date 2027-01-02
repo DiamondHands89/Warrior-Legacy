@@ -11,15 +11,16 @@ return u.x+u.y<=1.?a+(b-a)*u.x+(c-a)*u.y:d+(c-d)*(1.-u.x)+(b-d)*(1.-u.y);}`;
 
 /** Sky, sun, water, grass and weather. */
 export class Env {
-  group = new THREE.Group();
+  group = new THREE.Group(); /** Lakes, where there is no sea. */ pools: THREE.Mesh[] = []; private dry: boolean;
   sun = new THREE.DirectionalLight(0xffffff, 2); hemi = new THREE.HemisphereLight(0xffffff, 0x555544, 1);
   sky: THREE.Mesh; water: THREE.Mesh; grass: THREE.Mesh; wx: THREE.Points;
   fog = new THREE.FogExp2(0xcccccc, 0.003);
   time = 0.36; // 0..1, noon at 0.5
   dayLen = 1100; indoor = false; storm = 0; flash = 0;
-  private cur = { fog: new THREE.Color(0xc9cfb8), top: new THREE.Color(0x4d86b5), hor: new THREE.Color(0xe8dcb4), d: 0.002 };
+  private fresh = true; private cur = { fog: new THREE.Color(0xc9cfb8), top: new THREE.Color(0x4d86b5), hor: new THREE.Color(0xe8dcb4), d: 0.002 };
   private su: any; private wu: any; private gu: any; private pu: any; sunDir = new THREE.Vector3();
   constructor(t: Terrain<any>, public q: { shadow: number; grass: number; wx: number }) {
+    this.dry = !!t.land.dry;
     this.su = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uNight: { value: 0 }, uT: windU.uT, uCl: { value: 0.5 } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.su,
@@ -47,7 +48,7 @@ export class Env {
       #include <fog_pars_fragment>
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec2 g=hAt(vW.xz);float dep=-g.x;float heat=g.y;vec3 V=normalize(cameraPosition-vW);
+      void main(){vec2 g=hAt(vW.xz);float dep=vW.y-g.x;float heat=g.y;vec3 V=normalize(cameraPosition-vW);
       float a=n(vW.xz*.35+uT*.25),b=n(vW.xz*.8-uT*.33);float fr=pow(1.-max(V.y,0.),3.);
       vec3 c=mix(uDeep*uL,uSky,clamp(fr*.85+.12,0.,1.));c+=smoothstep(.72,.9,a*b*1.7)*.22*uL;
       float foam=smoothstep(.55+.35*sin(uT*.8+a*6.),.0,dep);c=mix(c,vec3(.85,.9,.88)*uL,foam*.55);float al=mix(.55,.93,smoothstep(0.,2.6,dep));
@@ -62,6 +63,12 @@ export class Env {
     this.wx = this.makeWx(q.wx); this.group.add(this.wx);
   }
 
+  /** How light the nights are: 1 is as dark as it was meant, and 2 or 3 is for a world where it is always night and somebody has to find their way. */
+  moon = 1;
+  /** A lake of this radius, with its water at `y`. The ground below should be lower than that. */
+  pool(x: number, z: number, r: number, y = 0) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), this.water.material); m.position.set(x, y, z); m.scale.set(r, 1, r); m.renderOrder = 1; this.pools.push(m); this.group.add(m); return m; }
+  /** Colour of deep water. */
+  deep(c: number) { this.wu.uDeep.value.set(c); }
   /** Leaves out part of the grass, for a machine that is short of breath. */
   thin(k: number) { (this.grass.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.round(this.q.grass * k); }
   private makeGrass(t: Terrain, count: number) {
@@ -109,26 +116,27 @@ export class Env {
     // Nights pass three times as fast as days.
     if (!this.indoor && (this.time > 0.82 || this.time < 0.2)) this.time = (this.time + dt * 2 / this.dayLen) % 1;
     const a = (this.time - 0.25) * Math.PI * 2, el = Math.sin(a), day = smooth(-0.1, 0.25, el), dusk = smooth(-0.18, 0.02, el) * (1 - smooth(0.08, 0.42, el));
-    const k = damp(1.2, dt), c = this.cur, T = new THREE.Color();
+    const k = this.fresh ? 1 : damp(1.2, dt), c = this.cur, T = new THREE.Color(); this.fresh = false;
     this.sky.position.copy(cam); this.water.position.set(Math.round(focus.x), 0, Math.round(focus.z));
-    this.sky.visible = this.water.visible = this.grass.visible = !this.indoor; this.wx.visible = true;
+    this.sky.visible = this.grass.visible = !this.indoor; this.water.visible = !this.indoor && !this.dry; for (const p of this.pools) p.visible = !this.indoor && Math.hypot(p.position.x - focus.x, p.position.z - focus.z) < 260; this.wx.visible = true;
     if (this.indoor) return;
     if (reg) { c.fog.lerp(T.set(reg.fog), k); c.top.lerp(T.set(reg.sky[0]), k); c.hor.lerp(T.set(reg.sky[1]), k); c.d = lerp(c.d, reg.fogD, k); }
     const nt = 1 - day, stormy = reg?.weather === 'rain' ? 1 : 0; this.storm = lerp(this.storm, stormy, k);
     if (stormy && Math.random() < dt * 0.09) this.flash = 1; this.flash = Math.max(0, this.flash - dt * 3.2);
     const fl = this.flash * (0.6 + 0.4 * Math.sin(this.flash * 40));
-    const su = this.su; su.uTop.value.copy(c.top).multiplyScalar(lerp(0.09, 0.85, day)).lerp(T.set(0x2b2a55), nt * 0.25 + dusk * 0.25); su.uHor.value.copy(c.hor).multiplyScalar(lerp(0.13, 0.95, day)).lerp(T.set(0xf07b45), dusk * 0.55); su.uTop.value.addScalar(fl * 0.35); su.uHor.value.addScalar(fl * 0.3);
+    const su = this.su; su.uTop.value.copy(c.top).multiplyScalar(lerp(0.09, 0.85, day)).lerp(T.set(0x2b2a55), nt * 0.25 + dusk * 0.25); su.uHor.value.copy(c.hor).multiplyScalar(lerp(0.13 * this.moon * this.moon, 0.95, day)).lerp(T.set(0xf07b45), dusk * 0.55); su.uTop.value.addScalar(fl * 0.35); su.uHor.value.addScalar(fl * 0.3);
     su.uNight.value = nt * nt; su.uCl.value = lerp(0.52, 0.85, this.storm);
     this.sunDir.set(Math.cos(a) * 0.75, Math.max(Math.abs(el), 0.22), 0.45).normalize(); if (el < -0.02) this.sunDir.x *= -1;
     su.uSun.value.set(Math.cos(a) * 0.75, el, 0.45).normalize(); su.uSunC.value.set(0xffe2b0).lerp(T.set(0xff8040), dusk);
-    this.sun.color.set(0xfff0d4).lerp(T.set(0xff9a5c), dusk * 0.8).lerp(T.set(0x8fa8e0), nt); this.sun.intensity = lerp(0.65, 2.7, day) * lerp(1, 0.55, this.storm) + fl * 2;
-    this.hemi.color.copy(c.top).lerp(T.set(0xffffff), 0.45); this.hemi.groundColor.copy(c.fog).multiplyScalar(0.55); this.hemi.intensity = lerp(0.55, 1.45, day) + fl;
+    this.sun.color.set(0xfff0d4).lerp(T.set(0xff9a5c), dusk * 0.8).lerp(T.set(0x8fa8e0), nt); const mo = lerp(this.moon, 1, day); this.sun.intensity = Math.min(2.7, lerp(0.65, 2.7, day) * mo) * lerp(1, 0.55, this.storm / mo) + fl * 2;
+    this.hemi.color.copy(c.top).lerp(T.set(0xffffff), 0.45 + 0.1 * (mo - 1)); this.hemi.groundColor.copy(c.fog).multiplyScalar(0.55); this.hemi.intensity = lerp(0.55 * mo, 1.45, day) + fl;
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 80); this.sun.target.position.copy(focus);
-    this.fog.color.copy(c.fog).multiplyScalar(lerp(0.12, 0.9, day)).lerp(T.set(0xe07a4a), dusk * 0.4).addScalar(fl * 0.2); this.fog.density = c.d * lerp(1.25, 1, day);
+    this.fog.color.copy(c.fog).multiplyScalar(lerp(0.12 * mo * mo, 0.9, day)).lerp(T.set(0xe07a4a), dusk * 0.4).addScalar(fl * 0.2); this.fog.density = c.d * lerp(1.25, 1, day);
     this.wu.uSky.value.copy(su.uHor.value).multiplyScalar(0.8); this.wu.uL.value = lerp(0.2, 1, day);
     this.gu.uC.value.copy(focus); this.gu.uL.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.27).add(T.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * 0.3));
-    if (reg) { const w = Env.WX[reg.weather], p = this.pu; p.uCol.value.lerp(T.set(w[0]), k * 2); p.uS.value = lerp(p.uS.value, w[1], k * 2); p.uA.value = lerp(p.uA.value, w[3], k); p.uSt.value = w[4]; p.uW.value = w[5]; p.uAdd.value = w[6]; this.vel.lerp(T as any && new THREE.Vector3(...(w[2] as [number, number, number])), k * 2); p.uOff.value.addScaledVector(this.vel, dt); p.uC.value.copy(focus); }
+    if (reg) { const w = Env.WX[reg.weather], p = this.pu, k2 = Math.min(1, k * 2); p.uCol.value.lerp(T.set(w[0]), k2); p.uS.value = lerp(p.uS.value, w[1], k2); p.uA.value = lerp(p.uA.value, w[3], k); p.uSt.value = w[4]; p.uW.value = w[5]; p.uAdd.value = w[6]; this.vel.lerp(T as any && new THREE.Vector3(...(w[2] as [number, number, number])), k2); p.uOff.value.addScaledVector(this.vel, dt); p.uC.value.copy(focus); }
   }
+  dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.sun.shadow.map?.dispose(); this.sun.dispose(); this.hemi.dispose(); this.group.removeFromParent(); }
   /** Dungeon lighting preset. */
   setIndoor(on: boolean, amb = 0x8a7f90, fogC = 0x120e12, fogD = 0.035) {
     this.indoor = on; if (!on) return;
